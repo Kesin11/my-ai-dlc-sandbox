@@ -44,7 +44,7 @@ export type UiCommandOptions = {
 }
 
 export type QueryOptions = {
-  repo: string
+  repo?: string
   workflow?: string
   from: Date
   to: Date

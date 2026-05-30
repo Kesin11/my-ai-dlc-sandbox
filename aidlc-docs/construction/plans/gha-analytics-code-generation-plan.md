@@ -37,7 +37,7 @@
 # Part 2: domain/ レイヤー生成
 
 ## Step 3: AggregationEngine 実装
-- [ ] `src/domain/aggregation-engine.ts` — aggregate() 純粋関数
+- [x] `src/domain/aggregation-engine.ts` — aggregate() 純粋関数
   - 日別グループ化、中央値・p95・max 算出（DuckDB SQL集計を呼び出す形ではなく、TypeScript側集計）
   - BR-09: 5件未満の警告フラグ付き
   - テスト観点: `successCount + failureCount + cancelledCount === totalRuns`
@@ -45,26 +45,26 @@
   - テスト観点: `medianDurationMs ≤ p95DurationMs ≤ maxDurationMs`
 
 ## Step 4: AggregationEngine ユニットテスト
-- [ ] `src/domain/aggregation-engine.test.ts` — Vitest テスト
+- [x] `src/domain/aggregation-engine.test.ts` — Vitest テスト
 
 ## Step 5: ReportFormatter 実装
-- [ ] `src/domain/report-formatter.ts` — formatHtml(), formatJson()
+- [x] `src/domain/report-formatter.ts` — formatHtml(), formatJson()
   - Chart.js インライン埋め込み（fs.readFileSync）
   - BR-09 警告表示（5件未満の注記）
   - 空データの "No data found for this period." 表示
 
 ## Step 6: ReportFormatter ユニットテスト
-- [ ] `src/domain/report-formatter.test.ts` — Vitest テスト
+- [x] `src/domain/report-formatter.test.ts` — Vitest テスト
 
 ## Step 7: domain レイヤー ドキュメントサマリー
-- [ ] `aidlc-docs/construction/gha-analytics/code/domain-summary.md`
+- [x] `aidlc-docs/construction/gha-analytics/code/domain-summary.md`
 
 ---
 
 # Part 3: infra/ レイヤー生成
 
 ## Step 8: DuckDbStore 実装
-- [ ] `src/infra/duckdb-store.ts` — initialize(), upsertWorkflowRuns(), queryWorkflowRuns(), close()
+- [x] `src/infra/duckdb-store.ts` — initialize(), upsertWorkflowRuns(), queryWorkflowRuns(), close()
   - スキーマ初期化（CREATE TABLE IF NOT EXISTS）
   - BR-05: INSERT OR REPLACE（upsert）
   - BR-08: SET TimeZone による TZ 設定
@@ -72,10 +72,10 @@
   - neverthrow ResultAsync でラップ
 
 ## Step 9: DuckDbStore ユニットテスト
-- [ ] `src/infra/duckdb-store.test.ts` — インメモリ DuckDB を使用
+- [x] `src/infra/duckdb-store.test.ts` — インメモリ DuckDB を使用
 
 ## Step 10: GitHubApiClient 実装
-- [ ] `src/infra/github-api-client.ts` — fetchWorkflowRuns()
+- [x] `src/infra/github-api-client.ts` — fetchWorkflowRuns()
   - @octokit/plugin-retry によるリトライ設定（NFR Pattern 1）
   - paginate.iterator() によるページネーション（NFR Pattern 4）
   - BR-03: 未完了 Run の除外
@@ -85,51 +85,51 @@
   - neverthrow ResultAsync でラップ
 
 ## Step 11: GitHubApiClient ユニットテスト
-- [ ] `src/infra/github-api-client.test.ts` — Vitest（octokit モック）
+- [x] `src/infra/github-api-client.test.ts` — Vitest（octokit モック）
 
 ## Step 12: infra レイヤー ドキュメントサマリー
-- [ ] `aidlc-docs/construction/gha-analytics/code/infra-summary.md`
+- [x] `aidlc-docs/construction/gha-analytics/code/infra-summary.md`
 
 ---
 
 # Part 4: services/ レイヤー生成
 
 ## Step 13: FetchService 実装
-- [ ] `src/services/fetch-service.ts` — run(options: FetchCommandOptions)
+- [x] `src/services/fetch-service.ts` — run(options: FetchCommandOptions)
   - BR-01: GITHUB_TOKEN バリデーション
   - BR-02: repo フォーマットバリデーション
   - GitHubApiClient + DuckDbStore のオーケストレーション
   - neverthrow andThen() でエラーを AppError に統一
 
 ## Step 14: FetchService ユニットテスト
-- [ ] `src/services/fetch-service.test.ts`
+- [x] `src/services/fetch-service.test.ts`
 
 ## Step 15: ReportService 実装
-- [ ] `src/services/report-service.ts` — run(options: ReportCommandOptions)
+- [x] `src/services/report-service.ts` — run(options: ReportCommandOptions)
   - BR-07: デフォルトレポート期間（3日前〜今日）
   - DuckDbStore + AggregationEngine + ReportFormatter のオーケストレーション
   - format: 'html' | 'json' の分岐
 
 ## Step 16: ReportService ユニットテスト
-- [ ] `src/services/report-service.test.ts`
+- [x] `src/services/report-service.test.ts`
 
 ## Step 17: UiService 実装
-- [ ] `src/services/ui-service.ts` — launch(options: UiCommandOptions)
+- [x] `src/services/ui-service.ts` — launch(options: UiCommandOptions)
   - BR-10: DBファイル存在確認
   - duckdb CLI spawn（INSTALL ui; LOAD ui; CALL start_ui();）
 
 ## Step 18: UiService ユニットテスト
-- [ ] `src/services/ui-service.test.ts`
+- [x] `src/services/ui-service.test.ts`
 
 ## Step 19: services レイヤー ドキュメントサマリー
-- [ ] `aidlc-docs/construction/gha-analytics/code/services-summary.md`
+- [x] `aidlc-docs/construction/gha-analytics/code/services-summary.md`
 
 ---
 
 # Part 5: cli/ レイヤー生成
 
 ## Step 20: CLI エントリポイント実装
-- [ ] `src/cli/index.ts` — CliApp.buildProgram(), main()
+- [x] `src/cli/index.ts` — CliApp.buildProgram(), main()
   - commander.js サブコマンド: fetch, report, ui
   - `fetch`: --repo（必須）, --workflow, --since, --db
   - `report`: --db, --workflow, --from, --to, --format（html|json）, --output
@@ -137,25 +137,25 @@
   - neverthrow result.match() でエラーハンドリング・process.exit(1)
 
 ## Step 21: CLI ユニットテスト
-- [ ] `src/cli/index.test.ts` — コマンドパース・ルーティングのテスト
+- [x] `src/cli/index.test.ts` — コマンドパース・ルーティングのテスト
 
 ## Step 22: cli レイヤー ドキュメントサマリー
-- [ ] `aidlc-docs/construction/gha-analytics/code/cli-summary.md`
+- [x] `aidlc-docs/construction/gha-analytics/code/cli-summary.md`
 
 ---
 
 # Part 6: Agent Skills & ドキュメント
 
 ## Step 23: Claude Code Agent Skills 実装
-- [ ] `.claude/skills/gha-analytics.md` — BR-11: スキル定義
+- [x] `.claude/skills/gha-analytics.md` — BR-11: スキル定義
   - YAML frontmatter（trigger条件）
   - gha-report fetch / report / DuckDB SQL 操作手順
 
 ## Step 24: README 作成
-- [ ] `README.md` — インストール・使用方法・コマンドリファレンス
+- [x] `README.md` — インストール・使用方法・コマンドリファレンス
 
 ## Step 25: build-and-test ドキュメント（次フェーズの準備）
-- [ ] `aidlc-docs/construction/gha-analytics/code/code-generation-summary.md`
+- [x] `aidlc-docs/construction/gha-analytics/code/code-generation-summary.md`
 
 ---
 
