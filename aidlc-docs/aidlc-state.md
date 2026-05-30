@@ -42,8 +42,8 @@
 | NFR Requirements | COMPLETED | Vitest, Node.js 26, 自動リトライ |
 | NFR Design | COMPLETED | @octokit/plugin-retry、5パターン定義 |
 | Infrastructure Design | SKIPPED | ローカルのみ |
-| Code Generation | EXECUTE | 常時 |
-| Build and Test | EXECUTE | 常時 |
+| Code Generation | COMPLETED | 71テスト全通過、型チェック通過 |
+| Build and Test | COMPLETED | ビルド成功、統合テスト4シナリオ全通過 |
 
 ### 🟡 OPERATIONS PHASE
 | Stage | Status | Notes |
@@ -52,7 +52,12 @@
 
 ## Current Status
 - **Lifecycle Phase**: CONSTRUCTION
-- **Current Stage**: Code Generation（gha-analytics）— Part 2 完了
-- **Completed Steps**: Step 1〜25（Step 23のみ手動対応が必要：.claude/skills/ 書き込み権限）
-- **Next Step**: Build and Test フェーズ
-- **Status**: Code Generation 完了 — 71テスト全通過、型チェック通過
+- **Current Stage**: Build and Test — 完了
+- **Build**: TypeScript コンパイル成功（dist/ 生成）
+- **Unit Tests**: 71/71 通過（8ファイル、Vitest）
+- **Integration Tests**: 4シナリオ全通過（Kesin11/CIAnalyzer 実データ使用）
+  - fetch: 796 runs 取得
+  - report JSON: 286 日別集計レコード生成
+  - workflow filter: CI ワークフロー 43日分
+  - report HTML: 190KB HTML 生成
+- **Status**: CONSTRUCTION PHASE 全ステージ完了 → OPERATIONS PHASE へ
