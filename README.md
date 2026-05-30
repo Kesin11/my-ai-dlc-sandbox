@@ -83,6 +83,75 @@ DuckDB の Web UI をブラウザで起動します（`duckdb` CLI が必要）�
 gha-report ui [--db <path>]
 ```
 
+起動後、http://localhost:4213 がブラウザで自動的に開きます。
+
+> **Note**: DuckDB CLI が必要です → https://duckdb.org/docs/installation/
+
+#### Web UI でのクエリ例
+
+```sql
+-- 全データ確認
+SELECT * FROM workflow_runs LIMIT 20;
+
+-- ワークフロー一覧と件数
+SELECT workflow_name, COUNT(*) AS runs
+FROM workflow_runs
+GROUP BY workflow_name
+ORDER BY runs DESC;
+
+-- ワークフロー別の成功率（全期間）
+SELECT
+  workflow_name,
+  COUNT(*) AS total,
+  ROUND(100.0 * SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) / COUNT(*), 1) AS success_rate_pct
+FROM workflow_runs
+GROUP BY workflow_name
+ORDER BY total DESC;
+
+-- 月別成功率（特定ワークフロー）
+SELECT
+  strftime(created_at, '%Y-%m') AS month,
+  COUNT(*) AS total,
+  ROUND(100.0 * SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) / COUNT(*), 1) AS success_rate_pct
+FROM workflow_runs
+WHERE workflow_name = 'CI'
+GROUP BY month
+ORDER BY month;
+
+-- 実行時間が長いワークフロー上位10件
+SELECT
+  workflow_name,
+  ROUND(AVG(duration_ms) / 1000.0, 1) AS avg_sec,
+  ROUND(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY duration_ms) / 1000.0, 1) AS p95_sec,
+  COUNT(*) AS total_runs
+FROM workflow_runs
+GROUP BY workflow_name
+ORDER BY avg_sec DESC
+LIMIT 10;
+
+-- 直近30日の日別失敗数
+SELECT
+  DATE_TRUNC('day', created_at) AS day,
+  SUM(CASE WHEN status = 'failure' THEN 1 ELSE 0 END) AS failures
+FROM workflow_runs
+WHERE created_at >= CURRENT_DATE - INTERVAL '30 days'
+GROUP BY day
+ORDER BY day;
+```
+
+## DB Schema
+
+```sql
+CREATE TABLE workflow_runs (
+  id            BIGINT    PRIMARY KEY,
+  repo          VARCHAR   NOT NULL,
+  workflow_name VARCHAR   NOT NULL,
+  status        VARCHAR   NOT NULL,  -- 'success' | 'failure' | 'cancelled'
+  duration_ms   BIGINT    NOT NULL,
+  created_at    TIMESTAMP NOT NULL
+);
+```
+
 ## 開発
 
 ```bash
