@@ -6,7 +6,7 @@
 - **Scope**: workshop
 - **Start Date**: 2026-07-25T00:51:49Z
 - **State Version**: 7
-- **Active Agent**: aidlc-architect-agent
+- **Active Agent**: aidlc-delivery-agent
 - **Worktree Path**:
 - **Bolt Refs**:
 - **Practices Affirmed Timestamp**: 2026-07-25T01:04:26Z
@@ -25,14 +25,14 @@
 
 ## Execution Plan Summary
 - **Total Stages**: 24
-- **Completed**: 8
-- **In Progress**: units-generation
+- **Completed**: 9
+- **In Progress**: delivery-planning
 
 ## Runtime State
 - **Revision Count**: 0
 
-- **Parked**: 2026-07-25T12:48:48Z
-- **Parked At Stage**: units-generation
+- **Parked**: 2026-07-25T13:21:45Z
+- **Parked At Stage**: delivery-planning
 ## Phase Progress
 <!-- Status values: Pending, Active, Verified, Skipped -->
 
@@ -66,8 +66,8 @@
 - [x] user-stories — EXECUTE
 - [x] refined-mockups — EXECUTE
 - [x] application-design — EXECUTE
-- [-] units-generation — EXECUTE
-- [ ] delivery-planning — EXECUTE
+- [x] units-generation — EXECUTE
+- [-] delivery-planning — EXECUTE
 
 ### CONSTRUCTION PHASE
 Per unit: [TBD]
@@ -90,12 +90,12 @@ Per unit: [TBD]
 
 ## Current Status
 - **Lifecycle Phase**: INCEPTION
-- **Current Stage**: units-generation
-- **Next Stage**: delivery-planning
+- **Current Stage**: delivery-planning
+- **Next Stage**: functional-design
 - **Status**: Running
-- **Last Updated**: 2026-07-25T12:48:48Z
+- **Last Updated**: 2026-07-25T13:21:45Z
 
 ## Session Resume Point
-- **Last Completed Stage**: application-design
-- **Next Action**: Execute Units Generation
+- **Last Completed Stage**: units-generation
+- **Next Action**: Execute Delivery Planning
 - **Pending Artifacts**: none
