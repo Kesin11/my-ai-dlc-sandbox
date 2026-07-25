@@ -33,6 +33,7 @@
 
 <!-- Project-specific specialisation. -->
 
+- Error propagation across component boundaries uses the neverthrow Result<T, E> pattern — every layer returns a Result instead of throwing; only the CLI entry-point layer unwraps a Result and maps its Err variant to a process ExitCode. (learned 2026-07-25) <!-- cid:application-design:c3 -->
 ## Tech Stack
 
 <!-- Technology choices locked for this project. -->
