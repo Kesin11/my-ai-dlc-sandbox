@@ -71,6 +71,14 @@ Wrote report/data.json
 during `collect` (retry attempts and wait durations, per-page raw run
 counts before dedup) to stderr, so it never interferes with stdout.
 
+The HTML report's Duration Trend chart plots duration in seconds and
+omits data points above the p95 threshold for that series (shown as a
+gap in the line, not clipped against the axis) so a handful of outlier
+runs don't flatten the rest of the trend; a caption below the chart
+states how many points were omitted and the threshold used.
+`report/data.json` is unaffected — it always reports raw millisecond
+durations for every run.
+
 ### Output file locations
 
 - `.ghworkflow/data.duckdb` — the embedded DuckDB store (relative to the

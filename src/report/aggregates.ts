@@ -13,8 +13,13 @@ import type {
  * Never called on an empty array — `Reporter` gates that case (BR7).
  */
 export function computeAggregates(runs: WorkflowRun[]): ReportAggregates {
+  const durationTrend = computeDurationTrend(runs);
   return {
-    durationTrend: computeDurationTrend(runs),
+    durationTrend,
+    durationTrendP95Ms: percentile(
+      durationTrend.map((p) => p.meanDurationMs),
+      95,
+    ),
     conclusionBreakdown: computeConclusionBreakdown(runs),
     reRunFrequency: computeReRunFrequency(runs),
     triggerBreakdown: computeTriggerBreakdown(runs),
@@ -90,4 +95,12 @@ function computeTriggerBreakdown(runs: WorkflowRun[]): TriggerBreakdown {
 /** BR14: fixed float formatting for deterministic output — rounded to 2 decimal places, expressed as a 0-100 percentage. */
 function roundPct(fraction: number): number {
   return Math.round(fraction * 100 * 100) / 100;
+}
+
+/** Nearest-rank percentile over a copy of `values` (sorted ascending); 0 for an empty input. */
+function percentile(values: number[], p: number): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const rank = Math.min(Math.max(Math.ceil((p / 100) * sorted.length) - 1, 0), sorted.length - 1);
+  return sorted[rank] ?? 0;
 }

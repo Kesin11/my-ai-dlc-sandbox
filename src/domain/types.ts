@@ -179,6 +179,8 @@ export type TriggerBreakdown = {
 
 export type ReportAggregates = {
   durationTrend: DailyDurationPoint[];
+  /** p95 of durationTrend's meanDurationMs values — the Duration Trend chart omits points above this threshold so a handful of outlier days don't flatten the rest of the series. */
+  durationTrendP95Ms: number;
   conclusionBreakdown: ConclusionBreakdown;
   reRunFrequency: ReRunFrequency;
   triggerBreakdown: TriggerBreakdown;

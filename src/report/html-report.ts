@@ -35,6 +35,7 @@ export function renderHtmlReport(
   .cell { border: 1px solid #ccc; padding: 1rem; }
   table { border-collapse: collapse; width: 100%; margin-top: 1.5rem; }
   th, td { border: 1px solid #ccc; padding: 0.4rem 0.6rem; text-align: left; }
+  .note { color: #666; font-size: 0.85rem; margin: 0.5rem 0 0; }
 </style>
 </head>
 <body>
@@ -43,7 +44,7 @@ export function renderHtmlReport(
   <p>Generated: ${generatedAt}</p>
 </header>
 <div class="grid">
-  <div class="cell"><canvas id="durationTrend"></canvas></div>
+  <div class="cell"><canvas id="durationTrend"></canvas><p id="durationTrendNote" class="note"></p></div>
   <div class="cell"><canvas id="conclusionBreakdown"></canvas></div>
   <div class="cell"><canvas id="reRunFrequency"></canvas></div>
   <div class="cell"><canvas id="triggerBreakdown"></canvas></div>
@@ -65,8 +66,19 @@ new Chart(document.getElementById('durationTrend'), {
     labels: chartData.durationTrend.labels,
     datasets: chartData.durationTrend.datasets,
   },
-  options: { responsive: true, plugins: { title: { display: true, text: 'Duration Trend' } } },
+  options: {
+    responsive: true,
+    plugins: { title: { display: true, text: 'Duration Trend' } },
+    scales: { y: { title: { display: true, text: 'Duration (s)' } } },
+  },
 });
+if (chartData.durationTrendExcludedCount > 0) {
+  document.getElementById('durationTrendNote').textContent =
+    chartData.durationTrendExcludedCount +
+    ' point(s) above the p95 threshold (' +
+    Math.round(chartData.durationTrendP95Ms) +
+    ' s) are omitted from this chart as outliers.';
+}
 
 new Chart(document.getElementById('conclusionBreakdown'), {
   type: 'pie',
@@ -112,17 +124,29 @@ function buildChartData(aggregates: ReportAggregates) {
   const dates = Array.from(new Set(aggregates.durationTrend.map((p) => p.date))).sort(
     (a, b) => Date.parse(a) - Date.parse(b),
   );
+  // Points above p95 are dropped (rendered as a gap, not clipped flush
+  // against the y-axis) — a chart flattened at a hard ceiling reads worse
+  // than a chart with a rare missing point, and the caption below the
+  // canvas discloses how many points were omitted (no silent truncation).
+  let excludedCount = 0;
   const datasets = workflowNames.map((workflowName) => ({
     label: workflowName,
     data: dates.map((date) => {
       const point = aggregates.durationTrend.find(
         (p) => p.date === date && p.workflowName === workflowName,
       );
-      return point ? point.meanDurationMs : null;
+      if (!point) return null;
+      if (point.meanDurationMs > aggregates.durationTrendP95Ms) {
+        excludedCount += 1;
+        return null;
+      }
+      return msToSec(point.meanDurationMs);
     }),
   }));
   return {
     durationTrend: { labels: dates, datasets },
+    durationTrendP95Ms: msToSec(aggregates.durationTrendP95Ms),
+    durationTrendExcludedCount: excludedCount,
     conclusionBreakdown: [
       aggregates.conclusionBreakdown.successPct,
       aggregates.conclusionBreakdown.failurePct,
@@ -136,6 +160,10 @@ function buildChartData(aggregates: ReportAggregates) {
       aggregates.triggerBreakdown.other,
     ],
   };
+}
+
+function msToSec(ms: number): number {
+  return Math.round((ms / 1000) * 100) / 100;
 }
 
 let cachedChartJsSource: string | undefined;
