@@ -1,0 +1,37 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Reporter > happy path: both HTML and JSON are written > data.json 1`] = `
+"{
+  "runs": [
+    {
+      "id": 1,
+      "trigger": "push",
+      "conclusion": "success",
+      "durationMs": 1000,
+      "reRunCount": 0
+    },
+    {
+      "id": 2,
+      "trigger": "pull_request",
+      "conclusion": "failure",
+      "durationMs": 1000,
+      "reRunCount": 0
+    },
+    {
+      "id": 3,
+      "trigger": "push",
+      "conclusion": "success",
+      "durationMs": 1000,
+      "reRunCount": 2
+    }
+  ],
+  "summary": {
+    "successRate": 0.6667000000000001,
+    "failureRate": 0.3333,
+    "cancelledRate": 0,
+    "averageDurationMs": 1000
+  },
+  "generatedAt": "<normalized>"
+}
+"
+`;

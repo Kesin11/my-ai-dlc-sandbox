@@ -27,6 +27,7 @@
 
 <!-- Project-specific specialisation. -->
 
+- A code-generation reviewer must independently read the actual generated source and re-run the type-checker/test suite rather than trusting the code-summary's claims verbatim — a happy-path test that never exercises a multi-row/multi-run grouping case can pass green while the underlying business rule it claims to satisfy (e.g. BR13's mean-over-shared-date-and-workflowName aggregate) is silently broken by a per-row-unique synthetic key. (learned 2026-07-26) <!-- cid:code-generation:code-generation-cli-analyzer-reviewer-independence -->
 ## Deployment
 
 <!-- Project-specific specialisation. -->
@@ -39,6 +40,7 @@
 - Construction design stages (functional-design, nfr-requirements, etc.) may extend a fixed application-design type (e.g. WorkflowRun, CollectError) with a type-shape-only addition (new field, new union variant) when a genuine gap surfaces, without changing any existing method signature — document the extension and its rationale in the consuming artifact. (learned 2026-07-25) <!-- cid:functional-design:c1 -->
 - Construction design stages may add a new CLI flag to an already-fixed command's argument surface (e.g. CliRunner.run(argv)) without it counting as a signature change, as long as the flag is optional and the method's own signature is unchanged — document the addition and its rationale in the consuming artifact. (learned 2026-07-26) <!-- cid:nfr-requirements:c2 -->
 - For single-caller, sequential-invocation CLI tools (no fleet of concurrent callers), prefer a simple synchronous retry-with-backoff helper over a circuit-breaker pattern — circuit breakers protect a shared dependency from many concurrent callers, a benefit that doesn't apply to a one-caller-at-a-time local tool. (learned 2026-07-26) <!-- cid:nfr-design:c1 -->
+- biome.json's files.include must use explicit directory-scoped globs (e.g. src/**/*.ts, tests/**/*.ts, and named root config files) rather than a bare *.json pattern — Biome matches an unanchored *.json at any depth, which can sweep in framework-managed JSON outside the application code (e.g. the aidlc/ workspace record tree) and break `npm run lint` on files never intended as lint targets. (learned 2026-07-26) <!-- cid:build-and-test:build-and-test-biome-include-scope -->
 ## Tech Stack
 
 <!-- Technology choices locked for this project. -->

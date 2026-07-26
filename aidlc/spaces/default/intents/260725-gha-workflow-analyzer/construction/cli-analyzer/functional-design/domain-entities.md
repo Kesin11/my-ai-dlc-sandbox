@@ -20,6 +20,7 @@ type WorkflowRun = {
   durationMs: number
   reRunCount: number
   jobs: JobTiming[]
+  startedAt: string           // NEW — added per reviewer finding 1, ISO-8601 timestamp
 }
 ```
 
@@ -33,6 +34,21 @@ includes the workflow name) — no new API call, no new collection
 mechanism, just one more field persisted by `WorkflowRunRepository` and
 returned by `queryRunsByRepo`. This does not change any method signature
 in `component-methods.md` — only the `WorkflowRun` type's shape.
+
+**Extension rationale (`startedAt`, reviewer finding 1):** BR13 requires
+`computeDurationTrend` to group by `(date, workflowName)` pairs, but the
+original `WorkflowRun` shape carried no timestamp — `Collector` was
+already parsing `run_started_at`/`updated_at` to compute `durationMs`,
+then discarding the parsed value. `startedAt` (ISO-8601 string, the
+run-start instant) is persisted by `WorkflowRunRepository` (a new
+`started_at VARCHAR NOT NULL` schema column) and returned by
+`queryRunsByRepo`, following the same type-shape-extension precedent as
+`workflowName` (Q1) and `StorageError` (BR17) — no method signature in
+`component-methods.md` changes. `computeDurationTrend` now derives its
+`date` grouping key as `startedAt`'s calendar-date portion
+(`YYYY-MM-DD`), so runs of the same workflow on the same day are
+genuinely averaged together instead of degenerating to one run per
+group under the previous `run-<id>` synthetic key.
 
 **Identity:** `id` (GitHub's run ID) is the entity's identity — globally
 unique across all of GitHub (Q7), so `findExistingRunIds`/`saveRuns`
@@ -99,6 +115,28 @@ propagates a `StorageError` from either repository call directly as
 is not an API-auth or retry-exhaustion condition and conflating them
 would mislead `CliRunner`'s exit-code mapping. See `business-rules.md`
 BR17 and `business-logic-model.md`'s Workflow 1 for the corrected flow.
+
+## ReportError (new — extends `Reporter.generateReports`'s error union)
+
+```ts
+type ReportError = EmptyStoreError | UsageError | StorageError
+```
+
+**Extension rationale (reviewer finding 2):** `component-methods.md` fixes
+`Reporter.generateReports`'s error union as exactly `EmptyStoreError |
+UsageError` (no storage variant), yet `generateReports` internally calls
+`WorkflowRunRepository.queryRunsByRepo`, which returns `Result<_,
+StorageError>`. The original implementation relabeled a genuine
+`queryRunsByRepo` storage failure as `EmptyStoreError` with a different
+message — same `kind` used for the real zero-rows case (BR7), different
+meaning. Functional Design closes this the same way the `CollectError`
+gap was closed (BR17): adding `StorageError` as a third `ReportError`
+member is a type-shape addition, not a change to `generateReports`'s
+signature (still `Promise<Result<ReportOutcome, ReportError>>`).
+`Reporter` now propagates a `StorageError` from `queryRunsByRepo`
+directly — no relabeling — and `CliRunner.printReportOuterError` maps it
+to `ExitCode.StorageError`, distinct from the `ReportError` exit code used
+for HTML/JSON write failures.
 
 ## Aggregation entities (new — computed, not persisted)
 

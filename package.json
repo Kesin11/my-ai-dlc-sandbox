@@ -1,0 +1,35 @@
+{
+  "name": "ghworkflow",
+  "version": "0.1.0",
+  "description": "GitHub Actions Workflow Run Analyzer CLI",
+  "type": "module",
+  "bin": {
+    "ghworkflow": "./dist/cli/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/cli/index.js",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome format --write ."
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@octokit/rest": "^21.0.2",
+    "chart.js": "^4.4.4",
+    "commander": "^12.1.0",
+    "duckdb": "^1.1.1",
+    "neverthrow": "^8.1.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@types/node": "^22.7.4",
+    "msw": "^2.4.9",
+    "typescript": "^5.6.2",
+    "vitest": "^2.1.1"
+  },
+  "trustedDependencies": ["@biomejs/biome"]
+}

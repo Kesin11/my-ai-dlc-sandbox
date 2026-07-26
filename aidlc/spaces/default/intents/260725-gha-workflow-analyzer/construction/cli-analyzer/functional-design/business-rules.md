@@ -58,6 +58,14 @@
   or JSON file is written, and no aggregate computation is attempted
   (avoids any accidental divide-by-zero path entirely, rather than
   computing and then hiding a bad result).
+- **BR18 (Storage failure during report, reviewer finding 2):** If
+  `queryRunsByRepo` returns `Err(StorageError)` during `generateReports`,
+  `Reporter` propagates it directly as `ReportError`'s `StorageError`
+  variant (an extension to the fixed `EmptyStoreError | UsageError` union
+  — see `domain-entities.md`), never relabeled as `EmptyStoreError` (BR7
+  is reserved for the genuine zero-rows case). `CliRunner` maps this
+  variant to `ExitCode.StorageError`, distinct from the report-generation
+  error code used for HTML/JSON write failures (BR16).
 - **BR8 (Zero-bucket percentage, Q5):** For any computed percentage field
   (success/failure/cancelled rate) where the total run count is
   `> 0` but a specific bucket's count is `0`, that bucket renders as
@@ -90,6 +98,15 @@
   `durationMs` of all runs sharing that date and workflow name, over the
   full collected history (no rolling window). A repo with N distinct
   workflow names shows N trend series, not one combined series.
+  **Revision (reviewer finding 1):** `date` is the calendar-date portion
+  (`YYYY-MM-DD`) of `WorkflowRun.startedAt` (a real, persisted timestamp
+  — see `domain-entities.md`'s `startedAt` extension), not a per-run-unique
+  synthetic key — the original implementation's `run-<id>` key meant no
+  group ever contained more than one run, so `meanDurationMs` degenerated
+  to a single run's `durationMs` in every case. `html-report.ts` sorts the
+  resulting date labels chronologically (`Date.parse`-based), not
+  lexicographically, so multi-digit run counts no longer scramble the
+  chart's X-axis order.
 - **BR14 (Deterministic output, tier-3 test strategy):** Given the same
   underlying DuckDB data, repeated `report` invocations produce
   byte-identical HTML/JSON output except for the `generatedAt` timestamp
