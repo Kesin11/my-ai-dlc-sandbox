@@ -42,7 +42,12 @@ Which heuristic orders the Bolts?
   re-ordering).
 - X. Other (please specify)
 
-[Answer]: B
+[Answer]: B — with a resume-review clarification: this selects the
+*value-first framing* for how Bolt 3 (reporting) is described and demoed
+(its confidence hypothesis and demo emphasize user-visible value), not a
+re-ordering of Q1's fixed Bolt slices. Q1's answer A already fixes the
+literal order as (1) collection hardening, (2) full reporting — confirmed
+unchanged (see contradiction resolution below).
 
 ### Q3 — Parallel vs. sequential Bolts
 
@@ -57,7 +62,10 @@ strictly sequential?
 - B. Parallel — later Bolts can start before earlier ones finish.
 - X. Other (please specify)
 
-[Answer]: B
+[Answer]: A — Corrected from an initial "B" mis-selection during resume
+review: this project's 3 Bolts extend the same single-Unit codebase in
+place (Bolt 2 builds directly on Bolt 1's code, Bolt 3 on Bolt 2's), so
+strict sequential execution is confirmed to avoid merge conflicts.
 
 ### Q4 — External dependencies / gated items
 
@@ -133,6 +141,23 @@ as a candidate correction to `project.md`'s Way of Working section (default
 `org.md`/`team.md` guidance is `main`; this repo's actual trunk for this
 initiative is `aidlc_v2`).
 
+### Q7 — Contradiction resolution: Bolt order (Q1 vs. Q2)
+
+Q1=A fixed the literal Bolt order as (1) collection hardening,
+(2) full reporting. Q2=B's "value-first" heuristic, read literally,
+would put reporting before hardening — a contradiction surfaced during
+resume review.
+
+- A. Bolt 2 = collection hardening, Bolt 3 = full reporting (honor Q1's
+  literal order; Q2's value-first framing applies only to how Bolt 3 is
+  described/demoed, not to re-ordering).
+- B. Bolt 2 = full reporting, Bolt 3 = collection hardening (honor Q2's
+  value-first heuristic literally; re-order relative to Q1).
+- X. Other (please specify)
+
+[Answer]: A — Bolt 2 = collection hardening, Bolt 3 = full reporting.
+Confirmed via resume-review clarification.
+
 ## Consolidated Summary Confirmation (re-confirmed)
 
 **Prompt:** With the branch-base correction (Bolt branches off `aidlc_v2`,
@@ -142,4 +167,4 @@ correct before generating the artifacts?
 - Looks correct — Generate the artifact from these answers
 - Request changes — Revise further before generation
 
-[Answer]:
+[Answer]: Looks correct — Generate the artifact from these answers

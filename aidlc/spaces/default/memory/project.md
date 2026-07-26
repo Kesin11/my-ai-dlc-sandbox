@@ -15,6 +15,8 @@
 <!-- This monorepo requires package-scoped branch names and a package owner -->
 <!-- review in addition to the team's normal merge policy. -->
 
+- For this intent, Bolt branches base off and squash-merge into `aidlc_v2`, not `main` — an explicit human override of org.md/team.md's default trunk. (learned 2026-07-25) <!-- cid:delivery-planning:c1 -->
+- When a requirement/rule uses "N attempts" and another uses "retried N times" for the same retry mechanism, read "N times" as the precise source and "N attempts" as counting retries only (total attempts = 1 initial + N retries) — state the resolution explicitly in the artifact rather than assuming silently. (learned 2026-07-26) <!-- cid:nfr-requirements:c1 -->
 ## Walking Skeleton
 
 <!-- Project-specific specialisation. Example: -->
@@ -34,6 +36,9 @@
 <!-- Project-specific specialisation. -->
 
 - Error propagation across component boundaries uses the neverthrow Result<T, E> pattern — every layer returns a Result instead of throwing; only the CLI entry-point layer unwraps a Result and maps its Err variant to a process ExitCode. (learned 2026-07-25) <!-- cid:application-design:c3 -->
+- Construction design stages (functional-design, nfr-requirements, etc.) may extend a fixed application-design type (e.g. WorkflowRun, CollectError) with a type-shape-only addition (new field, new union variant) when a genuine gap surfaces, without changing any existing method signature — document the extension and its rationale in the consuming artifact. (learned 2026-07-25) <!-- cid:functional-design:c1 -->
+- Construction design stages may add a new CLI flag to an already-fixed command's argument surface (e.g. CliRunner.run(argv)) without it counting as a signature change, as long as the flag is optional and the method's own signature is unchanged — document the addition and its rationale in the consuming artifact. (learned 2026-07-26) <!-- cid:nfr-requirements:c2 -->
+- For single-caller, sequential-invocation CLI tools (no fleet of concurrent callers), prefer a simple synchronous retry-with-backoff helper over a circuit-breaker pattern — circuit breakers protect a shared dependency from many concurrent callers, a benefit that doesn't apply to a one-caller-at-a-time local tool. (learned 2026-07-26) <!-- cid:nfr-design:c1 -->
 ## Tech Stack
 
 <!-- Technology choices locked for this project. -->
