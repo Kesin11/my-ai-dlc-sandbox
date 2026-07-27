@@ -1,130 +1,130 @@
-# NFR Requirements — Questions (Unit: cli-analyzer)
+# NFR Requirements — 質問事項 (Unit: cli-analyzer)
 
-> Scope: workshop (Standard depth). Consumes
+> スコープ: workshop（標準深度）。
 > `construction/cli-analyzer/functional-design/{business-logic-model,
-> business-rules}.md`, `inception/requirements-analysis/requirements.md`.
-> `requirements.md`'s NFR1–NFR5 already establish the coarse targets; this
-> stage's job is to quantify the items explicitly deferred there — chiefly
-> NFR3's retry/backoff constants — and to confirm scalability/reliability/
-> tech-stack positions for a local single-user CLI tool.
+> business-rules}.md`、`inception/requirements-analysis/requirements.md`を参照。
+> `requirements.md`のNFR1〜NFR5はすでに大まかな目標を定めている。
+> このステージの役割は、そこで明示的に先送りされた項目 — 主にNFR3の
+> リトライ/バックオフ定数 — を数値化することと、ローカル・シングルユーザーの
+> CLIツールに対するスケーラビリティ/信頼性/技術スタックの立場を確認することである。
 
-## Q1 — Retry/backoff constants (deferred from NFR3)
+## Q1 — リトライ/バックオフ定数（NFR3から先送り）
 
-`requirements.md`'s NFR3 fixes retry count (3) and the fail-fast set
-(401/403/404) but explicitly defers the backoff delay/multiplier/cap to
-this stage. What are the concrete values?
+`requirements.md`のNFR3はリトライ回数（3回）とフェイルファスト対象
+（401/403/404）を確定したが、バックオフの遅延/倍率/上限はこのステージへ
+明示的に先送りしている。具体的な値は何か？
 
-- A. Base delay 500ms, multiplier 2x, cap 8s (500ms → 1s → 2s → 4s,
-  capped at 8s) — a conventional exponential-backoff shape for a
-  low-volume local CLI tool.
-- B. Base delay 1s, multiplier 2x, cap 30s.
-- C. Fixed delay (no exponential growth) — e.g. flat 2s between retries.
-- D. A different set of values (please specify).
-- X. Other (please specify)
-
-[Answer]: A
-
-## Q2 — Performance targets (NFR1)
-
-`requirements.md`'s NFR1 sets scale (hundreds to a few thousand runs) but
-no latency/throughput target. Does this stage fix a concrete performance
-budget?
-
-- A. No hard target — correctness and completeness matter more than speed
-  for a manual, on-demand local tool at this scale; performance is
-  addressed only if it becomes a real problem later (no premature
-  optimization).
-- B. Set a soft target: `collect` completes within N seconds for 1,000
-  runs; `report` renders within N seconds. (please specify N)
-- X. Other (please specify)
+- A. 基準遅延500ms、倍率2倍、上限8秒（500ms → 1秒 → 2秒 → 4秒、
+  8秒で頭打ち） — 低頻度のローカルCLIツールにとって一般的な
+  指数バックオフの形。
+- B. 基準遅延1秒、倍率2倍、上限30秒。
+- C. 固定遅延（指数的増加なし） — 例えばリトライ間を一律2秒とする。
+- D. 別の値の組み合わせ（内容を明記）。
+- X. その他（内容を明記）
 
 [Answer]: A
 
-## Q3 — Security requirements beyond NFR2
+## Q2 — パフォーマンス目標 (NFR1)
 
-`requirements.md`'s NFR2 already mandates env-var-only credentials and
-dependency-vulnerability scanning. Beyond that, does this CLI need any
-additional security requirement (e.g. DuckDB file permissions, output
-file permissions)?
+`requirements.md`のNFR1は規模（数百から数千件の実行）を定めているが、
+レイテンシ/スループットの目標はない。このステージで具体的なパフォーマンス
+予算を確定するか？
 
-- A. No additional requirements — the DuckDB file and report outputs are
-  plain local files with default OS permissions; this tool has no
-  additional access-control surface to design (single local user, no
-  network listener, no multi-tenant data).
-- B. Yes — the DuckDB file and/or report outputs should have restricted
-  file permissions (e.g. `0600`) since they may contain repository names
-  and CI metadata the user considers sensitive.
-- X. Other (please specify)
+- A. 明確な目標なし — この規模での手動オンデマンドのローカルツールでは、
+  速度よりも正確性と完全性の方が重要である。パフォーマンスは、それが
+  実際に問題になった場合にのみ対処する（早すぎる最適化はしない）。
+- B. ソフトな目標を設定する: `collect`は1,000件の実行に対してN秒以内に
+  完了し、`report`はN秒以内にレンダリングされる。（Nを明記）
+- X. その他（内容を明記）
 
 [Answer]: A
 
-## Q4 — Scalability posture
+## Q3 — NFR2を超えるセキュリティ要件
 
-Given NFR1's small-scale target, does scalability need a dedicated
-requirement beyond "not applicable"?
+`requirements.md`のNFR2はすでに環境変数のみの認証情報と依存関係の
+脆弱性スキャンを義務付けている。それを超えて、このCLIには追加の
+セキュリティ要件が必要か（例: DuckDBファイルのパーミッション、
+出力ファイルのパーミッション）？
 
-- A. Not applicable — single local process, single DuckDB file, no
-  concurrent users, no horizontal/vertical scaling dimension exists for
-  this tool at this scope (matches `services.md`'s "Scaling: Not
-  applicable" finding).
-- B. A specific data-growth requirement should be set (e.g. tool must
-  remain responsive up to N runs stored).
-- X. Other (please specify)
-
-[Answer]: A
-
-## Q5 — Reliability / availability targets
-
-Does this local CLI tool need an availability SLO, or is "process exits
-successfully or fails with a clear error" sufficient?
-
-- A. No SLO — there is no running service to have uptime; reliability is
-  fully expressed by NFR3's existing retry/fail-fast rules and BR5/BR17's
-  transactional/error-propagation guarantees. No new reliability
-  requirement beyond what's already fixed.
-- B. Add a data-durability requirement: DuckDB file must never be left in
-  a corrupted state even on process kill mid-write (beyond the
-  transactional guarantee already in BR5).
-- X. Other (please specify)
+- A. 追加要件なし — DuckDBファイルとレポート出力は、デフォルトのOS
+  パーミッションを持つ通常のローカルファイルである。このツールには
+  設計すべき追加のアクセス制御サーフェスはない（単一のローカルユーザー、
+  ネットワークリスナーなし、マルチテナントデータなし）。
+- B. 必要 — DuckDBファイルやレポート出力は、リポジトリ名やCIのメタデータ
+  など、ユーザーが機密と考えうる情報を含む可能性があるため、
+  制限されたファイルパーミッション（例: `0600`）を持つべきである。
+- X. その他（内容を明記）
 
 [Answer]: A
 
-## Q6 — Observability requirements
+## Q4 — スケーラビリティの立場
 
-`requirements.md` has no explicit observability NFR. Does this stage add
-one (e.g. structured logging, verbose/debug flag)?
+NFR1の小規模目標を踏まえると、スケーラビリティには「対象外」を超える
+専用の要件が必要か？
 
-- A. No new observability requirement — the `onProgress` terminal output
-  (already fixed in application-design/functional-design) plus clear
-  error messages (NFR3) are sufficient for a workshop-scope local tool;
-  no structured logging or telemetry needed.
-- B. Add a `--verbose`/`--debug` CLI flag requirement for troubleshooting
-  collection issues.
-- X. Other (please specify)
-
-[Answer]: B — Add a `--verbose`/`--debug` CLI flag requirement.
-
-## Q7 — Tech stack decisions: anything beyond practices-discovery's fixed stack?
-
-`team-practices.md`/`practices-discovery` already fixed: TypeScript/
-Node.js, `@octokit`, a DuckDB Node binding, `commander`, `chart.js`,
-Biome (lint/format). Does `tech-stack-decisions.md` need to add anything
-(e.g. a specific DuckDB Node binding package, a retry/backoff library, or
-"none — implement backoff manually")?
-
-- A. No new stack decisions — document the already-fixed stack with
-  rationale; retry/backoff (Q1) is implemented directly (a small manual
-  helper), no new dependency needed for it.
-- B. Add a specific retry/backoff library dependency (please name one).
-- X. Other (please specify)
+- A. 対象外 — 単一のローカルプロセス、単一のDuckDBファイル、
+  並行ユーザーなし。このツールのこの規模では水平/垂直スケーリングの
+  次元は存在しない（`services.md`の「スケーリング: 対象外」という
+  調査結果と一致）。
+- B. 具体的なデータ増加の要件を設定すべき（例: 保存された実行件数が
+  N件までツールが応答性を維持しなければならない）。
+- X. その他（内容を明記）
 
 [Answer]: A
 
-## Consolidated Summary Confirmation
+## Q5 — 信頼性/可用性の目標
 
-**Prompt:** Does this all look correct before I generate the artifacts?
+このローカルCLIツールには可用性のSLOが必要か、それとも「プロセスが
+正常終了するか、明確なエラーで失敗する」で十分か？
 
-- Looks correct — Generate the artifact from these answers
-- Request changes — Revise one or more answers before generation
+- A. SLOなし — 稼働率を持つべき実行中のサービスは存在しない。
+  信頼性はNFR3の既存のリトライ/フェイルファストルールと、BR5/BR17の
+  トランザクション/エラー伝播保証によって十分に表現されている。
+  すでに確定している内容を超える新しい信頼性要件はない。
+- B. データ耐久性の要件を追加する: プロセスがkillされた書き込み途中でも、
+  DuckDBファイルは決して破損状態のまま残されてはならない
+  （BR5にすでにあるトランザクション保証を超えて）。
+- X. その他（内容を明記）
 
-[Answer]: Looks correct
+[Answer]: A
+
+## Q6 — 可観測性の要件
+
+`requirements.md`には明示的な可観測性のNFRはない。このステージで
+何か追加するか（例: 構造化ログ、verbose/debugフラグ）？
+
+- A. 新しい可観測性要件は追加しない — すでに確定している`onProgress`の
+  ターミナル出力（application-design/functional-designで確定済み）と
+  明確なエラーメッセージ（NFR3）で、workshopスコープのローカルツールには
+  十分である。構造化ログやテレメトリは不要。
+- B. 収集の問題をトラブルシューティングするための`--verbose`/`--debug`
+  CLIフラグ要件を追加する。
+- X. その他（内容を明記）
+
+[Answer]: B — `--verbose`/`--debug` CLIフラグ要件を追加する。
+
+## Q7 — 技術スタックの決定: practices-discoveryで確定した内容を超えるものはあるか？
+
+`team-practices.md`/`practices-discovery`はすでに以下を確定している:
+TypeScript/Node.js、`@octokit`、DuckDB Nodeバインディング、`commander`、
+`chart.js`、Biome（lint/format）。`tech-stack-decisions.md`には
+何か追加が必要か（例: 特定のDuckDB Nodeバインディングパッケージ、
+リトライ/バックオフライブラリ、あるいは「なし — バックオフは手動実装」）？
+
+- A. 新しいスタックの決定はなし — すでに確定しているスタックを根拠とともに
+  文書化する。リトライ/バックオフ（Q1）は直接実装する（小さな手動の
+  ヘルパー）。そのための新しい依存関係は不要。
+- B. 特定のリトライ/バックオフライブラリの依存関係を追加する
+  （名称を明記）。
+- X. その他（内容を明記）
+
+[Answer]: A
+
+## 総合サマリーの確認
+
+**プロンプト:** 成果物を生成する前に、この内容で問題ないか？
+
+- 問題なし — この回答内容から成果物を生成する
+- 変更を希望 — 生成前に一つ以上の回答を修正する
+
+[Answer]: 問題なし

@@ -1,40 +1,41 @@
-# Deployment Execution Questions — GitHub Actions Workflow Run Analyzer CLI
+# デプロイ実行に関する質問 — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `operation/deployment-pipeline/{cd-config,deployment-strategy}.md`,
-> `operation/environment-provisioning/environment-inventory.md`,
-> `construction/build-and-test/build-test-results.md`. No CD pipeline
-> or provisioned environment exists (both prior stages recorded "not
-> applicable" for this local-only CLI) — "deployment" here is the local
-> install path fixed in `deployment-strategy.md`.
+> `operation/deployment-pipeline/{cd-config,deployment-strategy}.md`、
+> `operation/environment-provisioning/environment-inventory.md`、
+> `construction/build-and-test/build-test-results.md` を参照。CDパイプライン
+> もプロビジョニング済み環境も存在しない(前段の両ステージともこのローカル
+> 専用CLIについて「該当なし」と記録済み) — ここでの「デプロイ」とは
+> `deployment-strategy.md` に定められたローカルインストール手順を指す。
 
-## Q1: Are all pre-deployment checks passing?
+## Q1: デプロイ前チェックはすべて通過しているか?
 
-A) Yes — `build-test-results.md` already shows build/typecheck/lint
-   clean and 24/24 tests passing. This stage re-verifies with a fresh
-   clean build + a manual smoke test of the CLI's local-install path
-   (no server, no live GitHub API call — `collect`/`report`'s error
-   paths and `--help` are exercised without a real token, matching
-   `deployment-strategy.md`'s documented install steps)
-B) No — re-run `build-and-test` first
+A) はい — `build-test-results.md` にてビルド/型チェック/リント済み、かつ
+   24/24件のテストが通過していることが既に示されている。本ステージでは
+   クリーンな再ビルドと、CLIのローカルインストール手順の手動スモークテスト
+   によって改めて再検証を行う(サーバーなし、実際のGitHub APIへのライブ
+   呼び出しなし — `collect`/`report`のエラーパスと`--help`を、実トークン
+   なしで、`deployment-strategy.md`に記載のインストール手順と一致する形で
+   検証する)
+B) いいえ — まず`build-and-test`を再実行する
 
-[Answer]: A) Yes — re-verify with a fresh build and local smoke test
+[回答]: A) はい — クリーンな再ビルドとローカルスモークテストで再検証する
 
-## Q2: Are database migrations required?
+## Q2: データベースのマイグレーションは必要か?
 
-A) No — DuckDB's schema is created idempotently by
-   `WorkflowRunRepository` on first use (`CREATE TABLE IF NOT EXISTS`,
-   per `code-summary.md`); there is no separate migration step, and no
-   existing production database to migrate (greenfield, no prior
-   deployment)
-B) Yes — a migration script must run first
+A) いいえ — DuckDBのスキーマは`WorkflowRunRepository`によって初回利用時に
+   冪等的に作成される(`code-summary.md`によれば`CREATE TABLE IF NOT EXISTS`)。
+   別途マイグレーションのステップは存在せず、マイグレーション対象となる
+   既存の本番データベースも存在しない(グリーンフィールドであり、過去の
+   デプロイもない)
+B) はい — 先にマイグレーションスクリプトを実行する必要がある
 
-[Answer]: A) No — schema is created idempotently on first use, no
-migration step exists
+[回答]: A) いいえ — スキーマは初回利用時に冪等的に作成され、マイグレーション
+ステップは存在しない
 
-## Q3: What is the deployment window?
+## Q3: デプロイウィンドウはどのように定めるか?
 
-A) N/A — there is no shared/production deployment to schedule a window
-   for; each user builds and runs the CLI locally whenever they choose
-B) A specific window applies
+A) 該当なし — ウィンドウのスケジュールが必要な共有/本番デプロイは存在しない。
+   各ユーザーは任意のタイミングでローカルにCLIをビルド・実行するだけである
+B) 特定のウィンドウが適用される
 
-[Answer]: A) N/A — no shared deployment exists
+[回答]: A) 該当なし — 共有デプロイは存在しない

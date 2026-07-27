@@ -1,33 +1,31 @@
-# CD Config — GitHub Actions Workflow Run Analyzer CLI
+# CD設定 — GitHub Actions Workflow Run Analyzer CLI
 
-> Source: `deployment-pipeline-questions.md` (Q1 = A, Q2 = A). Consumes
-> `construction/ci-pipeline/{ci-config,quality-gates}.md`.
-> `deployment-architecture.md`/`cicd-pipeline.md` are absent — the
-> `infrastructure-design` stage self-skipped this intent
-> (`application-design/services.md` Q8 = A: no cloud/AWS infrastructure
-> applies to this local-only CLI), so there is no deployment target for
-> a CD pipeline to act against.
+> 出典: `deployment-pipeline-questions.md`(Q1 = A、Q2 = A)。
+> `construction/ci-pipeline/{ci-config,quality-gates}.md`を参照。
+> `deployment-architecture.md`/`cicd-pipeline.md`は存在しない —
+> `infrastructure-design`ステージが本インテントを自己スキップしたため
+> (`application-design/services.md`のQ8 = A: このローカル専用CLIには
+> クラウド/AWSインフラは適用されない)、CDパイプラインが対象とする
+> デプロイ先が存在しない。
 
-## Decision: no CD pipeline configured (Q1 = A)
+## 決定: CDパイプラインは構成しない(Q1 = A)
 
-This tool has no deployed environment — it is a local-only CLI
-(`team.md`'s Deployment section: "not considering distribution for
-now... install instructions live in the README (clone + build + run
-locally)"). `ci-pipeline/ci-config.md` already recorded the matching
-upstream decision (no CI pipeline either, for the same reason). There is
-nothing for a continuous-deployment pipeline to deploy: no server, no
-hosted environment, no package registry publish step at this stage.
+このツールにはデプロイされた環境が存在しない — ローカル専用のCLIである
+(`team.md`のDeploymentセクション: 「当面は配布を検討していない…インストール
+手順はREADMEに記載する(クローン+ビルド+ローカル実行)」)。`ci-pipeline/ci-config.md`
+は既に同じ理由で対応する上流の決定(CIパイプラインもなし)を記録済み。
+継続的デプロイパイプラインがデプロイすべき対象は何も存在しない: サーバーなし、
+ホスティング環境なし、この段階でのパッケージレジストリへの公開ステップもない。
 
-No `cd-config.md` beyond this decision record is produced — there is no
-pipeline configuration to author.
+この決定記録を超える`cd-config.md`は生成されない — 記述すべきパイプライン
+設定が存在しないためである。
 
-## Recorded intent for a future distribution pipeline (Q2 = A)
+## 将来の配布パイプラインに向けて記録された意図(Q2 = A)
 
-If distribution is ever added (npm publish, GitHub Releases, or similar
-— a future human decision, not implied by anything in this intent), the
-same quality-gate floor already fixed in `ci-pipeline/quality-gates.md`
-(build + typecheck + lint + unit tests, all required, no exceptions)
-applies as the prerequisite before any publish step runs. This is
-recorded now so that future decision doesn't have to re-derive the gate
-policy from scratch — it only needs to decide the publish/release
-mechanics themselves.
+将来、配布(npm publish、GitHub Releases、あるいは類似のもの — 今回の
+インテントからは示唆されない将来の人間による決定)が追加される場合には、
+`ci-pipeline/quality-gates.md`で既に定められている同じ品質ゲートの下限
+(ビルド+型チェック+リント+ユニットテスト、すべて必須、例外なし)が、
+いかなる公開ステップの前提条件としても適用される。これはいまここに記録して
+おくことで、将来の決定がゲートポリシーをゼロから導き直す必要をなくすためで
+あり、決めるべきは公開/リリースの仕組みそのものだけとなる。

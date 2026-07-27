@@ -1,24 +1,22 @@
-# Design System Mapping
+# デザインシステムマッピング
 
 > Source: `refined-mockups-questions.md` Q8 (answered B). Consumes
 > `inception/practices-discovery/team-practices.md`.
 
-## No formal design system applies
+## 正式なデザインシステムは適用されない
 
-This is a greenfield CLI tool (`inception/practices-discovery/team-practices.md`
-fixes the stack as TypeScript/Node.js + `@octokit` + a DuckDB binding +
-`commander` + `chart.js`; no UI component library or design system is part of
-that stack). There is no existing design system, component library, or brand
-guideline to map this project's UI surfaces (terminal output, generated HTML
-report) against.
+これはグリーンフィールドのCLIツールである（`inception/practices-discovery/team-practices.md`
+はスタックをTypeScript/Node.js + `@octokit` + DuckDBバインディング + `commander` + `chart.js`
+に固定しており、そのスタックにUIコンポーネントライブラリやデザインシステムは含まれていない）。
+本プロジェクトのUI表面（ターミナル出力、生成されるHTMLレポート）を突き合わせるべき、既存の
+デザインシステム、コンポーネントライブラリ、ブランドガイドラインは存在しない。
 
-Per Q8's confirmed answer (B), this artifact is intentionally a stub: no
-project-specific token set, color palette, or component-library mapping is
-defined here. If a future stage or a later intent introduces a design system
-(e.g. the tool grows a hosted dashboard — currently explicitly Out of Scope
-per `requirements.md`), this file is the place to record that mapping.
+Q8の確定回答（B）に基づき、この成果物は意図的にスタブとする。プロジェクト固有のトークン
+セット、カラーパレット、コンポーネントライブラリへのマッピングはここでは定義しない。将来の
+ステージや後続のインテントでデザインシステムが導入される場合（例：ツールがホスト型ダッシュ
+ボードへ発展する場合 — `requirements.md`により現時点では明示的にスコープ外）、このファイルが
+そのマッピングを記録する場所となる。
 
-Chart styling, status-color choices, and any visual theming for the HTML
-report are treated as ordinary implementation details for Functional Design
-/ Code Generation to decide (using chart.js's own defaults unless a later
-stage specifies otherwise) — not a documented design-system contract.
+チャートのスタイリング、ステータスカラーの選定、HTMLレポートのビジュアルテーマは、Functional
+Design / Code Generationが決定すべき通常の実装詳細として扱う（後続のステージで別途指定しない
+限りchart.js自身のデフォルトを使用する） — 文書化されたデザインシステム契約としては扱わない。

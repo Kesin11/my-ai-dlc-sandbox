@@ -1,123 +1,121 @@
-# Reliability Requirements — Unit: cli-analyzer
+# 信頼性要件 — Unit: cli-analyzer
 
-> Source: `nfr-requirements-questions.md` Q1, Q5, Q6. Consumes
-> `inception/requirements-analysis/requirements.md` (NFR3),
+> ソース: `nfr-requirements-questions.md` Q1, Q5, Q6。
+> `inception/requirements-analysis/requirements.md` (NFR3)、
 > `construction/cli-analyzer/functional-design/business-rules.md`
-> (BR2, BR5, BR17).
+> (BR2, BR5, BR17) を参照。
 
-## Retry/backoff constants (Q1 = A — resolves NFR3's deferred item)
+## リトライ/バックオフ定数 (Q1 = A — NFR3の先送り項目を解決)
 
-`requirements.md`'s NFR3 fixed the retry count (3) and the fail-fast set
-(401/403/404, no retry) but explicitly deferred the exact backoff shape.
-This stage fixes it:
+`requirements.md`のNFR3はリトライ回数（3回）とフェイルファスト対象
+（401/403/404、リトライなし）を確定したが、正確なバックオフの形は
+明示的に先送りしていた。このステージでそれを確定する:
 
-- **Base delay:** 500ms
-- **Multiplier:** 2x per attempt
-- **Cap:** 8s
-- **Sequence:** attempt 1 fails → wait 500ms → attempt 2 fails → wait 1s
-  → attempt 3 fails → wait 2s → attempt 4 (final, per NFR3's "retried up
-  to 3 times" — read as 1 initial call + 3 retries = 4 total attempts;
-  BR2's parallel phrasing, "up to 3 attempts with exponential backoff,"
-  is explicitly resolved the same way here, since BR2 ties itself to
-  NFR3 parenthetically and NFR3's "retried … 3 times" is the more precise
-  source — this document fixes the total-attempt count at 4, not 3) → if
-  still failing, return `Err(RetryExhaustedError)` per
-  `component-methods.md`'s `CollectError` union.
-- Applies only to 429/transient network errors (BR2) — 401/403/404 never
-  reach this backoff sequence at all (fail fast, no retry, no wait).
-- **Cap note:** the stated 8s cap does not bind at this fixed 3-retry
-  count — the three actual delays (500ms, 1s, 2s) never reach it. The cap
-  is a forward-looking bound only, carried in case NFR3's retry count is
-  ever revised upward; a fault-injection test at the current retry count
-  should assert the three concrete delays (500ms/1s/2s) and the total
-  attempt count (4), not the cap, since the cap is not exercised by this
-  specification as written.
+- **基準遅延:** 500ms
+- **倍率:** 試行ごとに2倍
+- **上限:** 8秒
+- **シーケンス:** 1回目の試行が失敗 → 500ms待機 → 2回目の試行が失敗 →
+  1秒待機 → 3回目の試行が失敗 → 2秒待機 → 4回目の試行（最終、NFR3の
+  「最大3回リトライ」に基づく — 初回1回 + リトライ3回 = 合計4回試行と
+  解釈する。BR2の並行する表現「指数バックオフで最大3回試行」も、ここで
+  明示的に同じ解釈に解決する。BR2は括弧書きでNFR3に紐付いており、
+  NFR3の「…3回リトライ」の方がより精密な情報源であるため —
+  この文書では合計試行回数を3ではなく4に確定する） → それでも失敗する場合、
+  `component-methods.md`の`CollectError`共用体に基づき
+  `Err(RetryExhaustedError)`を返す。
+- 429/一時的なネットワークエラーにのみ適用される（BR2） —
+  401/403/404はこのバックオフシーケンスに一切到達しない
+  （フェイルファスト、リトライなし、待機なし）。
+- **Cap note（上限に関する注記）:** 記載されている8秒の上限は、
+  この固定された3回リトライという回数では実際には効いていない —
+  実際の3つの遅延（500ms、1秒、2秒）はこれに到達することがない。
+  この上限はあくまで将来を見据えた境界であり、NFR3のリトライ回数が
+  将来上方修正された場合に備えて保持されているに過ぎない。
+  現在のリトライ回数でのフォールトインジェクションテストは、この
+  仕様として書かれている限り上限は行使されないため、上限ではなく
+  3つの具体的な遅延（500ms/1秒/2秒）と合計試行回数（4回）を検証すべきである。
 
-This closes the gap the requirements review (`requirements.md`'s Review
-section) flagged: "the exact retry/backoff constants above are a
-starting bound... later NFR Requirements/NFR Design stages may refine
-them" — the base delay and multiplier are now concrete and directly
-testable; the cap is fixed as a value but is currently inert (see the
-Cap note above), which this document states explicitly rather than
-implying all three constants are equally load-bearing today.
+これは、requirements review（`requirements.md`のReviewセクション）が
+指摘していたギャップを埋めるものである: 「上記の正確なリトライ/バックオフ
+定数は出発点となる境界であり…後続のNFR Requirements/NFR Design
+ステージでこれらを洗練する可能性がある」— 基準遅延と倍率は今や具体的で
+直接テスト可能なものとなった。上限は値として確定してはいるが現時点では
+効いていない（上記のCap noteを参照）。この文書は、3つの定数がすべて
+今日等しく実効的であると暗に示すのではなく、その旨を明示的に述べている。
 
-## Availability / SLO (Q5 = A — no SLO)
+## 可用性/SLO (Q5 = A — SLOなし)
 
-No availability SLO is set. There is no running service to have uptime
-against — reliability for this local CLI tool is fully expressed by:
-- NFR3 / the retry constants above (transient-failure resilience)
-- BR5 (`business-rules.md`): transactional writes — no partial-page
-  persistence
-- BR17 (`business-rules.md`): explicit `StorageError` propagation on
-  `findExistingRunIds`/`saveRuns` failure, rather than a silent hang or
-  crash
+可用性のSLOは設定しない。稼働率を持つべき実行中のサービスは存在しない —
+このローカルCLIツールの信頼性は以下によって十分に表現される:
+- NFR3/上記のリトライ定数（一時的な障害への耐性）
+- BR5（`business-rules.md`）: トランザクショナルな書き込み —
+  部分的なページの永続化はしない
+- BR17（`business-rules.md`）: `findExistingRunIds`/`saveRuns`の失敗時に、
+  無言のハングやクラッシュではなく、明示的な`StorageError`を伝播する
 
-No new data-durability requirement (e.g. surviving a mid-write process
-kill) is added beyond BR5's existing transactional guarantee — DuckDB's
-transaction mechanism is trusted to provide this at the storage-engine
-level; this stage does not impose an additional application-level
-durability requirement on top of it.
+BR5の既存のトランザクション保証を超える新しいデータ耐久性要件
+（例: 書き込み途中のプロセスkillからの回復）は追加しない —
+DuckDBのトランザクション機構がストレージエンジンレベルでこれを提供する
+ものと信頼する。このステージはその上に追加のアプリケーションレベルの
+耐久性要件を課さない。
 
-## Observability (Q6 = B — add `--verbose`/`--debug` flag)
+## 可観測性 (Q6 = B — `--verbose`/`--debug`フラグを追加)
 
-Unlike Q5, this stage DOES add one new requirement: a `--verbose`/
-`--debug` CLI flag for troubleshooting collection issues (retry
-attempts, page-by-page progress detail beyond the standard `onProgress`
-summary line). This extends `CliRunner`'s argument surface
-(`application-design/component-methods.md`'s `run(argv: string[])`
-signature is unchanged — this is a new optional flag within the existing
-`argv` parsing, not a signature change, the same type-shape-only
-extension pattern used in `functional-design`'s `WorkflowRun`/
-`CollectError` extensions).
+Q5とは異なり、このステージは新しい要件を1つ追加する: 収集の問題
+（リトライの試行、標準の`onProgress`サマリー行を超えたページ単位の
+進捗詳細）をトラブルシューティングするための`--verbose`/`--debug`
+CLIフラグである。これは`CliRunner`の引数サーフェスを拡張する
+（`application-design/component-methods.md`の`run(argv: string[])`
+シグネチャは変更なし — これは既存の`argv`パース内での新しいオプション
+フラグであり、シグネチャの変更ではない。`functional-design`の
+`WorkflowRun`/`CollectError`拡張と同じ、型形状のみの拡張パターンである）。
 
-**Requirement:** When `--verbose` or `--debug` is passed, the CLI prints
-additional diagnostic output during `collect` (each retry attempt with
-its wait duration; each page's raw run count before dedup filtering) to
-stderr, so it does not interfere with any stdout-piped output. Default
-(flag absent) behavior is unchanged from `functional-design`'s existing
-`onProgress` line.
+**要件:** `--verbose`または`--debug`が渡された場合、CLIは`collect`実行中に
+追加の診断出力（各リトライ試行とその待機時間、重複除外フィルタリング前の
+各ページの生の実行件数）をstderrに出力する。これによりstdoutにパイプされた
+出力を妨げない。デフォルト（フラグなし）の動作は、`functional-design`の
+既存の`onProgress`行から変更しない。
 
-## Review
+## レビュー
 
-**Reviewer:** aidlc-architecture-reviewer-agent
+**レビュアー:** aidlc-architecture-reviewer-agent
 
-**Verdict: READY**
+**判定: READY**
 
-Iteration-2 re-check of the three prior findings, verified against
-current file text and cross-referenced sources (`business-rules.md`
-BR2, `requirements.md` NFR3, `application-design/services.md`):
+以前の3つの指摘事項について、現在のファイルテキストと相互参照先
+（`business-rules.md` BR2、`requirements.md` NFR3、
+`application-design/services.md`）に照らして再確認するイテレーション2:
 
-1. **CONFIRMED (iteration 1) — now resolved.** The new "Cap note"
-   (lines 28-34) states the 8s cap cannot bind at the fixed 3-retry
-   count and is arithmetically verified here: base 500ms doubling
-   3 times gives delays 500ms/1s/2s (next would be 4s, still under
-   8s) — the cap is genuinely never reached, matching the note's
-   claim. The note also correctly redirects fault-injection tests to
-   assert the three concrete delays and the 4-attempt total instead of
-   the inert cap. This is a substantive fix, not just added words: the
-   document no longer implies all three constants (base, multiplier,
-   cap) are equally load-bearing/testable today.
-2. **PLAUSIBLE (iteration 1) — now resolved.** The document states
-   explicitly (lines 17-25) that BR2's "up to 3 attempts" and NFR3's
-   "retried up to 3 times" are read as the same 3-*retry* count,
-   yielding 4 total attempts (1 initial + 3 retries), and gives the
-   reasoning (BR2 ties itself to NFR3 parenthetically; NFR3 is treated
-   as the more precise source). Checked against `business-rules.md`
-   BR2 ("up to 3 attempts... NFR3's testable bound") and `requirements.md`
-   NFR3 ("retried up to 3 times") directly — both sources are
-   consistent with a 3-retry reading, so the resolution is sound and,
-   more importantly, is now a stated decision rather than a silent
-   assumption.
-3. **Non-blocking (iteration 1) — resolved.** `scalability-requirements.md`
-   now distinguishes its own Q4 decision from `services.md`'s position,
-   and the added text ("`services.md` does not declare this permanently
-   out of scope — it explicitly points the question forward...") matches
-   `services.md`'s actual wording ("if this ever matters it belongs in a
-   later NFR Requirements/NFR Design pass, not invented here"). Accurate
-   citation.
+1. **確認済み（イテレーション1） — 解決済み。** 新しい「Cap note」
+   （28〜34行目）は、固定された3回リトライという回数では8秒の上限は
+   効きえないと述べており、ここで算術的に検証されている: 基準500msを
+   3回倍にすると遅延は500ms/1秒/2秒となる（次は4秒でまだ8秒未満） —
+   この上限は真に到達しないものであり、注記の主張と一致する。
+   この注記はまた、フォールトインジェクションテストを、効いていない
+   上限ではなく3つの具体的な遅延と4回という合計試行数を検証するよう
+   正しく誘導している。これは単なる文言の追加ではなく実質的な修正である:
+   この文書はもはや、3つの定数（基準、倍率、上限）がすべて今日等しく
+   実効的/テスト可能であると暗に示していない。
+2. **妥当（イテレーション1） — 解決済み。** この文書は明示的に
+   （17〜25行目）、BR2の「最大3回試行」とNFR3の「最大3回リトライ」を
+   同じ3回のリトライ回数として読み、初回1回 + リトライ3回 = 合計4回試行
+   になると述べ、その根拠（BR2は括弧書きでNFR3に紐付いており、
+   NFR3の方がより精密な情報源として扱われる）も示している。
+   `business-rules.md`のBR2（「最大3回試行…NFR3のテスト可能な境界」）と
+   `requirements.md`のNFR3（「最大3回リトライ」）を直接照合したところ、
+   両方の情報源とも3回リトライという解釈と整合しており、この解決は
+   妥当であり、さらに重要なことに、これは暗黙の仮定ではなく明示された
+   決定になっている。
+3. **非ブロッキング（イテレーション1） — 解決済み。** `scalability-requirements.md`
+   は今や自らのQ4の決定と`services.md`の立場を区別しており、追加された
+   文言（「`services.md`はこれを恒久的に対象外と宣言しているわけではなく、
+   明示的にこの質問を先へ転送している…」）は`services.md`の実際の文言
+   （「これがいつか重要になるなら、それは後のNFR Requirements/NFR Design
+   の回に属するものであり、ここで作り出すものではない」）と一致する。
+   引用は正確である。
 
-No new issues found in `performance-requirements.md`, `security-requirements.md`,
-or `tech-stack-decisions.md` on this pass; their cross-references to
-`reliability-requirements.md`'s constants (500ms/2x/8s/3 retries) and to
-`business-rules.md`/`requirements.md` remain consistent with the text
-reviewed here.
+このパスでは`performance-requirements.md`、`security-requirements.md`、
+`tech-stack-decisions.md`に新たな問題は見つからなかった。これらの文書が
+`reliability-requirements.md`の定数（500ms/2倍/8秒/3回リトライ）や
+`business-rules.md`/`requirements.md`を相互参照している箇所は、
+ここでレビューしたテキストと引き続き整合している。

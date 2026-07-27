@@ -1,10 +1,10 @@
-# Practices Discovery — Interview Questions
+# プラクティス発見 — インタビュー質問
 
-Project: GitHub Actions ワークフロー実行データ収集・分析 CLI ツール(DuckDB保存、HTML/JSONレポート生成)
-Scope: workshop (Standard depth, Minimal test strategy, skeleton: on)
+プロジェクト: GitHub Actions ワークフロー実行データ収集・分析 CLI ツール(DuckDB保存、HTML/JSONレポート生成)
+スコープ: workshop (Standard depth, Minimal test strategy, skeleton: on)
 
-Answer using the `[Answer]:` tags below. Every question ends with an
-"Other" escape option.
+以下の `[Answer]:` タグを使って回答してください。各質問には必ず
+「Other」の逃げ道の選択肢が用意されています。
 
 ---
 
@@ -138,11 +138,11 @@ X. Other (please specify)
 
 ---
 
-## Consolidated Summary Confirmation
+## 統合サマリーの確認
 
-prompt: "Does this all look correct before I generate the artifact?"
+prompt: "成果物を生成する前に、この内容で問題ないですか?"
 options:
-  - Looks correct: Generate the artifact from these answers
-  - Request changes: Revise one or more answers before generation
+  - 問題ありません: この回答内容で成果物を生成する
+  - 変更を依頼: 生成前に1つ以上の回答を修正する
 
-[Answer]: Looks correct
+[Answer]: 問題ありません

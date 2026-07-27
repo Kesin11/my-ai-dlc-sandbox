@@ -1,18 +1,18 @@
-# Units Generation — Stage Memory
+# Units Generation — ステージメモリ
 
-## Interpretations
+## 解釈
 
-- 2026-07-25T13:05:00Z — Detected a contradiction between Q1 ("single core unit") and Q3 (parallelism between units, which has no meaning with only one unit); resolved via a targeted follow-up rather than silently picking a reading — the human confirmed the single-unit answer (Q1) stands, and the topological build order from `component-dependency.md` applies as an internal implementation-order note within the one unit, not an inter-unit constraint.
-- 2026-07-25T13:20:00Z — Interpreted the stage NOTE ("2.7 MUST NOT recommend an implementation order or identify a critical path") strictly during the reviewer's iteration-1 pass: the original "Build order" section's "first (and only) Bolt's scope" phrasing was judged to cross from topology into a Bolt-count claim, and was rewritten to state only that no inter-Unit ordering constraint exists, leaving Bolt count and slicing entirely to Delivery Planning (2.8).
+- 2026-07-25T13:05:00Z — Q1（「単一のコアユニット」）とQ3（ユニット間の並列性は、ユニットが1つしかない場合は意味を持たない）の間の矛盾を検出し、黙って一方の解釈を採用するのではなく、的確な追加確認によって解決した。人間の確認により、単一ユニットとするQ1の回答が確定し、`component-dependency.md`のトポロジカルなビルド順序は、ユニット間の制約ではなく、その1つのユニット内部の実装順序に関する注記として扱うこととした。
+- 2026-07-25T13:20:00Z — レビュアーによるイテレーション1のレビュー時に、ステージのNOTE（「2.7では実装順序を推奨してはならず、クリティカルパスを特定してはならない」）を厳密に解釈した。元の「ビルド順序」セクションにあった「最初の（そして唯一の）Boltのスコープ」という表現は、トポロジーの記述からBolt数に関する主張へと踏み込んでしまっていると判断し、ユニット間の順序制約が存在しないことのみを述べる形に書き直した。Bolt数や分割については、Delivery Planning（2.8）に完全に委ねる。
 
-## Deviations
+## 逸脱
 
-- 2026-07-25T13:10:00Z — Deviated from a literal 1-unit-per-component decomposition (which `application-design`'s four already-approved components would suggest at first glance) in favor of a single Unit of Work, per the human's explicit Q1/Q2/Q5/Q6 answers — justified by ADR-001's modular-monolith decision and the absence of any independent-deploy/independent-scale requirement in `requirements.md`.
+- 2026-07-25T13:10:00Z — `application-design`で承認済みの4つのコンポーネントから一見連想される「コンポーネント1つにつきユニット1つ」という単純な分解方針から逸脱し、人間による明示的なQ1/Q2/Q5/Q6の回答に従って単一のUnit of Workとした。この判断は、ADR-001のモジュラーモノリス決定と、`requirements.md`に独立デプロイ・独立スケールの要件が存在しないことによって正当化される。
 
-## Tradeoffs
+## トレードオフ
 
-- 2026-07-25T13:10:00Z — Considered coarse (1 unit) vs. fine-grained (4 units, one per component) decomposition. Chose coarse per the human's answer: fewer units means less inter-unit contract/coordination ceremony for a workshop-scope solo build, at the cost of losing independent buildability/testability boundaries at the Unit level (those boundaries still exist at the component/module level inside the one unit, per `team-practices.md`'s layer-mirrored source structure).
+- 2026-07-25T13:10:00Z — 粗い粒度（1ユニット）と細かい粒度（コンポーネントごとに1ユニット、計4ユニット）の分解を検討した。人間の回答に従い粗い粒度を採用した。ユニット数が少ないほど、ワークショップ規模の単独開発におけるユニット間の契約・調整の儀式的コストは減るが、その代償としてユニットレベルでの独立したビルド可能性・テスト可能性の境界は失われる（ただし、そうした境界は`team-practices.md`のレイヤーミラー型ソース構造に従い、1つのユニット内部のコンポーネント/モジュールレベルでは引き続き存在する）。
 
-## Open questions
+## 未解決の疑問
 
-None outstanding — the one upstream inconsistency found during review (US3's dependency: `stories.md`'s own `Dependencies: US1` field vs. its summary diagram drawing US3 as a sibling of US1 off US5) was resolved and documented directly in `unit-of-work-story-map.md` rather than left open.
+なし ― レビュー中に見つかった唯一の上流の不整合（US3の依存関係について、`stories.md`自身の`Dependencies: US1`フィールドと、そのサマリー図でUS3がUS5から分岐するUS1の兄弟として描かれている点との食い違い）は解決済みであり、未解決のまま残すのではなく`unit-of-work-story-map.md`に直接記載・解決した。

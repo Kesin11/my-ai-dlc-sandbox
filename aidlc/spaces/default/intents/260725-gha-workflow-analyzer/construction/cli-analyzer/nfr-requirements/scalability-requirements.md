@@ -1,31 +1,31 @@
-# Scalability Requirements — Unit: cli-analyzer
+# スケーラビリティ要件 — Unit: cli-analyzer
 
-> Source: `nfr-requirements-questions.md` Q4 (= A). Consumes
-> `inception/application-design/services.md` ("Scaling: Not applicable"
-> finding), `inception/requirements-analysis/requirements.md` (NFR1).
+> ソース: `nfr-requirements-questions.md` Q4 (= A)。
+> `inception/application-design/services.md`（「スケーリング: 対象外」
+> という調査結果）、`inception/requirements-analysis/requirements.md`
+> (NFR1) を参照。
 
-## Position: Not applicable
+## 立場: 対象外
 
-Per Q4 and consistent with `services.md`'s own "Lifecycle and scaling
-characteristics" section: this is a single, short-lived local CLI
-process — one user, one command at a time, one local DuckDB file. There
-is no horizontal-scaling, vertical-scaling, or growth-driven scaling
-dimension to this tool at this scope (no long-running server, no
-background workers, per C2's manual-invocation constraint).
+Q4に基づき、また`services.md`自身の「ライフサイクルとスケーリングの特性」
+セクションと整合し: これは単一の短命なローカルCLIプロセスである —
+1人のユーザー、1度に1コマンド、1つのローカルDuckDBファイル。
+このツールのこの規模には、水平スケーリング、垂直スケーリング、
+成長駆動のスケーリングのいずれの次元も存在しない（長時間実行サーバーなし、
+バックグラウンドワーカーなし、C2の手動起動制約に基づく）。
 
-Note on concurrent-invocation handling specifically: `services.md` does
-not declare this permanently out of scope — it explicitly points the
-question forward to "a later NFR Requirements/NFR Design pass" (i.e.
-this exact stage). Q4's human answer (A) is this stage's actual decision
-to close that forwarded question as not applicable, on the grounds that
-no FR/NFR/story asks for concurrent invocations and the tool's single-
-user, on-demand usage model (C2) gives no reason to design for it. This
-is a decision made here, not an inherited conclusion from `services.md`.
+並行起動の取り扱いに関する特記事項: `services.md`はこれを恒久的に
+対象外と宣言しているわけではなく、明示的にこの質問を「後のNFR
+Requirements/NFR Designの回」（すなわちまさにこのステージ）へ転送している。
+Q4の人間による回答（A）は、並行起動を求めるFR/NFR/ストーリーがなく、
+このツールの単一ユーザー・オンデマンドの利用モデル（C2）にはそれを
+設計する理由がないという根拠に基づき、この転送された質問を対象外として
+閉じるという、このステージ自身の実際の決定である。これは`services.md`から
+引き継がれた結論ではなく、ここで下された決定である。
 
-## No data-growth requirement set
+## データ増加の要件は設定しない
 
-`requirements.md`'s NFR1 already caps the target scale (hundreds to a few
-thousand runs); Q4 = A declines to add a further growth-responsiveness
-requirement beyond that fixed ceiling. If usage ever grows past that
-ceiling, it is a future requirements-analysis concern, not something this
-stage should speculate about now.
+`requirements.md`のNFR1はすでに目標規模の上限（数百から数千件の実行）を
+定めている。Q4 = Aは、その固定上限を超えるさらなる成長応答性要件の追加を
+見送る。利用がその上限を超えて増加した場合、それは将来のrequirements-analysis
+の関心事であり、このステージが今推測すべきことではない。

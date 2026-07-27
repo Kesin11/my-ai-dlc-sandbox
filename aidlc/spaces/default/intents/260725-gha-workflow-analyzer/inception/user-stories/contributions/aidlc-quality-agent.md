@@ -2,151 +2,159 @@
 
 ## Contribution
 
-Reviewed `personas.md`, `stories.md`, and `user-stories-questions.md` against
-`requirements-analysis/requirements.md` and the affirmed
-`practices-discovery/team-practices.md` (Minimal test strategy, 3-tier test
-boundary: mocked GitHub API / real embedded DuckDB / normalized snapshot
-reports). Focus: are the Given/When/Then acceptance criteria concrete and
-verifiable as written, do they map cleanly onto the 3-tier boundary, and is
-any needed edge-case AC missing.
+`personas.md`、`stories.md`、`user-stories-questions.md`を、
+`requirements-analysis/requirements.md`および affirm 済みの
+`practices-discovery/team-practices.md`(Minimalテスト戦略、3層の
+テスト境界:モックされたGitHub API/実際の組み込みDuckDB/正規化された
+スナップショットレポート)と照らし合わせてレビューした。焦点は、
+記述されているGiven/When/Then受け入れ基準が具体的かつ検証可能か、
+3層の境界にきれいに対応しているか、そして必要なエッジケースのACが
+欠落していないかである。
 
-### Story-by-story testability assessment
+### ストーリーごとのテスト可能性評価
 
-**US1 — Collect workflow run data**
-- AC1 (fetch + persist all six fields) and AC2 (incremental, no
-  duplicate/overwrite) are concrete and map directly to the mocked-HTTP /
-  real-DuckDB boundary — both verifiable with a fixed fixture and a row-count
-  assertion.
-- AC3 ("fails fast with a clear auth error message") is testable on the
-  *fail-fast* behavior and the *category* (auth error), but "clear" is not a
-  verifiable predicate. Recommend the test asserts on exit code/error
-  category (per US5's exit-code convention) and existence of a
-  human-readable string, not on exact wording — otherwise this AC invites a
-  brittle string-match test.
-- **Missing edge case**: no AC covers pagination. NFR1 explicitly targets
-  "hundreds to a few thousand workflow runs," which for the GitHub Actions
-  runs API means multiple pages per collection. A collector that only
-  handles a single page would still pass every current AC. Recommend adding
-  an AC such as: "Given a repository with more workflow runs than fit in one
-  API page, when I run collect, then all pages are fetched and all runs are
-  persisted" — this is cheaply testable at the HTTP-mock boundary (`nock`
-  returning a `Link`/paginated sequence) and is a natural Nyquist "one test
-  per requirement" candidate for FR1.1.
+**US1 — ワークフロー実行データの収集**
+- AC1(6つのフィールドすべての取得と永続化)とAC2(増分、重複/上書き
+  なし)は具体的であり、モックHTTP/実DuckDBの境界に直接対応している
+  ——どちらも固定のフィクスチャと行数のアサーションで検証可能である。
+- AC3(「認証エラーで明確なメッセージとともにフェイルファストする」)
+  は*フェイルファスト*の振る舞いと*カテゴリ*(認証エラー)については
+  テスト可能だが、「明確な」は検証可能な述語ではない。テストは
+  (US5の終了コード規約に従って)終了コード/エラーカテゴリと人間が
+  読める文字列の存在についてアサートすべきであり、正確な文言について
+  アサートすべきではない。そうしないと、このACは壊れやすい文字列
+  一致テストを誘発する。
+- **欠落しているエッジケース**: ページネーションをカバーするACが
+  ない。NFR1は明示的に「数百から数千のワークフロー実行」を対象と
+  しており、GitHub Actionsのrun API向けにはこれは1回の収集で
+  複数ページにまたがることを意味する。1ページしか処理しない
+  コレクターでも現状の全ACに合格してしまう。次のようなACの追加を
+  推奨する:「リポジトリに1ページに収まらない数のワークフロー実行が
+  ある場合、collectを実行すると、すべてのページが取得され、すべての
+  実行が永続化される」——これはHTTPモック境界(`Link`/ページネーション
+  シーケンスを返す`nock`)で安価にテスト可能であり、FR1.1に対する
+  自然な「要件ごとに1テスト」というNyquistの候補である。
 
-**US2 — Resilient collection under API/network hiccups**
-- AC1 (retry up to 3x, exponential backoff, then fail) and AC2
-  (401/403/404 fail immediately, no retry) are both concrete and
-  independently testable via HTTP-mock fault injection, consistent with the
-  team's mocked-API tier.
-- **Missing edge case**: AC1 only describes the *eventual-failure* path
-  (retries exhausted). There is no AC for the *eventual-success* path — a
-  transient error on attempt 1 followed by a success on attempt 2, where
-  collection should complete normally rather than being flagged as
-  degraded. Since "retry" without a recovery-path test could pass with an
-  implementation that retries but then discards/mishandles the eventually-
-  successful response, recommend adding: "Given a transient error on the
-  first attempt followed by a successful response on retry, when collection
-  completes, then the run data from the successful attempt is persisted
-  normally."
+**US2 — API/ネットワークの不具合下での耐障害性のある収集**
+- AC1(最大3回のリトライ、指数バックオフの後に失敗)とAC2
+  (401/403/404は即座に失敗、リトライなし)はどちらも具体的であり、
+  チームのモックAPI層と一致する形でHTTPモックによる障害注入を通じて
+  独立してテスト可能である。
+- **欠落しているエッジケース**: AC1は*最終的な失敗*パス(リトライ
+  枯渇)のみを記述している。*最終的な成功*パス——1回目の試行での
+  一時的なエラーの後、2回目の試行で成功し、収集が(劣化扱いされる
+  のではなく)正常に完了するケース——に対するACがない。「リトライ」
+  のリカバリーパスに対するテストがなければ、リトライは行うものの
+  最終的に成功したレスポンスを破棄・誤処理する実装でも合格して
+  しまう可能性があるため、次の追加を推奨する:「1回目の試行で一時的な
+  エラーが発生し、リトライで成功のレスポンスが返った場合、収集が
+  完了すると、成功した試行のデータが通常通り永続化される」。
 
-**US3 — View an HTML report of CI health**
-- AC1 (HTML summarizing the four metrics), AC2 (no API call during report
-  generation, testable with network mocked-to-fail), and AC3 (empty-store
-  message) are all concrete and verifiable, and AC2 in particular is a good
-  example of an observable, non-implementation-coupled AC.
-- The INVEST note references "snapshot tests with normalized
-  non-deterministic content" but no AC states this as a requirement of the
-  *output itself*. **Missing edge case**: no AC addresses tie-breaking /
-  ordering determinism (e.g. two runs with identical duration or timestamp)
-  or the single-run / all-cancelled-runs case (denominator-zero risk in a
-  success-rate calculation). Recommend adding an AC covering deterministic
-  ordering (needed for snapshot stability per the team's own 3-tier
-  strategy) and a boundary case for repositories with too little data to
-  compute a rate (e.g. zero completed runs, or all-cancelled).
+**US3 — CI健全性のHTMLレポートを閲覧する**
+- AC1(4つのメトリクスを要約するHTML)、AC2(レポート生成中にAPIコール
+  なし、ネットワークを失敗するようモックしてテスト可能)、AC3
+  (空ストア時のメッセージ)はすべて具体的かつ検証可能であり、特に
+  AC2は観測可能で実装に結合していないACの良い例である。
+- INVESTの注記では「非決定的な内容を正規化したスナップショット
+  テスト」に言及しているが、これを*出力自体*の要件として述べたACは
+  ない。**欠落しているエッジケース**: 所要時間やタイムスタンプが
+  同一の2つの実行のタイブレーク/順序決定性、あるいは単一実行/全実行
+  キャンセル済みのケース(成功率計算における分母ゼロのリスク)に
+  対応するACがない。決定的な順序付け(チーム自身の3層戦略における
+  スナップショットの安定性のために必要)をカバーするACと、率を
+  計算するにはデータが足りないリポジトリ(例:完了した実行が0件、
+  または全キャンセル)の境界ケースの追加を推奨する。
 
-**US4 — Export a machine-readable JSON report**
-- AC1 (JSON with same metrics as HTML) and AC2 (one format's failure does
-  not silently skip the other) are testable, but AC1's "same underlying
-  metrics" is not concrete enough to write a stable snapshot/schema test
-  against — two implementations could legally produce differently-shaped
-  JSON and both satisfy this AC. This is a testability gap worth flagging
-  now even though exact schema is properly an Application/Functional Design
-  concern: recommend the AC be tightened at minimum to name the top-level
-  fields expected (duration trend series, success/failure counts, re-run
-  counts, trigger-type breakdown) so QA has a concrete snapshot fixture to
-  write against rather than inventing one.
+**US4 — 機械可読なJSONレポートのエクスポート**
+- AC1(HTMLと同じメトリクスを持つJSON)とAC2(一方のフォーマットの
+  失敗がもう一方をサイレントにスキップしない)はテスト可能だが、
+  AC1の「同じ基礎メトリクス」は安定したスナップショット/スキーマ
+  テストを書けるほど具体的ではない——2つの実装が合法的に異なる形状
+  のJSONを生成し、どちらもこのACを満たしうる。正確なスキーマは
+  本来Application/Functional Designの関心事ではあるが、これは今
+  フラグを立てる価値のあるテスト可能性のギャップである。QAが
+  推測することなく書ける具体的なスナップショットフィクスチャの
+  ために、少なくともトップレベルのフィールド(所要時間トレンドの
+  系列、成功/失敗件数、再実行件数、トリガー種別の内訳)を名指しする
+  ようACを絞り込むことを推奨する。
 
-**US5 — Simple, predictable CLI interface**
-- AC1 and AC2 (argument acceptance, command isolation) are concrete.
-- AC3 (distinct exit code per failure category) is testable in the sense
-  that categories can be asserted as distinct, even before exact numeric
-  codes are fixed.
-- **Missing edge case**: no AC covers the CLI's own usage-error path
-  directly (e.g. missing/malformed repository argument, unknown command).
-  AC3 mentions "usage" as one of four categories but there is no
-  Given/When/Then that actually exercises it — every current AC exercises
-  the happy path of argument acceptance, not the rejection path. Recommend
-  adding: "Given the CLI is invoked without a required repository argument
-  (or with an unrecognized command), when it runs, then it exits with the
-  usage-error exit code and a message indicating correct usage, without
-  attempting any API or storage operation."
+**US5 — シンプルで予測可能なCLIインターフェース**
+- AC1とAC2(引数受理、コマンド分離)は具体的である。
+- AC3(失敗カテゴリごとの異なる終了コード)は、正確な数値コードが
+  固定される前であっても、カテゴリが区別可能であるとアサートできる
+  という意味でテスト可能である。
+- **欠落しているエッジケース**: CLI自身の使用方法エラーのパス
+  (例:必須リポジトリ引数の欠落/不正な形式、不明なコマンド)を
+  直接カバーするACがない。AC3は4つのカテゴリの1つとして「usage」に
+  言及しているが、それを実際に検証するGiven/When/Thenがない——
+  現状の全ACは引数受理のハッピーパスのみを検証しており、拒否パスは
+  検証していない。次の追加を推奨する:「CLIが必須のリポジトリ引数
+  なしで(または未認識のコマンドとともに)実行された場合、usage-error
+  の終了コードと正しい使用法を示すメッセージとともに終了し、いかなる
+  APIまたはストレージ操作も試みない」。
 
-**US6 — Trustworthy credential handling**
-- Both ACs (env-var-only sourcing, log redaction) are concrete and
-  independently verifiable — a static-scan test plus a runtime log-capture
-  test. No gaps identified here.
+**US6 — 信頼できる認証情報の取り扱い**
+- 両方のAC(環境変数のみのソース、ログのredaction)は具体的であり、
+  独立して検証可能である——静的スキャンテストとランタイムのログ
+  キャプチャテスト。ここでギャップは見つからなかった。
 
-### Alignment with Minimal test strategy / 3-tier boundary
+### Minimalテスト戦略/3層の境界との整合性
 
-The stories map cleanly onto the three declared tiers: US1/US2 to the
-mocked-HTTP collector tier, US3/US4 to the snapshot-tested report tier, and
-the store tier (real embedded DuckDB) is implicitly exercised by US1's AC2
-(incremental persistence) without a dedicated story of its own, which is
-appropriate at the Minimal/Nyquist depth (one test per requirement plus a
-happy-path floor, not a dedicated story per layer).
+これらのストーリーは、宣言された3層にきれいに対応している。US1/US2は
+モックHTTPコレクター層に、US3/US4はスナップショットテストされる
+レポート層に対応し、ストア層(実際の組み込みDuckDB)はUS1のAC2
+(増分永続化)によって専用のストーリーなしに暗黙的に演習されており、
+これはMinimal/Nyquistの深さ(層ごとの専用ストーリーではなく、要件
+ごとに1テストとハッピーパスの floor)として適切である。
 
-One cross-document consistency note, not a story defect: `team-practices.md`
-states the Minimal test strategy is "unit tests only" (Testing Posture
-section) while its own Walking Skeleton section mandates an end-to-end smoke
-test spanning all three integration boundaries for Bolt 1. This is not a
-contradiction to fix in `stories.md` — the skeleton test is a one-off
-scaffolding artifact, not part of the ongoing per-story test floor — but the
-build-and-test stage should not read "unit tests only" as excluding that
-already-affirmed skeleton test.
+文書間の整合性についての一点、これはストーリーの欠陥ではない:
+`team-practices.md`はMinimalテスト戦略を「ユニットテストのみ」
+(Testing Postureセクション)としているが、その一方でWalking
+Skeletonセクションでは、Bolt 1に対して3つの統合境界すべてに
+またがるエンドツーエンドのスモークテストを義務付けている。これは
+`stories.md`で修正すべき矛盾ではない——スケルトンテストは1回限りの
+足場アーティファクトであり、継続的なストーリーごとのテストfloorの
+一部ではない——が、build-and-testステージは「ユニットテストのみ」を
+その既に affirm 済みのスケルトンテストを除外するものとして読むべき
+ではない。
 
 ## Positions
 
-AGREE: US1, US2, US3, US5's exit-code framing, and US6 are all built on
-Given/When/Then criteria that are concrete enough to become executable test
-cases without further interpretation, and each maps to exactly one of the
-affirmed 3-tier test boundaries — no changes needed to the underlying story
-structure or MoSCoW priorities.
+AGREE: US1、US2、US3、US5の終了コードの枠組み、およびUS6はすべて、
+それ以上の解釈を必要とせず実行可能なテストケースになるほど具体的な
+Given/When/Then基準の上に構築されており、それぞれが affirm 済みの
+3層のテスト境界のちょうど1つに対応している——基礎となるストーリー
+構造やMoSCoWの優先順位に変更は不要である。
 
-OBJECT: US1 is missing a pagination-handling acceptance criterion — as
-written, a collector that only fetches the first page of results would
-satisfy every current AC despite NFR1's "hundreds to a few thousand runs"
-scale target. Add an explicit multi-page AC before this story is considered
-test-ready.
+OBJECT: US1にはページネーション処理の受け入れ基準が欠落している
+——記述されている通りでは、最初のページの結果しか取得しない
+コレクターでも、NFR1の「数百から数千の実行」という規模目標にも
+かかわらず、現状の全ACに合格してしまう。このストーリーが
+テストレディと見なされる前に、明示的な複数ページのACを追加すべき
+である。
 
-OBJECT: US2 covers only the exhausted-retries failure path, not the
-retry-then-succeed recovery path. Without an AC for eventual success after a
-transient failure, an implementation that retries correctly but mishandles
-the eventually-successful response would pass all current acceptance
-criteria. Add a recovery-path AC.
+OBJECT: US2はリトライ枯渇の失敗パスのみをカバーしており、
+リトライ後に成功するリカバリーパスをカバーしていない。一時的な
+失敗の後の最終的な成功に対するACがなければ、リトライは正しく
+行うものの最終的に成功したレスポンスを誤処理する実装が、現状の
+全受け入れ基準に合格してしまう可能性がある。リカバリーパスのAC
+を追加すべきである。
 
-OBJECT: US5 asserts a "usage" exit-code category exists but has no
-Given/When/Then that actually exercises a usage error (missing/malformed
-argument, unknown command). Add a dedicated AC for this path so the
-category isn't tested by inference only.
+OBJECT: US5は「usage」終了コードカテゴリが存在すると主張している
+が、実際にusageエラー(引数の欠落/不正な形式、不明なコマンド)を
+検証するGiven/When/Thenがない。このカテゴリが推論のみでテスト
+されることのないよう、このパス専用のACを追加すべきである。
 
-OBJECT: US3 has no acceptance criterion for output determinism (tie-
-breaking/ordering) or for the zero/near-zero-data boundary case (e.g. all
-runs cancelled, success-rate denominator risk), despite the story's own
-INVEST note depending on "normalized non-deterministic content" for
-snapshot stability. Add at least one boundary-case AC here.
+OBJECT: US3には出力の決定性(タイブレーク/順序)に対する受け入れ
+基準も、ゼロ/ほぼゼロのデータの境界ケース(例:全実行キャンセル済み、
+成功率の分母リスク)に対する受け入れ基準もない。これはストーリー
+自身のINVESTの注記がスナップショットの安定性のために「正規化された
+非決定的な内容」に依存しているにもかかわらずである。ここに少なくとも
+1つの境界ケースのACを追加すべきである。
 
-OBJECT: US4's "same underlying metrics" phrasing in AC1 is not concrete
-enough to anchor a stable JSON snapshot/schema test — recommend naming the
-expected top-level fields explicitly (even if exact schema is finalized
-later in Application/Functional Design) so a QA fixture can be written
-without guessing.
+OBJECT: US4のAC1における「同じ基礎メトリクス」という表現は、
+安定したJSONスナップショット/スキーマテストを固定できるほど
+具体的ではない——正確なスキーマは最終的にApplication/Functional
+Designで確定するとしても、QAが推測なしにフィクスチャを書けるよう、
+期待されるトップレベルのフィールドを明示的に名指しすることを
+推奨する。

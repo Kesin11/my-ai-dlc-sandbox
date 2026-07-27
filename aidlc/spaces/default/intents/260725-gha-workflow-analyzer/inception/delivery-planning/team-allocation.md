@@ -1,18 +1,19 @@
-# Team Allocation — GitHub Actions Workflow Run Analyzer CLI
+# チーム割り当て — GitHub Actions Workflow Run Analyzer CLI
 
-> Source: `delivery-planning-questions.md` Q5. Consumes `bolt-plan.md`.
-> `ideation/team-formation` did not execute for this workshop-scope
-> intent (no artifact on disk), so this stage applies its documented
-> fallback: all Bolts default to `aidlc-developer-agent`.
+> ソース: `delivery-planning-questions.md` Q5。参照: `bolt-plan.md`。
+> `ideation/team-formation` はこの workshop スコープの intent では
+> 実行されなかった（ディスク上に成果物が存在しない）ため、このステージ
+> は文書化されたフォールバックを適用する: すべての Bolt はデフォルトで
+> `aidlc-developer-agent` とする。
 
-## Allocation
+## 割り当て
 
-| Bolt | Mob / Owner | Notes |
-|------|-------------|-------|
-| 1 — Walking Skeleton | `aidlc-developer-agent` (AI) | Solo AI Bolt, always gated |
-| 2 — Collection Hardening | `aidlc-developer-agent` (AI) | Gated per `Construction Autonomy Mode` |
-| 3 — Full Reporting | `aidlc-developer-agent` (AI) | Gated per `Construction Autonomy Mode`; final Bolt |
+| Bolt | Mob/オーナー | 備考 |
+|------|-------------|------|
+| 1 — Walking Skeleton | `aidlc-developer-agent`（AI） | 単独の AI Bolt、常にゲートあり |
+| 2 — Collection Hardening | `aidlc-developer-agent`（AI） | `Construction Autonomy Mode` に従ってゲートあり |
+| 3 — Full Reporting | `aidlc-developer-agent`（AI） | `Construction Autonomy Mode` に従ってゲートあり。最終 Bolt |
 
-This is not a Program Board — there is only one Unit of Work, one team
-(AI-only), and one Bolt executes at a time (strictly sequential, per Q3
-as corrected). No cross-team coordination surface exists to map.
+これは Program Board ではない — Unit of Work は1つ、チーム（AI のみ）
+も1つ、一度に実行する Bolt も1つ（厳密に逐次的、修正済みの Q3 に
+従う）である。マッピングすべきクロスチームの調整面は存在しない。

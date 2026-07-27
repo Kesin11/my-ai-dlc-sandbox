@@ -1,43 +1,44 @@
-# Security Requirements — Unit: cli-analyzer
+# セキュリティ要件 — Unit: cli-analyzer
 
-> Source: `nfr-requirements-questions.md` Q3 (= A). Consumes
-> `inception/requirements-analysis/requirements.md` (NFR2),
-> `construction/cli-analyzer/functional-design/business-rules.md` (BR4).
+> ソース: `nfr-requirements-questions.md` Q3 (= A)。
+> `inception/requirements-analysis/requirements.md` (NFR2)、
+> `construction/cli-analyzer/functional-design/business-rules.md` (BR4) を参照。
 
-## Fixed requirements (restated from upstream, unchanged by this stage)
+## 確定した要件（上流からの再掲、このステージによる変更なし）
 
-- **Credential handling (NFR2, Mandated in `project.md`):** `GITHUB_TOKEN`/
-  `GH_TOKEN` sourced from an environment variable only — never hardcoded,
-  never accepted via CLI argument or config file (per `component-methods.md`'s
-  `Collector` contract). Never appears in any `CollectError` message, log
-  line, or terminal output (BR4, US6 AC2).
-- **Dependency vulnerability scanning (NFR2, Mandated in `project.md`):**
-  Dependabot alerts enabled on the repository (baseline); an `npm audit`-
-  style CI step is an acceptable supplement. Wired at `ci-pipeline`, not
-  this stage.
-- **Test fixtures (Forbidden in `project.md`):** obviously-fake placeholder
-  tokens only (e.g. `ghp_xxx_fake`) — never a real-looking token in any
-  fixture, test, or example config.
+- **認証情報の取り扱い（NFR2、`project.md`でMandated）:** `GITHUB_TOKEN`/
+  `GH_TOKEN`は環境変数のみから取得する — ハードコードせず、CLI引数や
+  設定ファイル経由でも受け付けない（`component-methods.md`の`Collector`
+  契約に基づく）。いかなる`CollectError`のメッセージ、ログ行、ターミナル出力にも
+  決して現れない（BR4、US6 AC2）。
+- **依存関係の脆弱性スキャン（NFR2、`project.md`でMandated）:**
+  リポジトリでDependabotアラートを有効化する（ベースライン）。
+  `npm audit`スタイルのCIステップは許容される補完策である。
+  `ci-pipeline`で組み込まれるものであり、このステージではない。
+- **テストフィクスチャ（`project.md`でForbidden）:** 明らかに偽と
+  わかるプレースホルダートークンのみ（例: `ghp_xxx_fake`） — いかなる
+  フィクスチャ、テスト、サンプル設定にも本物らしいトークンを使用しない。
 
-## No additional requirement beyond NFR2 (Q3 = A)
+## NFR2を超える追加要件なし (Q3 = A)
 
-This tool has no additional access-control surface to design: single
-local user, no network listener, no multi-tenant data, no session/auth
-model beyond the one GitHub PAT already covered by NFR2. The DuckDB file
-and generated HTML/JSON reports are plain local files under default OS
-permissions — this stage does not impose a specific file-permission mode
-(e.g. `0600`), since no requirement or story asked for protecting this
-tool's local output from other local users on the same machine.
+このツールには設計すべき追加のアクセス制御サーフェスはない: 単一の
+ローカルユーザー、ネットワークリスナーなし、マルチテナントデータなし、
+NFR2ですでにカバーされている1つのGitHub PATを超えるセッション/認証
+モデルなし。DuckDBファイルと生成されるHTML/JSONレポートは、
+デフォルトのOSパーミッションを持つ通常のローカルファイルである —
+このツールのローカル出力を同一マシン上の他のローカルユーザーから
+保護することを求めるいかなる要件やストーリーもないため、このステージでは
+特定のファイルパーミッションモード（例: `0600`）を課さない。
 
-## Threat considerations (informational, not a new requirement)
+## 脅威に関する考察（参考情報、新規要件ではない）
 
-- **Token exfiltration via error message:** closed by BR4/US6 AC2 —
-  already a fixed business rule, not newly introduced here.
-- **Malicious/compromised GitHub API response:** out of scope — this tool
-  trusts the GitHub Actions API's response data (a first-party API this
-  tool's own user is authenticated against); no additional input-
-  sanitization requirement beyond what `@octokit`'s typed client already
-  provides.
-- **DuckDB file tampering by another local process:** out of scope per
-  Q3 = A — no multi-tenant/shared-file threat model applies to a
-  single-user local tool.
+- **エラーメッセージ経由のトークン流出:** BR4/US6 AC2によりすでに
+  対策済み — すでに確定しているビジネスルールであり、ここで新規に
+  導入するものではない。
+- **悪意のある/侵害されたGitHub APIレスポンス:** 対象外 — このツールは
+  GitHub Actions APIのレスポンスデータを信頼する（このツール自身の
+  ユーザーが認証済みのファーストパーティAPI）。`@octokit`の型付き
+  クライアントがすでに提供するものを超える追加の入力サニタイズ要件はない。
+- **他のローカルプロセスによるDuckDBファイルの改ざん:** Q3 = Aにより
+  対象外 — 単一ユーザーのローカルツールにマルチテナント/共有ファイルの
+  脅威モデルは当てはまらない。

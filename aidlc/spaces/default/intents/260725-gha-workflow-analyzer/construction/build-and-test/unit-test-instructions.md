@@ -1,79 +1,48 @@
-# Unit Test Instructions — GitHub Actions Workflow Run Analyzer CLI
+# ユニットテスト手順 — GitHub Actions Workflow Run Analyzer CLI
 
-> Test strategy: **Minimal** (per `aidlc-state.md` / `team.md`'s Testing
-> Posture) — unit tests only, requirement-driven (~1 test per requirement,
-> happy-path floor per component). Source: `code-generation-plan.md` Steps
-> 4/6/8/10, `code-summary.md`.
+> テスト戦略: **最小限**（`aidlc-state.md` / `team.md` のテスト方針に基づく）— ユニットテストのみ、要件駆動（要件あたり約1テスト、コンポーネントごとにハッピーパスの下限）。ソース: `code-generation-plan.md` Step 4/6/8/10、`code-summary.md`。
 
-## Test framework setup
+## テストフレームワークのセットアップ
 
-`vitest` (config: `vitest.config.ts` at workspace root). No global setup
-file required — each test file manages its own fixtures/mocks inline.
+`vitest`（設定: ワークスペースルートの `vitest.config.ts`）。グローバルなセットアップファイルは不要 — 各テストファイルが自身のフィクスチャ／モックをインラインで管理する。
 
-- **Storage tests** (`tests/store/`): real embedded DuckDB against a
-  temp-file database per test (no mocking, per `team.md`'s integration-
-  style storage testing posture).
-- **Collector tests** (`tests/collector/`): HTTP-level mocking via `msw`,
-  intercepting the `@octokit` client's underlying HTTP calls — never a
-  hand-rolled stub of the octokit client itself.
-- **Report tests** (`tests/report/`): golden-file/snapshot assertions
-  with `generatedAt` and any non-deterministic ordering normalized before
-  comparison, per `team.md`'s snapshot-test strategy.
-- **CLI tests** (`tests/cli/`): exit-code and stdout/stderr shape
-  assertions against `CliRunner.run(argv)`.
+- **ストレージテスト**（`tests/store/`）: テストごとに一時ファイルのDuckDBに対する実際の組み込みDuckDBを使用（モックなし。`team.md` の統合スタイルのストレージテスト方針に基づく）。
+- **コレクターテスト**（`tests/collector/`）: `msw` によるHTTPレベルのモッキングで、`@octokit` クライアントの基盤となるHTTP呼び出しをインターセプトする — octokitクライアント自体の手作りのスタブは決して使わない。
+- **レポートテスト**（`tests/report/`）: `generatedAt` および非決定的な順序を比較前に正規化した、golden-file／スナップショットによるアサーション。`team.md` のスナップショットテスト戦略に基づく。
+- **CLIテスト**（`tests/cli/`）: `CliRunner.run(argv)` に対する終了コードとstdout/stderrの形状のアサーション。
 
-Test fixtures use only obviously-fake tokens (`ghp_xxx_fake`) — never a
-real-looking token, per `project.md`'s Forbidden section.
+テストフィクスチャは明らかに偽と分かるトークン（`ghp_xxx_fake`）のみを使用する — `project.md` の禁止事項セクションに従い、本物らしいトークンは決して使わない。
 
-## How to run
+## 実行方法
 
 ```bash
-npm test                     # vitest run — full suite, single pass
-npx vitest run tests/store/  # scope to one layer
-npx vitest --watch           # watch mode during development
+npm test                     # vitest run — フルスイート、1回実行
+npx vitest run tests/store/  # 1つのレイヤーに絞る
+npx vitest --watch           # 開発中のウォッチモード
 ```
 
-## Expected coverage (Minimal strategy — no numeric floor)
+## 期待されるカバレッジ（最小戦略 — 数値的な下限なし）
 
-No 80%-line-coverage floor applies at workshop scope (`team.md`'s Testing
-Posture explicitly excludes it). Coverage is expressed as: every FR/BR
-this unit implements has at least one asserting test, plus a happy-path
-test per component. Current actual coverage (24 tests, all passing):
+workshopスコープでは80%行カバレッジの下限は適用されない（`team.md` のテスト方針で明示的に除外されている）。カバレッジは、このUnitが実装するすべてのFR/BRに少なくとも1件のアサーションテストがあり、コンポーネントごとにハッピーパステストがあることとして表現される。現在の実際のカバレッジ（24テスト、すべて成功）:
 
-| Layer | File | Tests | Traces |
+| レイヤー | ファイル | テスト数 | トレース対象 |
 |---|---|---|---|
-| Storage | `tests/store/workflow-run-repository.test.ts` | 5 | FR2.1–FR2.3, first-ever-collection, transactional save+query round-trip (incl. `startedAt` persistence), empty-store `Ok([])`, storage error surfaced as `Result` |
-| Collector | `tests/collector/collector.test.ts` | 6 | FR1.5, NFR2, NFR3, BR2, BR4, BR17 — dedup skip, multi-page pagination, retry-then-succeed on 429, fail-fast on 401 (no retry), token never leaked, storage failure propagates as `StorageError` |
-| Reporter | `tests/report/reporter.test.ts` | 6 | FR3.1–FR3.5, BR7–BR10, BR13, BR14 — empty store, zero-success/all-cancelled 0%/0%/100%, HTML+JSON both written, one format's failure doesn't skip the other, multi-run BR13 mean-averaging regression test, storage-failure-through-Reporter path |
-| CLI | `tests/cli/cli-runner.test.ts` | 7 | FR4.1, FR4.2, BR15, BR16 — usage error before dispatch, `collect`/`report` happy-path output+exit code, partial report failure still exits report-error, storage-error exit code distinct from report-error, `--help` exits Success with real help text (build-and-test regression test) |
+| ストレージ | `tests/store/workflow-run-repository.test.ts` | 5 | FR2.1–FR2.3、初回収集、トランザクショナルなsave+queryの往復（`startedAt` の永続化を含む）、空ストアの `Ok([])`、ストレージエラーが `Result` として表面化 |
+| コレクター | `tests/collector/collector.test.ts` | 6 | FR1.5、NFR2、NFR3、BR2、BR4、BR17 — 重複排除のスキップ、複数ページのページネーション、429でのリトライ後成功、401でのフェイルファスト（リトライなし）、トークンが漏洩しないこと、ストレージ障害が `StorageError` として伝播 |
+| レポーター | `tests/report/reporter.test.ts` | 6 | FR3.1–FR3.5、BR7–BR10、BR13、BR14 — 空ストア、成功件数ゼロ／全キャンセルで0%/0%/100%、HTML+JSONの両方が書き込まれる、片方のフォーマットの失敗がもう片方をスキップさせない、複数runにわたるBR13の平均化に関する回帰テスト、Reporterを通したストレージ障害のパス |
+| CLI | `tests/cli/cli-runner.test.ts` | 7 | FR4.1、FR4.2、BR15、BR16 — ディスパッチ前の使用方法エラー、`collect`/`report` のハッピーパスの出力＋終了コード、部分的なレポート失敗でもレポートエラーとしてexitする、ストレージエラーの終了コードがレポートエラーと区別される、`--help` が実際のヘルプテキストとともにSuccessでexitする（build-and-testの回帰テスト） |
 
-## Test data management
+## テストデータ管理
 
-- Storage tests create a fresh temp DuckDB file per test (cleaned up in
-  an `afterEach`) — no shared/persistent test database.
-- Collector tests register `msw` HTTP handlers per test case (no shared
-  mutable fixture state across tests).
-- Report tests use small, fixed in-memory `WorkflowRun[]` fixtures
-  defined inline in the test file — no external fixture files.
-- No environment setup beyond what `vitest.config.ts` already wires;
-  `GITHUB_TOKEN` is never read from the real environment in tests
-  (collector tests inject a fake token directly).
+- ストレージテストはテストごとに新しい一時DuckDBファイルを作成する（`afterEach` でクリーンアップ）— 共有／永続的なテストデータベースは使わない。
+- コレクターテストはテストケースごとに `msw` のHTTPハンドラーを登録する（テスト間で共有される可変フィクスチャ状態はない）。
+- レポートテストは、テストファイル内にインラインで定義された、小さく固定された `WorkflowRun[]` フィクスチャを使用する — 外部フィクスチャファイルはない。
+- `vitest.config.ts` がすでに配線している以上の環境設定は不要。`GITHUB_TOKEN` はテスト中に実際の環境から読み込まれることはない（コレクターテストは偽のトークンを直接注入する）。
 
-## Integration / performance / security test instructions — not generated
+## 統合／性能／セキュリティテスト手順 — 生成されず
 
-Per the Minimal test strategy, this stage generates unit tests only.
-`integration-test-instructions.md`, `performance-test-instructions.md`,
-and `security-test-instructions.md` are intentionally not produced:
+最小限のテスト戦略に基づき、本ステージではユニットテストのみを生成する。`integration-test-instructions.md`、`performance-test-instructions.md`、`security-test-instructions.md` は意図的に作成しない:
 
-- No cross-unit integration surface exists (`unit-of-work.md`: this
-  intent has exactly one Unit, `cli-analyzer`) — the layer boundaries
-  within that Unit are already exercised by the unit tests above (e.g.
-  the CLI tests exercise `CliRunner` calling into `Collector`/`Reporter`
-  through their real interfaces, not mocks of them).
-- `performance-design.md` fixed no dedicated performance design or
-  target (NFR1 sets no latency/throughput number) — nothing to test
-  against.
-- `security-design.md`'s credential-handling requirement is already
-  covered by a dedicated unit test (`collector.test.ts`: "never includes
-  the token in any error message"); no separate SAST/DAST/auth-testing
-  surface exists for a local, no-server, no-auth-boundary CLI.
+- Unit間の統合面は存在しない（`unit-of-work.md`: この意図には `cli-analyzer` という1つのUnitのみが存在する）— そのUnit内のレイヤー境界は、上記のユニットテストによってすでに検証されている（例: CLIテストは、`CliRunner` が `Collector`/`Reporter` のモックではなく実際のインターフェースを通じて呼び出すことを検証している）。
+- `performance-design.md` は専用の性能設計や目標を定めていない（NFR1はレイテンシ／スループットの数値を設定していない）— 検証対象がない。
+- `security-design.md` の資格情報取り扱い要件は、すでに専用のユニットテスト（`collector.test.ts`: 「いかなるエラーメッセージにもトークンを含めない」）でカバーされている。ローカルの、サーバーなし、認証境界なしのCLIには、別途のSAST/DAST/認証テスト面は存在しない。

@@ -1,54 +1,53 @@
-# Security Design — Unit: cli-analyzer
+# セキュリティ設計 — Unit: cli-analyzer
 
-> Source: `nfr-design-questions.md` Q2 (= A). Consumes
-> `nfr-requirements/security-requirements.md`,
-> `functional-design/business-rules.md` (BR4).
+> ソース: `nfr-design-questions.md` Q2 (= A)。
+> `nfr-requirements/security-requirements.md`、
+> `functional-design/business-rules.md` (BR4) を参照。
 
-## Credential handling implementation (Q2 = A)
+## 認証情報の取り扱いの実装 (Q2 = A)
 
-Concrete pattern realizing `security-requirements.md`'s "env var only,
-never logged" requirement:
+`security-requirements.md`の「環境変数のみ、決してログに出力しない」
+という要件を実現する具体的なパターン:
 
-1. `Collector.collectRuns` reads `process.env.GITHUB_TOKEN` (or
-   `GH_TOKEN` as fallback) exactly once, at the start of the method call,
-   into a local variable scoped to that call.
-2. That local variable is passed only to the `@octokit` client
-   constructor (the one place `Collector` is allowed to use it, per
-   `components.md`'s "only component that imports `@octokit`" boundary)
-   — never to `onProgress`, never interpolated into any string passed to
-   `console.log`/`console.error`, never included in any `CollectError`
-   variant's message field.
-3. Every `CollectError` variant (`AuthError`, `RetryExhaustedError`,
-   `UsageError`, `StorageError` — the last per `domain-entities.md`'s
-   extension) is constructed from a fixed message template that names the
-   failure category (e.g. `"Authentication failed: check GITHUB_TOKEN is
-   set and has required scopes"`) — never the raw HTTP response body or
-   request headers, which could otherwise echo the token back verbatim
-   in some GitHub API error responses.
-4. No defense-in-depth output scrubber is added (Q2 declined option B) —
-   deemed unnecessary complexity given step 3 already structurally
-   prevents the token from ever reaching a message template's
-   interpolation, rather than relying on a runtime regex catch-all after
-   the fact.
+1. `Collector.collectRuns`はメソッド呼び出しの開始時に一度だけ、
+   `process.env.GITHUB_TOKEN`（またはフォールバックとして`GH_TOKEN`）を
+   読み取り、その呼び出しにスコープされたローカル変数に格納する。
+2. そのローカル変数は`@octokit`クライアントのコンストラクタにのみ渡される
+   （`components.md`の「`@octokit`をインポートできる唯一のコンポーネント」
+   という境界に従い、`Collector`がこれを使用できる唯一の場所） —
+   `onProgress`には決して渡さず、`console.log`/`console.error`に渡す
+   いかなる文字列にも補間せず、`CollectError`のいかなるバリアントの
+   メッセージフィールドにも含めない。
+3. すべての`CollectError`のバリアント（`AuthError`、`RetryExhaustedError`、
+   `UsageError`、`StorageError` — 最後のものは`domain-entities.md`の
+   拡張による）は、障害カテゴリを名指しする固定のメッセージテンプレートから
+   構築される（例: `"Authentication failed: check GITHUB_TOKEN is
+   set and has required scopes"`） — 一部のGitHub APIエラーレスポンスで
+   トークンをそのままエコーバックしてしまう可能性がある生のHTTPレスポンス
+   ボディやリクエストヘッダーは決して使用しない。
+4. 多層防御としての出力スクラバーは追加しない（Q2 選択肢Bは不採用） —
+   ステップ3がすでに構造的に、トークンがメッセージテンプレートの補間に
+   到達することを防いでいるため、事後的な正規表現によるキャッチオールに
+   頼るよりも、これは不要な複雑さと判断した。
 
-## What this design does NOT add
+## この設計が追加しないもの
 
-- No encryption-at-rest for the DuckDB file (no requirement for it;
-  `security-requirements.md` Q3 = A declined additional file-permission
-  requirements).
-- No input validation beyond `commander`'s own argument parsing and
-  `CliRunner`'s existing usage-error fail-fast path (BR15) — there is no
-  additional untrusted-input surface (no HTTP endpoint, no user-supplied
-  file parsing beyond the CLI's own owner/repo string).
-- No CSRF/XSS protection — not applicable; the HTML report is a static,
-  locally-generated file with no server, no cookies, no user sessions.
-- No audit logging system — out of scope per `security-requirements.md`
-  and this project's local-only deployment model.
+- DuckDBファイルの保存時暗号化なし（そのための要件がない。
+  `security-requirements.md`のQ3 = Aで追加のファイルパーミッション要件を
+  不採用としている）。
+- `commander`自体の引数パースと`CliRunner`の既存の使用エラーによる
+  フェイルファストパス（BR15）を超える入力検証なし — 追加の信頼できない
+  入力サーフェスは存在しない（HTTPエンドポイントなし、CLI自体の
+  owner/repo文字列を超えるユーザー提供ファイルのパースなし）。
+- CSRF/XSS対策なし — 該当しない。HTMLレポートは静的でローカル生成された
+  ファイルであり、サーバー、Cookie、ユーザーセッションを持たない。
+- 監査ログシステムなし — `security-requirements.md`とこのプロジェクトの
+  ローカル専用デプロイモデルに従い対象外。
 
-## Compliance controls (restated)
+## コンプライアンス統制（再掲）
 
-- Dependency vulnerability scanning (Dependabot alerts) — wired at
-  `ci-pipeline`, not designed here.
-- Test fixtures use only obviously-fake placeholder tokens
-  (`ghp_xxx_fake`) per `project.md`'s Forbidden section — a code-
-  generation/testing convention, not a runtime design element.
+- 依存関係の脆弱性スキャン（Dependabotアラート） — `ci-pipeline`で
+  組み込まれる。ここでは設計しない。
+- テストフィクスチャは`project.md`のForbiddenセクションに従い、
+  明らかに偽とわかるプレースホルダートークン（`ghp_xxx_fake`）のみを
+  使用する — コード生成/テストの慣習であり、ランタイムの設計要素ではない。

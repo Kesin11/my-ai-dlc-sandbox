@@ -1,31 +1,31 @@
-# Escalation Matrix — GitHub Actions Workflow Run Analyzer CLI
+# エスカレーションマトリクス — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `operation/observability-setup/dashboards.md`,
-> `operation/observability-setup/alarms.md`,
-> `construction/cli-analyzer/nfr-design/reliability-design.md`,
-> `construction/cli-analyzer/nfr-design/security-design.md`.
-> `deployment-architecture.md` does not exist — `infrastructure-design`
-> self-skipped (no cloud/AWS infrastructure).
+> `operation/observability-setup/dashboards.md`、
+> `operation/observability-setup/alarms.md`、
+> `construction/cli-analyzer/nfr-design/reliability-design.md`、
+> `construction/cli-analyzer/nfr-design/security-design.md` を参照。
+> `deployment-architecture.md`は存在しない — `infrastructure-design`は
+> 自己スキップした(クラウド/AWSインフラなしのため)。
 
-## Q2 = A: Explicitly N/A
+## Q2 = A: 明示的に対象外
 
-There is no on-call rotation, no severity-level escalation path, and no
-notification channel for this tool. `alarms.md` already documented "no
-SNS routing, no on-call paging" and `team.md` confirms this is a
-single-package CLI with no multi-service topology and no distribution
-plan beyond local/internal use (README-documented install). An
-escalation matrix models paths between severity levels and responding
-teams — neither exists here, so this document records that explicitly
-rather than fabricating severity levels, response-time SLAs, or
-contact roles that have no one behind them.
+本ツールには、オンコールのローテーションも、深刻度レベル別のエスカレー
+ションパスも、通知チャネルも存在しない。`alarms.md`ではすでに「SNSルー
+ティングなし、オンコールのページングなし」と文書化されており、`team.md`
+も、これがマルチサービス構成を持たない単一パッケージのCLIであり、
+README記載のローカル/内部利用向けインストール以上の配布計画がないことを
+確認している。エスカレーションマトリクスは、深刻度レベルと対応チーム間の
+パスをモデル化するものだが、どちらもここには存在しない。したがって本ドキュ
+メントは、実体のない深刻度レベル、応答時間SLA、担当者ロールを捏造する
+のではなく、その旨を明示的に記録する。
 
-## What replaces escalation for this tool
+## この種のツールでエスカレーションの代わりとなるもの
 
-- A failed invocation is diagnosed and resolved by the same developer
-  who ran it, using `runbooks.md`.
-- If a runbook entry doesn't resolve the failure, the natural next step
-  is opening an issue against this repository (standard OSS/internal
-  bug-report flow) — not a paging escalation.
+- 失敗した実行は、それを実行したのと同じ開発者自身が、`runbooks.md`を
+  使って診断・解決する。
+- ランブックの項目で解決しない場合、自然な次のステップは本リポジトリに
+  対してissueを起票することである(一般的なOSS/内部のバグ報告フロー)—
+  ページングによるエスカレーションではない。
 
-No severity levels, response-time targets, or named on-call contacts are
-defined by this stage.
+深刻度レベル、応答時間の目標、名指しのオンコール担当者は、本ステージでは
+一切定義されない。

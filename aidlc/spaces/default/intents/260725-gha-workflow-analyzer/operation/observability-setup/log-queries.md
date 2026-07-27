@@ -1,57 +1,57 @@
-# Log Queries — GitHub Actions Workflow Run Analyzer CLI
+# ログクエリ — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `construction/cli-analyzer/nfr-design/performance-design.md`,
-> `construction/cli-analyzer/nfr-design/security-design.md`,
-> `construction/cli-analyzer/nfr-design/reliability-design.md`.
-> `monitoring-design.md`/`infrastructure-services.md` do not exist — no
-> CloudWatch Logs group exists for a local, no-cloud CLI
-> (`environment-inventory.md`).
+> `construction/cli-analyzer/nfr-design/performance-design.md`、
+> `construction/cli-analyzer/nfr-design/security-design.md`、
+> `construction/cli-analyzer/nfr-design/reliability-design.md` を参照する。
+> `monitoring-design.md`/`infrastructure-services.md` は存在しない —
+> ローカルでクラウドを利用しないCLIにはCloudWatch Logsのグループが
+> 存在しない（`environment-inventory.md`）。
 
-## Position: no CloudWatch Logs Insights
+## 立場: CloudWatch Logs Insightsなし
 
-There is no centralized log-aggregation service for this tool. Two
-existing surfaces already cover the "query my logs" need (Q3, resolved
-via discussion — DuckDB UI added to the original two-option answer set):
+このツールには集約型のログ集約サービスが存在しない。既存の2つの手段が
+「自分のログを検索したい」というニーズを既にカバーしている
+（Q3、議論を経て解決 — 元の2択の回答セットにDuckDB UIが追加された）:
 
-## 1. GitHub Actions run log (process stdout/stderr)
+## 1. GitHub Actionsの実行ログ（プロセスのstdout/stderr）
 
-When this tool runs as a step inside a GitHub Actions workflow
-(`deployment-log.md`'s documented usage context, and `project.md`'s note
-that "this tool is expected to run inside GitHub Actions itself"), every
-`console.log`/`console.error` line and the `Collector`'s `onProgress`
-output land in that step's own captured log, retained per the
-repository's standard GitHub Actions log-retention setting. No
-additional log shipping, no log group, no retention policy is configured
-by this project — GitHub Actions' own log capture is the query surface,
-and it is already timestamped and searchable through the GitHub Actions
-UI/API without any change here.
+このツールがGitHub Actionsワークフロー内のステップとして実行される場合
+（`deployment-log.md`が文書化する利用コンテキスト、および`project.md`の
+「このツールはGitHub Actions自体の内部で実行されることが想定されている」
+という注記）、`console.log`/`console.error`の各行と`Collector`の
+`onProgress`出力は、そのステップ自身のキャプチャ済みログに記録され、
+リポジトリの標準的なGitHub Actionsログ保持設定に従って保持される。
+このプロジェクトでは追加のログ転送、ログ群、保持ポリシーは一切設定
+されない — GitHub Actions自体のログキャプチャがクエリ対象となり、
+ここでの変更なしにGitHub ActionsのUI/API経由で既にタイムスタンプ付きで
+検索可能である。
 
-## 2. DuckDB UI — ad-hoc queries against the stored data
+## 2. DuckDB UI — 保存データに対するアドホッククエリ
 
-DuckDB ships a built-in web-based SQL notebook: running
-`duckdb <path-to-file>.duckdb -ui` (or `CALL start_ui();` from any
-DuckDB session connected to the file) opens a local browser UI against
-the project's own `.duckdb` file — the same file
-`WorkflowRunRepository` reads and writes (`workflow-run-repository.ts`).
-This gives a user direct SQL access to the raw collected
-`workflow_runs` table, beyond whatever the four fixed aggregates in
-`html-report.ts` already compute — e.g. ad-hoc filters, one-off
-groupings, or exploring a specific run's job/step timing data that the
-generated report doesn't show.
+DuckDBには組み込みのWebベースSQLノートブックが付属している:
+`duckdb <path-to-file>.duckdb -ui`を実行する（またはファイルに接続した
+任意のDuckDBセッションから`CALL start_ui();`を実行する）ことで、
+プロジェクト自身の`.duckdb`ファイル — `WorkflowRunRepository`が読み書き
+する同一のファイル（`workflow-run-repository.ts`）— に対するローカルの
+ブラウザUIが開く。これにより、ユーザーは保存された生の`workflow_runs`
+テーブルに対して直接SQLアクセスできるようになり、`html-report.ts`が
+既に計算している4つの固定集計値を超えて — 例えばアドホックなフィルタ、
+一回限りのグルーピング、あるいは生成されたレポートには表示されない特定
+実行のジョブ/ステップのタイミングデータの探索などが可能になる。
 
-- No new artifact or code is added by this project to enable this — it
-  is an existing capability of the `duckdb` dependency already declared
-  in `package.json` (`tech-stack-decisions.md`).
-- Usage is documented here (and should be added to `README.md` at a
-  future doc-touch-up) as: `duckdb <path-to-file>.duckdb -ui`, then query
-  the `workflow_runs` table directly.
-- This complements, not replaces, the generated HTML report
-  (`dashboards.md`): the HTML report is the fixed/repeatable view; the
-  DuckDB UI is the ad-hoc/exploratory view.
+- このプロジェクトはこれを有効にするために新たな成果物やコードを一切
+  追加していない — `package.json`（`tech-stack-decisions.md`）に既に
+  宣言されている`duckdb`依存関係の既存機能である。
+- 使い方はここに文書化されている（将来のドキュメント整備の際に
+  `README.md`にも追加すべきである）: `duckdb <path-to-file>.duckdb -ui`
+  を実行し、`workflow_runs`テーブルに直接クエリする。
+- これは`dashboards.md`が扱う生成済みHTMLレポートを補完するものであり、
+  置き換えるものではない: HTMLレポートは固定/反復可能なビューであり、
+  DuckDB UIはアドホック/探索的なビューである。
 
-## Explicitly out of scope
+## 明示的にスコープ外
 
-No log shipping to any external system (CloudWatch, Datadog, etc.), no
-structured-JSON-log format change (`Q1` resolved to "existing signals
-sufficient" in `dashboards.md`), and no log retention policy beyond
-whatever GitHub Actions and the user's own local machine already apply.
+外部システム（CloudWatch、Datadogなど）へのログ転送は一切行わず、
+構造化JSONログ形式への変更（`dashboards.md`でQ1が「既存のシグナルで
+十分」と解決済み）も行わない。また、GitHub Actionsとユーザー自身の
+ローカルマシンが既に適用しているもの以上のログ保持ポリシーも存在しない。

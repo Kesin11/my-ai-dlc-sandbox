@@ -2,56 +2,63 @@
 
 > Source: `unit-of-work.md`. Consumes `inception/user-stories/stories.md`.
 
-## Story-to-Unit mapping
+## ストーリーとユニットのマッピング
 
-All six user stories map to the single Unit, `cli-analyzer` — there is no
-cross-Unit story since there is only one Unit.
+6つのユーザーストーリーはすべて単一のユニット`cli-analyzer`にマッピング
+される ― ユニットが1つしか存在しないため、ユニットをまたぐストーリーは
+存在しない。
 
-| Story | Priority | Implementing Unit |
+| ストーリー | 優先度 | 実装ユニット |
 |---|---|---|
-| US1 — Collect workflow run data | Must Have | cli-analyzer |
-| US2 — Resilient collection under API/network hiccups | Should Have | cli-analyzer |
-| US3 — View an HTML report of CI health | Must Have | cli-analyzer |
-| US4 — Export a machine-readable JSON report | Should Have | cli-analyzer |
-| US5 — Simple, predictable CLI interface | Must Have | cli-analyzer |
-| US6 — Trustworthy credential handling | Must Have | cli-analyzer |
+| US1 — ワークフロー実行データの収集 | Must Have | cli-analyzer |
+| US2 — API/ネットワーク障害時のレジリエントな収集 | Should Have | cli-analyzer |
+| US3 — CIヘルスのHTMLレポート表示 | Must Have | cli-analyzer |
+| US4 — 機械可読なJSONレポートのエクスポート | Should Have | cli-analyzer |
+| US5 — シンプルで予測可能なCLIインターフェース | Must Have | cli-analyzer |
+| US6 — 信頼できる認証情報の取り扱い | Must Have | cli-analyzer |
 
-## Cross-cutting concerns
+## 横断的関心事
 
-None are cross-*Unit* (only one Unit exists). US6 remains cross-*cutting*
-within the Unit — a constraint applied to US1's implementation rather
-than a separate feature (per `stories.md`'s own dependency note), which
-still holds true when scoped inside `cli-analyzer`.
+ユニットをまたぐものは存在しない（ユニットは1つしかないため）。US6は
+ユニット内部では引き続き横断的関心事である ― これは独立した機能では
+なく、US1の実装に適用される制約である（`stories.md`自身の依存関係の
+注記に従う）。この関係は、`cli-analyzer`にスコープしても変わらず成立
+する。
 
-## Story implementation order within the Unit
+## ユニット内でのストーリー実装順序
 
-Reflects `stories.md`'s own Story Dependency Summary, unchanged by the
-Unit decomposition:
+`stories.md`自身のStory Dependency Summaryを反映しており、ユニット
+分解によって変わるものではない。
 
-1. **US5** (CLI interface) — foundational; US1 and US3 depend on its
-   command surface existing.
-2. **US1** (collect) — depends on US5. US6's credential-handling
-   constraint applies throughout US1's implementation.
-3. **US2** (resilient collection) — depends on US1; adds retry/backoff to
-   the already-built collector.
-4. **US3** (HTML report) — `stories.md` is not fully consistent on this
-   dependency: US3's own **Dependencies:** field says `US1`, while
-   `stories.md`'s Story Dependency Summary diagram draws US3 as a direct
-   sibling of US1 off US5, not a child of US1. This map follows the
-   diagram's reading (US3 depends on US5, not on US1) since US3's
-   acceptance criteria only require previously-collected data to exist
-   in the store (readable via `WorkflowRunRepository`) — they do not
-   require US1's specific code path to have run. US1 does need to have
-   run at least once for any data to exist, which is a data-availability
-   precondition, not a build-order dependency. Flagging this discrepancy
-   here rather than silently picking one reading.
-5. **US4** (JSON report) — depends on US3; shares its report-data
-   assembly.
+1. **US5**（CLIインターフェース） ― 基盤となるもの。US1とUS3はその
+   コマンド体系が存在することに依存する。
+2. **US1**（収集） ― US5に依存する。US6の認証情報取り扱いに関する
+   制約は、US1の実装全体を通じて適用される。
+3. **US2**（レジリエントな収集） ― US1に依存する。すでに構築済みの
+   コレクターにリトライ/バックオフを追加する。
+4. **US3**（HTMLレポート） ― `stories.md`はこの依存関係について完全
+   には一貫していない。US3自身の**Dependencies:**フィールドは`US1`
+   と記載しているが、`stories.md`のStory Dependency Summary図では、
+   US3はUS1の子ではなく、US5から分岐するUS1の直接の兄弟として描かれ
+   ている。本マップは図の読み方（US3はUS1ではなくUS5に依存する）に
+   従う。なぜなら、US3の受け入れ基準は、ストア内に既存の収集済みデータ
+   が存在すること（`WorkflowRunRepository`経由で読み取り可能である
+   こと）のみを要求しており、US1の特定のコードパスが実行済みであること
+   までは要求していないためである。US1は、何らかのデータが存在するため
+   には少なくとも一度は実行されている必要があるが、これはビルド順序の
+   依存関係ではなく、データ可用性の前提条件である。この食い違いについて
+   は、黙って一方の読み方を採用するのではなく、ここで明示的に指摘する。
+5. **US4**（JSONレポート） ― US3に依存する。US3とレポートデータの
+   組み立て処理を共有する。
 
-## Coverage verification
+## カバレッジ検証
 
-- Every story is assigned: US1–US6, all six, all mapped to `cli-analyzer`. ✓
-- The Unit has stories: `cli-analyzer` carries all six stories — no Unit
-  is without story coverage (there being only one Unit, this check is
-  trivially satisfied and not vacuous, since the Unit does carry stories). ✓
-- No story is unassigned or assigned to a nonexistent Unit. ✓
+- すべてのストーリーが割り当て済み: US1〜US6の全6件が、すべて
+  `cli-analyzer`にマッピングされている。✓
+- ユニットにストーリーが紐づいている: `cli-analyzer`は6つすべての
+  ストーリーを担っており、ストーリーのカバレッジがないユニットは存在
+  しない（ユニットが1つしかないため、このチェックは自明に満たされる
+  ものではあるが、そのユニットが実際にストーリーを担っているため空虚
+  な検証ではない）。✓
+- 割り当てられていないストーリー、または存在しないユニットに割り当て
+  られたストーリーはない。✓

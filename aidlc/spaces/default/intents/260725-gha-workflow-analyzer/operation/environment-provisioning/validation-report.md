@@ -1,21 +1,19 @@
-# Validation Report — GitHub Actions Workflow Run Analyzer CLI
+# 検証レポート — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `environment-inventory.md`.
+> `environment-inventory.md`を参照。
 
-## Validation: not applicable
+## 検証: 該当なし
 
-No AWS environment was provisioned (`environment-inventory.md`), so
-there is no infrastructure configuration, secrets injection, or
-connectivity to validate. This report exists to make the "nothing to
-validate" outcome explicit and traceable, rather than silently
-skipping the stage's expected output.
+AWS環境はプロビジョニングされていない(`environment-inventory.md`参照)ため、
+検証すべきインフラ構成、シークレットの注入、あるいは接続性は存在しない。
+本レポートは、本ステージが本来出力すべき内容を黙って省略するのではなく、
+「検証すべきものはない」という結果を明示的かつ追跡可能にするために存在する。
 
-The credential-handling requirement that would normally be validated
-here (secrets in Secrets Manager / Parameter Store, per this stage's
-Step 3 question list) is instead satisfied at the application layer:
-`GITHUB_TOKEN`/`GH_TOKEN` is read from a local environment variable by
-`Collector` (per `security-design.md`), never from any cloud secrets
-service, and never logged — already verified in
-`construction/build-and-test/build-test-results.md`'s test run
-(`collector.test.ts`'s "never includes the token in any error message"
-test).
+本来ここで検証されるべきクレデンシャル管理の要件(Secrets Manager /
+Parameter Storeへのシークレット、本ステージのStep 3の質問リストに基づく)は、
+代わりにアプリケーション層で満たされている: `GITHUB_TOKEN`/`GH_TOKEN`は
+`Collector`によってローカルの環境変数から読み込まれ(`security-design.md`参照)、
+クラウドのシークレットサービスからは決して読み込まれず、かつログにも決して
+出力されない — このことは`construction/build-and-test/build-test-results.md`
+のテスト実行(`collector.test.ts`の「エラーメッセージにトークンを一切含めない」
+テスト)で既に検証済みである。

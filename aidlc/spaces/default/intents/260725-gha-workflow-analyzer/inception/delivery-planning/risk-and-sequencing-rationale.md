@@ -1,93 +1,102 @@
-# Risk and Sequencing Rationale — GitHub Actions Workflow Run Analyzer CLI
+# リスクとシーケンシングの根拠 — GitHub Actions Workflow Run Analyzer CLI
 
-> Source: `delivery-planning-questions.md` Q1–Q3, Q6. Consumes
-> `unit-of-work-dependency.md` (single Unit, zero edges — no topological
-> constraint to violate or honor), `unit-of-work.md`.
+> ソース: `delivery-planning-questions.md` Q1–Q3、Q6。参照:
+> `unit-of-work-dependency.md`（単一ユニット、エッジゼロ — 侵害/尊重
+> すべきトポロジカルな制約はない）、`unit-of-work.md`。
 
-## Heuristic
+## ヒューリスティック
 
-**Walking-skeleton-first, then value-first** (Q2 = B), layered on top of
-`team.md`'s mandatory walking-skeleton-first opening (Cockburn). This is
-not WSJF scoring — with only 3 Bolts inside a single Unit and no
-competing backlog items to weigh against each other, a numeric scoring
-model adds ceremony without changing the outcome. The two post-skeleton
-Bolts are ordered by a direct value/risk argument instead (Reinertsen's
-underlying logic, applied qualitatively).
+**Walking-skeleton を最初に、その後価値優先**（Q2 = B）。これは
+`team.md` の必須の walking-skeleton-first の開始（Cockburn）の上に
+重ねられている。これは WSJF スコアリングではない — 単一ユニット内に
+わずか3つの Bolt しかなく、互いに比較検討すべき競合するバックログ
+項目もないため、数値によるスコアリングモデルは結果を変えることなく
+儀式を追加するだけである。skeleton 後の2つの Bolt は、直接的な価値/
+リスクの議論によって順序付けられている（Reinertsen の背後にある
+論理を定性的に適用したもの）。
 
-## Why walking-skeleton-first (Bolt 1)
+## なぜ walking-skeleton を最初に行うか（Bolt 1）
 
-Fixed by `team.md` — non-negotiable for this project. The skeleton
-proves the three external integration boundaries (GitHub API, DuckDB,
-report output) compose correctly before any Bolt invests in hardening or
-polishing any one of them. If the skeleton reveals an architectural
-surprise (e.g., DuckDB's Node binding behaves unexpectedly under the
-chosen write pattern), it is far cheaper to discover that before Bolts 2
-and 3 build on top of the same integration seams.
+`team.md` によって固定されている — このプロジェクトでは交渉の余地
+がない。skeleton は、どの Bolt も特定の1つの堅牢化や磨き込みに投資
+する前に、3つの外部統合境界（GitHub API、DuckDB、レポート出力）が
+正しく組み合わさることを証明する。もし skeleton がアーキテクチャ上の
+驚き（例えば DuckDB の Node バインディングが選択された書き込み
+パターンの下で予期しない挙動をする）を明らかにするなら、Bolt 2 と
+Bolt 3 が同じ統合の接ぎ目の上に構築する前にそれを発見する方がはるか
+に安い。
 
-## Why value-first over risk-first for Bolts 2–3 (Q2 = B)
+## Bolt 2〜3 について、なぜリスク優先ではなく価値優先か（Q2 = B）
 
-`unit-of-work-dependency.md`'s single-Unit DAG has zero edges — there is
-no topological ordering constraint between "collection hardening" and
-"full reporting" as internal slices of the one Unit (both extend
-different components — `Collector` vs. `Reporter` — that the skeleton
-already wired together). Since topology is silent, this is purely an
-economic call:
+`unit-of-work-dependency.md` の単一ユニットの DAG はエッジがゼロで
+ある — 「収集の堅牢化」と「完全なレポーティング」を1つのユニットの
+内部スライスとして見た場合、両者の間にトポロジカルな順序制約は存在
+しない（両者はいずれも異なるコンポーネント — `Collector` vs
+`Reporter` — を拡張するもので、それらは skeleton によって既に結線
+されている）。トポロジーが何も語らないため、これは純粋に経済的な
+判断である:
 
-- **Reporting (Bolt 3) is the user-facing deliverable.** `requirements.md`
-  and `stories.md` frame the HTML dashboard as the primary way a user
-  consumes this tool's output; JSON is a secondary machine-readable
-  format. Shipping full reporting earlier would surface a demoable,
-  stakeholder-visible artifact sooner.
-- **Collection hardening (Bolt 2) is invisible until it fails.**
-  Pagination, retry/backoff, and incremental filtering only matter once
-  the tool is run against a real, larger repo — the failure mode is
-  "collect breaks on repo #2," not "collect never worked."
+- **レポーティング（Bolt 3）はユーザー向けの成果物である。**
+  `requirements.md` と `stories.md` は HTML ダッシュボードを、ユーザー
+  がこのツールの出力を消費する主要な方法として位置づけている。JSON
+  は二次的な機械可読フォーマットである。完全なレポーティングを早期
+  に出荷することで、より早くデモ可能な、ステークホルダーに見える
+  成果物を提示できる。
+- **収集の堅牢化（Bolt 2）は失敗するまで見えない。** ページネーション、
+  リトライ/バックオフ、増分フィルタリングは、実際の、より大きな
+  リポジトリに対してツールを実行して初めて重要になる — 障害モードは
+  「2番目のリポジトリで collect が壊れる」であり、「collect が一度も
+  動かなかった」ではない。
 
-**Contradiction resolution (Q7, resume review):** Q1=A fixed the literal
-Bolt order as (1) collection hardening, (2) full reporting, while
-Q2=B's "value-first" heuristic read literally would put reporting
-before hardening. Q7 confirmed Q1's literal order stands: **Bolt 2 =
-collection hardening, Bolt 3 = full reporting**. Q2's value-first
-framing is honored instead in *how Bolt 3 is described and demoed* —
-its confidence hypothesis and expected demo emphasize the user-visible
-dashboard as the priority payoff of finishing the sequence — rather than
-by re-ordering the two Bolts. `bolt-plan.md`'s numbering (1 = Skeleton,
-2 = Collection Hardening, 3 = Full Reporting) reflects this resolved
-order with no remaining ambiguity.
+**矛盾の解決（Q7、レビュー再開時）:** Q1=A は文字通りの Bolt 順序を
+(1) 収集の堅牢化、(2) 完全なレポーティングとして固定していた一方、
+Q2=B の「価値優先」ヒューリスティックを文字通り読むと、レポーティング
+を堅牢化より前に置くことになる。Q7 は Q1 の文字通りの順序が有効で
+あることを確認した: **Bolt 2 = 収集の堅牢化、Bolt 3 = 完全なレポー
+ティング**。Q2 の価値優先のフレーミングは、代わりに*Bolt 3 がどう
+記述・デモされるか*で尊重される — その confidence hypothesis と
+expected demo は、2つの Bolt を並び替えるのではなく、ユーザーに
+見えるダッシュボードをシーケンスを完了させることの主要な報酬として
+強調する。`bolt-plan.md` の番号付け（1 = Skeleton、2 = Collection
+Hardening、3 = Full Reporting）は、この解決済みの順序を曖昧さなく
+反映している。
 
-## Why strictly sequential, not parallel (Q3, corrected to A)
+## なぜ並列ではなく厳密に逐次的か（Q3、A に修正）
 
-All three Bolts extend the same single Unit's codebase in place: Bolt 2
-extends `Collector`/`CliRunner` as wired in Bolt 1; Bolt 3 extends
-`Reporter` as wired in Bolt 1. Running them in parallel worktrees would
-mean two concurrent branches editing overlapping integration points
-(`CliRunner`'s dispatch, the DuckDB schema) with no contract boundary
-between them — a merge-conflict risk with no corresponding benefit, since
-there is only one AI-only mob (`aidlc-developer-agent`, per Q5) and no
-second workstream to parallelize against. `unit-of-work.md`'s "Relative
-complexity estimate: L, not XL... modular-monolith style keeps internal
-complexity linear" finding supports treating this as one continuous
-build, not a parallel-branch structure.
+3つの Bolt すべてが、同じ単一ユニットのコードベースをその場で拡張
+する: Bolt 2 は Bolt 1 で結線された `Collector`/`CliRunner` を拡張し、
+Bolt 3 は Bolt 1 で結線された `Reporter` を拡張する。これらを並列の
+ワークツリーで実行すると、2つの並行ブランチが重複する統合ポイント
+（`CliRunner` のディスパッチ、DuckDB のスキーマ）を、それらの間に
+契約境界なしに編集することになる — これに対応する利益のないマージ
+コンフリクトのリスクである。なぜなら AI のみの mob
+（`aidlc-developer-agent`、Q5 に従う）が1つしか存在せず、並列化
+すべき2番目のワークストリームが存在しないためである。`unit-of-work.md`
+の「相対的な複雑さの見積もり: L、XL ではない...モジュラーモノリスの
+スタイルは内部の複雑さを線形に保つ」という所見は、これを並列ブランチ
+構造ではなく1つの連続したビルドとして扱うことを裏付けている。
 
-## Way of Working override (Q6)
+## Way of Working の上書き（Q6）
 
-`org.md`/`team.md` default Construction worktrees to base/merge branch
-`main`. This intent overrides that default: every Bolt branch bases off
-and squash-merges into **`aidlc_v2`**, per the human's explicit
-instruction during this stage's resume review. This is recorded as a
-project-level correction (see the §13 learnings ritual below) rather than
-silently applied, since it contradicts an affirmed `team.md` default and
-the contradiction must be visible in the durable record, not just in
-`bolt-plan.md`.
+`org.md`/`team.md` は Construction のワークツリーのデフォルトを
+ベース/マージブランチ `main` としている。この intent はそのデフォルト
+を上書きする: すべての Bolt ブランチが **`aidlc_v2`** をベースに
+し、squash-merge する。これはこのステージのレビュー再開時における
+人間の明示的な指示に従う。これは（下記の §13 学習儀式で見るように）
+プロジェクトレベルの修正として記録される。黙って適用するのではない
+— これは確定済みの `team.md` のデフォルトと矛盾しており、その矛盾は
+`bolt-plan.md` だけでなく、恒久的な記録の中でも可視化されなければ
+ならないためである。
 
-## Key risk items (earliest-tackled)
+## 主要なリスク項目（最も早く対処されるもの順）
 
-1. **Integration-boundary composition risk** (GitHub API + DuckDB +
-   report round-trip) — tackled in Bolt 1, the walking skeleton, per
-   `team.md`.
-2. **Pagination/rate-limit correctness** — tackled in Bolt 2; deferred
-   past the skeleton because the skeleton's single-page fetch doesn't
-   exercise it, but before Bolt 3 because reporting depends on trustworthy
-   collected data at scale, not just the empty/small case.
-3. **Empty-store and dual-format-output edge cases** — tackled in Bolt 3
-   directly, as part of full reporting's Definition of Done.
+1. **統合境界の合成リスク**（GitHub API + DuckDB + レポートのラウンド
+   トリップ）— `team.md` に従い、Bolt 1（walking skeleton）で対処。
+2. **ページネーション/レート制限の正しさ** — Bolt 2 で対処。
+   skeleton の単一ページ取得ではこれを検証できないため skeleton の
+   後に延期されるが、レポーティングは空/小規模なケースだけでなく
+   規模を伴う信頼できる収集済みデータに依存するため、Bolt 3 より
+   前に行う。
+3. **空ストアとデュアルフォーマット出力の境界ケース** — 完全な
+   レポーティングの Definition of Done の一部として、Bolt 3 で直接
+   対処。

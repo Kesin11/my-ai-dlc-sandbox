@@ -1,32 +1,31 @@
-# Cost Analysis — GitHub Actions Workflow Run Analyzer CLI
+# コスト分析 — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `operation/observability-setup/dashboards.md`,
-> `operation/observability-setup/alarms.md`,
-> `operation/observability-setup/slo-config.md`,
-> `operation/deployment-execution/deployment-log.md`,
-> `operation/performance-validation/load-test-results.md`,
-> `operation/incident-response/incident-plan.md`.
+> `operation/observability-setup/dashboards.md`、
+> `operation/observability-setup/alarms.md`、
+> `operation/observability-setup/slo-config.md`、
+> `operation/deployment-execution/deployment-log.md`、
+> `operation/performance-validation/load-test-results.md`、
+> `operation/incident-response/incident-plan.md` を参照。
 
-## Position: no AWS cost to analyze (Q2 = A)
+## 立場: 分析対象となるAWSコストは存在しない (Q2 = A)
 
-`environment-inventory.md` already confirmed no AWS or other cloud
-environment exists for this project — no compute, no managed database,
-no Secrets Manager. There is no AWS Cost Explorer bill, no Trusted
-Advisor recommendation, and no cost-optimization opportunity to analyze,
-because there is no billed cloud resource in the first place.
+`environment-inventory.md` において、本プロジェクトにはAWSやその他のクラウド
+環境が一切存在しないことがすでに確認済みである — コンピュートも、マネージド
+データベースも、Secrets Managerもない。AWS Cost Explorerの請求も、Trusted
+Advisorの推奨事項も存在せず、分析すべきコスト最適化の機会もない。そもそも
+課金対象となるクラウドリソースが存在しないためである。
 
-## One adjacent, out-of-scope consideration
+## 一つだけ隣接する、範囲外の考慮事項
 
-If this tool is invoked as a step inside a GitHub Actions workflow
-(`project.md`'s note on that expected usage pattern), that invocation
-consumes the *invoking* workflow's own GitHub Actions billed minutes.
-That cost belongs entirely to whichever repository's workflow chooses to
-run this tool and how often — it is a configuration decision for the
-invoking workflow, not something this project's own cost analysis
-controls or should recommend changes to.
+もしこのツールがGitHub Actionsワークフロー内の1ステップとして実行される場合
+(`project.md`に記載のこの想定利用パターン)、その実行は*呼び出し元*ワーク
+フロー自身のGitHub Actions課金対象の実行時間を消費する。そのコストは、この
+ツールをどのリポジトリのワークフローがどの頻度で実行するかに完全に依存する
+— それは呼び出し元ワークフローの設定判断であり、本プロジェクト自身のコスト
+分析が制御すべき、あるいは変更を推奨すべき事項ではない。
 
-## No cost-optimization recommendations produced
+## コスト最適化の推奨事項は作成しない
 
-Consistent with the above, this stage produces no infrastructure
-right-sizing or cost-reduction recommendation — there is no
-infrastructure to right-size.
+上記の内容と整合して、本ステージではインフラのサイジング見直しやコスト削減の
+推奨事項を一切作成しない — サイジングを見直すべきインフラ自体が存在しない
+ためである。

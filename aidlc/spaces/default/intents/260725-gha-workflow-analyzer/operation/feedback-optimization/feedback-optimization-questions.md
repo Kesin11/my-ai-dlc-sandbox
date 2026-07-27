@@ -1,86 +1,87 @@
-# Feedback & Optimization Questions — GitHub Actions Workflow Run Analyzer CLI
+# フィードバック&最適化に関する質問 — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `operation/observability-setup/dashboards.md`,
-> `operation/observability-setup/alarms.md`,
-> `operation/observability-setup/slo-config.md`,
-> `operation/deployment-execution/deployment-log.md`,
-> `operation/performance-validation/load-test-results.md` (optional),
-> `operation/incident-response/incident-plan.md` (optional). This
-> stage's usual AWS Cost Explorer/Config-drift/Trusted-Advisor framing
-> does not fit a local-only CLI with no cloud account
-> (`environment-inventory.md`: no cloud environments). The questions
-> below adapt "feedback & optimization" to what is real for this project:
-> whether anything observed across Operation should feed the NEXT
-> Ideation cycle.
+> `operation/observability-setup/dashboards.md`、
+> `operation/observability-setup/alarms.md`、
+> `operation/observability-setup/slo-config.md`、
+> `operation/deployment-execution/deployment-log.md`、
+> `operation/performance-validation/load-test-results.md`(任意)、
+> `operation/incident-response/incident-plan.md`(任意)を参照。本ステージ
+> が通常前提とするAWS Cost Explorer/Config-drift/Trusted-Advisorという
+> 枠組みは、クラウドアカウントを持たないローカル専用のCLIには当てはまらない
+> (`environment-inventory.md`: クラウド環境なし)。以下の質問は、「フィード
+> バック&最適化」を本プロジェクトの実態に合わせて再構成したものである:
+> Operationを通じて観測された何かが、次のIdeationサイクルに反映されるべき
+> かどうか。
 
-## Q1: Is there any SLO compliance to report?
+## Q1: 報告すべきSLO遵守状況はあるか?
 
-`slo-config.md` already defined no SLO/SLI for this tool (Q2 = A there).
+`slo-config.md`ではすでに、本ツールに関してSLO/SLIを一切定義していない
+(そこでのQ2 = A)。
 
-A) No SLO compliance report is meaningful — document that explicitly
-B) Something else should be reported here instead (specify what)
+A) 意味のあるSLO遵守状況レポートは存在しない — その旨を明示的に文書化する
+B) 代わりに何か別の内容を報告すべきである(具体的に指定)
 
-X. Other (please specify)
+X. その他(具体的に指定してください)
 
-[Answer]: A) No SLO compliance report is meaningful — document that explicitly
+[回答]: A) 意味のあるSLO遵守状況レポートは存在しない — その旨を明示的に文書化する
 
-## Q2: Are there cost-optimization opportunities to analyze?
+## Q2: 分析すべきコスト最適化の機会はあるか?
 
-`environment-inventory.md` already confirmed no AWS/cloud environment
-exists. There is no AWS bill to analyze. The one cost-adjacent
-consideration is GitHub Actions' own billed minutes, if this tool is
-invoked as a step inside a workflow — but that is the invoking
-workflow's own configuration choice, not something this project's cost
-analysis controls.
+`environment-inventory.md`ではすでに、AWS/クラウド環境が存在しないことを
+確認済みである。分析対象となるAWSの請求も存在しない。唯一コストに関連しうる
+考慮事項は、本ツールがワークフロー内の1ステップとして実行される場合の
+GitHub Actions自体の課金対象実行時間だが、これは呼び出し元ワークフロー自身
+の設定上の選択であり、本プロジェクトのコスト分析が制御する事項ではない。
 
-A) No cost analysis is meaningful for a local-only CLI — document that
-   explicitly, with a one-line note on the GitHub-Actions-minutes
-   consideration belonging to the invoking workflow, not this tool
-B) Something else should be analyzed (specify what)
+A) ローカル専用CLIにとって意味のあるコスト分析は存在しない — その旨を、
+   GitHub Actionsの実行時間に関する考慮事項は呼び出し元ワークフローに属する
+   ものであり本ツールには属さないという1行の注記とともに、明示的に文書化
+   する
+B) 代わりに何か別の内容を分析すべきである(具体的に指定)
 
-X. Other (please specify)
+X. その他(具体的に指定してください)
 
-[Answer]: A) No cost analysis is meaningful for a local-only CLI — document that explicitly, with a one-line note on the GitHub-Actions-minutes consideration belonging to the invoking workflow, not this tool
+[回答]: A) ローカル専用CLIにとって意味のあるコスト分析は存在しない — その旨を、GitHub Actionsの実行時間に関する考慮事項は呼び出し元ワークフローに属するものであり本ツールには属さないという1行の注記とともに、明示的に文書化する
 
-## Q3: Is there any infrastructure/configuration drift to detect?
+## Q3: 検出すべきインフラ/設定のドリフトはあるか?
 
-No AWS Config, no provisioned infrastructure exists to drift
-(`environment-inventory.md`).
+AWS Configも、ドリフトしうるプロビジョニング済みインフラも存在しない
+(`environment-inventory.md`)。
 
-A) No drift detection is meaningful — document that explicitly
-B) Something else should be checked for drift (e.g. the local
-   `package.json` dependency versions vs. what was originally
-   specified) — specify what
+A) 意味のあるドリフト検出は存在しない — その旨を明示的に文書化する
+B) 何か別の対象についてドリフトをチェックすべきである(例:ローカルの
+   `package.json`の依存関係バージョンと当初指定されたものとの比較)—
+   具体的に指定
 
-X. Other (please specify)
+X. その他(具体的に指定してください)
 
-[Answer]: A) No drift detection is meaningful — document that explicitly
+[回答]: A) 意味のあるドリフト検出は存在しない — その旨を明示的に文書化する
 
-## Q4: What should feed back into the next Ideation cycle?
+## Q4: 次のIdeationサイクルへ何をフィードバックすべきか?
 
-This is the one part of this stage that IS meaningful regardless of
-scale: what did Operation reveal that a future iteration of this project
-should know about?
+これは、規模に関わらず本ステージにおいて唯一意味を持つ部分である:
+Operationは、本プロジェクトの将来のイテレーションが知っておくべき何を
+明らかにしたか?
 
-A) Carry forward the two deliberately-deferred decisions as the feedback
-   loop's content: (1) `performance-requirements.md`'s "no hard
-   performance target — set one only once a real problem is observed,"
-   and (2) `log-queries.md`'s DuckDB UI usage note as a candidate
-   `README.md` documentation follow-up
-B) Nothing specific to carry forward — leave the feedback loop document
-   minimal/empty
-C) Something else should be captured (specify what)
+A) 意図的に先送りされた2つの判断を、フィードバックループの内容として
+   引き継ぐ: (1) `performance-requirements.md`の「確定的なパフォーマンス
+   目標なし — 実際の問題が観測されて初めて設定する」という判断、および
+   (2) `log-queries.md`のDuckDB UI利用に関する注記を、`README.md`への
+   ドキュメント追加候補として引き継ぐ
+B) 特に引き継ぐべきものはない — フィードバックループのドキュメントは
+   最小限/空のままにする
+C) 何か別のものを記録すべきである(具体的に指定)
 
-X. Other (please specify)
+X. その他(具体的に指定してください)
 
-[Answer]: A) Carry forward the two deliberately-deferred decisions as the feedback loop's content: (1) `performance-requirements.md`'s "no hard performance target — set one only once a real problem is observed," and (2) `log-queries.md`'s DuckDB UI usage note as a candidate `README.md` documentation follow-up
+[回答]: A) 意図的に先送りされた2つの判断を、フィードバックループの内容として引き継ぐ: (1) `performance-requirements.md`の「確定的なパフォーマンス目標なし — 実際の問題が観測されて初めて設定する」という判断、および(2) `log-queries.md`のDuckDB UI利用に関する注記を、`README.md`へのドキュメント追加候補として引き継ぐ
 
-## Q5: What operational toil, if any, is worth automating?
+## Q5: 自動化する価値のある運用トイルは何かあるか?
 
-A) None identified — this tool's operational footprint (a single CLI
-   invocation) has no repetitive manual toil to automate
-B) Something specific is worth automating (specify what)
+A) 該当するものは特定されなかった — 本ツールの運用フットプリント(単発の
+   CLI実行)には、自動化すべき繰り返し発生する手作業がない
+B) 具体的に自動化する価値のあるものがある(具体的に指定)
 
-X. Other (please specify)
+X. その他(具体的に指定してください)
 
-[Answer]: A) None identified — this tool's operational footprint (a single CLI invocation) has no repetitive manual toil to automate
+[回答]: A) 該当するものは特定されなかった — 本ツールの運用フットプリント(単発のCLI実行)には、自動化すべき繰り返し発生する手作業がない

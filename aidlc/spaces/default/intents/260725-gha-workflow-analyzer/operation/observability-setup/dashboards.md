@@ -1,54 +1,52 @@
-# Dashboards — GitHub Actions Workflow Run Analyzer CLI
+# ダッシュボード — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `construction/cli-analyzer/nfr-design/performance-design.md`,
-> `construction/cli-analyzer/nfr-design/security-design.md`,
-> `construction/cli-analyzer/nfr-design/reliability-design.md`. This
-> stage's `monitoring-design.md` and `infrastructure-services.md` inputs
-> do not exist: `infrastructure-design` (3.4) self-skipped this intent
-> (`application-design/services.md` Q8 = A — no cloud/AWS infrastructure
-> applies), so there is no CloudWatch namespace, no hosted environment,
-> and no monitoring/infrastructure design to consume. See
-> `operation/environment-provisioning/environment-inventory.md` for the
-> confirmed "no cloud environments" inventory.
+> `construction/cli-analyzer/nfr-design/performance-design.md`、
+> `construction/cli-analyzer/nfr-design/security-design.md`、
+> `construction/cli-analyzer/nfr-design/reliability-design.md` を参照する。
+> このステージの`monitoring-design.md`および`infrastructure-services.md`の
+> 入力は存在しない: `infrastructure-design`（3.4）はこのインテントで自己
+> スキップされた（`application-design/services.md` Q8 = A — クラウド/AWS
+> インフラは適用されない）ため、CloudWatch名前空間もホスティング環境も
+> 監視/インフラ設計も参照するものが存在しない。確定した「クラウド環境なし」
+> のインベントリについては
+> `operation/environment-provisioning/environment-inventory.md`を参照。
 
-## Position: no CloudWatch (or equivalent) dashboard
+## 立場: CloudWatch（または同等の）ダッシュボードなし
 
-This is a local, on-demand, single-invocation CLI with no long-running
-process and no server component (`reliability-design.md`: "no
-long-running process to health-check"; `security-design.md`: "no
-server, no cookies, no user sessions"). There is nothing for a CloudWatch
-dashboard to poll, and building one would monitor infrastructure that
-does not exist.
+これはローカルでオンデマンドかつ単発呼び出しのCLIであり、長時間稼働する
+プロセスもサーバーコンポーネントも存在しない（`reliability-design.md`:
+「ヘルスチェック対象となる長時間稼働プロセスがない」；`security-design.md`:
+「サーバーなし、クッキーなし、ユーザーセッションなし」）。CloudWatchダッシュ
+ボードがポーリングする対象が存在せず、構築したところで実在しないインフラを
+監視することになってしまう。
 
-## What serves as the dashboard equivalent (Q3 = A, resolved via discussion)
+## ダッシュボードの代替として機能するもの（Q3 = A、議論を経て解決）
 
-Two artifacts this project already produces stand in for a dashboard:
+このプロジェクトが既に生成している2つの成果物がダッシュボードの代替となる:
 
-1. **The generated HTML report** (`html-report.ts`, a chart.js
-   dashboard-grid rendering the four fixed report aggregates — see
-   `performance-design.md`'s restated aggregate computation). This is
-   the **fixed-aggregate view**: whatever `report` computed at
-   generation time, laid out visually. It answers "what happened across
-   the collected runs" the same way a CloudWatch dashboard answers "what
-   is the service doing right now" — just generated on demand rather
-   than refreshed live, consistent with this tool having no live
-   service to refresh against.
-2. **The DuckDB UI** (see `log-queries.md` for the ad-hoc-query
-   equivalent) — for anything the fixed HTML report doesn't already
-   surface, the user queries the stored `.duckdb` file directly.
+1. **生成されるHTMLレポート**（`html-report.ts`、4つの固定レポート集計値を
+   レンダリングするchart.jsダッシュボードグリッド — `performance-design.md`の
+   集計計算の再掲を参照）。これは**固定集計ビュー**であり、`report`が生成
+   時点で計算した内容を視覚的に配置したものである。これは「収集された実行に
+   何が起きたか」に答えるものであり、CloudWatchダッシュボードが「サービスが
+   今何をしているか」に答えるのと同じ役割を、稼働中のサービスに対して
+   リフレッシュする対象がないため、オンデマンド生成という形で果たす。
+2. **DuckDB UI**（アドホッククエリの代替については`log-queries.md`を参照）
+   — 固定のHTMLレポートが表面化していない事項については、ユーザーが保存
+   された`.duckdb`ファイルに直接クエリを実行する。
 
-No new dashboard artifact is built. Both are documented here as the
-tool's already-existing answer to "how do I see what's going on."
+新たなダッシュボード成果物は構築されない。両者は、「今何が起きているかを
+どう確認するか」に対するこのツールの既存の答えとしてここに文書化される。
 
-## Golden signals (Q1 = A)
+## ゴールデンシグナル（Q1 = A）
 
-Formalizing `code-summary.md`'s existing instrumentation as this
-project's golden signals — no new instrumentation added:
+`code-summary.md`の既存の計装をこのプロジェクトのゴールデンシグナルとして
+形式化したもの — 新たな計装は追加しない:
 
-| Signal | Source | What it tells you |
+| シグナル | 出所 | 何を示すか |
 |---|---|---|
-| Exit code | `src/cli/exit-code.ts` (`Success=0, Usage=1, ApiError=2, StorageError=3, ReportError=4`) | Which failure category (if any) ended the invocation — the tool's primary machine-readable signal, consumed directly by whatever CI step or shell script invokes it |
-| Progress | `Collector`'s `onProgress({ page, runningCount })` callback (`collector.ts`) | Page-by-page collection progress during `collect`, printed to the invoking terminal/CI log |
+| 終了コード | `src/cli/exit-code.ts`（`Success=0, Usage=1, ApiError=2, StorageError=3, ReportError=4`） | 呼び出しがどの失敗カテゴリ（あれば）で終了したかを示す — このツールの主要な機械可読シグナルであり、このツールを呼び出したCIステップやシェルスクリプトが直接消費する |
+| 進捗 | `Collector`の`onProgress({ page, runningCount })`コールバック（`collector.ts`） | `collect`実行中のページ単位の収集進捗を、呼び出し元のターミナル/CIログに出力する |
 
-Both are already implemented; this stage documents them rather than
-adding anything new, per the resolved Q1 answer.
+いずれも既に実装済みであり、このステージでは解決済みのQ1の回答どおり、
+新規に何かを追加するのではなく文書化するのみである。

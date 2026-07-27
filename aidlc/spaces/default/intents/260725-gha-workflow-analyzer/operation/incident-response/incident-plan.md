@@ -1,56 +1,56 @@
-# Incident Response Plan — GitHub Actions Workflow Run Analyzer CLI
+# インシデント対応計画 — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `operation/observability-setup/dashboards.md`,
-> `operation/observability-setup/alarms.md`,
-> `construction/cli-analyzer/nfr-design/reliability-design.md`,
-> `construction/cli-analyzer/nfr-design/security-design.md`.
-> `deployment-architecture.md` does not exist — `infrastructure-design`
-> self-skipped (no cloud/AWS infrastructure). No AWS Incident Manager
-> integration exists for a local-only CLI with no running service.
+> `operation/observability-setup/dashboards.md`、
+> `operation/observability-setup/alarms.md`、
+> `construction/cli-analyzer/nfr-design/reliability-design.md`、
+> `construction/cli-analyzer/nfr-design/security-design.md` を参照。
+> `deployment-architecture.md`は存在しない — `infrastructure-design`は
+> 自己スキップした(クラウド/AWSインフラなしのため)。稼働中のサービスを
+> 持たないローカル専用CLIには、AWS Incident Managerとの連携も存在しない。
 
-## Position: no formal incident management system
+## 立場: 正式なインシデント管理システムは存在しない
 
-`alarms.md` already established there is no paging and no on-call
-rotation for this tool — a "declared incident" in the traditional sense
-(a customer-impacting service degradation triggering a team response)
-cannot occur, because there is no running service to degrade
-(`reliability-design.md`). What follows is this project's real
-equivalent: what a single developer does when the tool fails.
+`alarms.md`ではすでに、本ツールにはページングもオンコールのローテーション
+もないことが確立されている — 従来の意味での「宣言されたインシデント」
+(顧客に影響を与えるサービス劣化がチームの対応を発動させるもの)は発生し
+得ない。なぜなら、劣化しうる稼働中のサービス自体が存在しないためである
+(`reliability-design.md`)。以下は、本プロジェクトにおけるその実質的な
+等価物、すなわちツールが失敗した際に単独の開発者が行うことである。
 
-## Incident-equivalent flow (single-developer scope)
+## インシデント相当のフロー(単独開発者スコープ)
 
-1. **Detect:** the CLI invocation exits non-zero, or `report` produces
-   unexpected output. The exit code (`dashboards.md`'s golden signals)
-   is the sole detection signal — no monitoring system watches for this
-   independently.
-2. **Diagnose:** match the exit code / message against `runbooks.md`'s
-   per-`ExitCode` entries.
-3. **Recover:** follow the matched runbook's recovery steps. Every
-   documented failure mode is either directly retryable (safe due to
-   `collect`'s idempotent dedup-by-run-ID) or resolved by a local
-   environment fix (credentials, disk space, file lock).
-4. **Review (optional, lightweight):** if a failure recurs or reveals a
-   gap the runbook doesn't cover, note it — this is the natural feed
-   into a future `feedback-optimization` pass or a new
-   `requirements-analysis` cycle, not a formal blameless-postmortem
-   process (there is no team to convene one with).
+1. **検知:** CLI実行が非ゼロで終了する、または`report`が想定外の出力を
+   生成する。終了コード(`dashboards.md`のゴールデンシグナル)がこれを検知
+   する唯一のシグナルであり、これを独立して監視する仕組みは存在しない。
+2. **診断:** 終了コード/メッセージを、`runbooks.md`の各`ExitCode`ごとの
+   項目と照合する。
+3. **復旧:** 該当するランブックの復旧手順に従う。文書化された各失敗モード
+   はいずれも、直接リトライ可能である(`collect`のrun ID重複排除による
+   冪等性のため安全)か、あるいはローカル環境の修正(認証情報、ディスク容量、
+   ファイルロック)によって解決する。
+4. **レビュー(任意、軽量):** 失敗が再発する場合、あるいはランブックが
+   カバーしていないギャップが明らかになった場合は、それを記録する — これ
+   は、正式なブレームレス・ポストモーテムのプロセス(それを招集するチーム
+   自体が存在しない)ではなく、将来の`feedback-optimization`パスや新たな
+   `requirements-analysis`サイクルへの自然な入力となる。
 
-## RTO/RPO (Q4 = A: not defined)
+## RTO/RPO (Q4 = A: 未定義)
 
-No formal Recovery Time Objective or Recovery Point Objective is
-defined. `reliability-design.md` already declined an automated backup
-strategy for the local DuckDB file, leaving it "under the user's own
-backup/version-control discipline." Consistent with that: recovery time
-and data currency are the end user's own concern, not a target this
-project commits to.
+正式なRecovery Time Objective(目標復旧時間)やRecovery Point Objective
+(目標復旧時点)は定義されない。`reliability-design.md`ではすでに、ローカル
+のDuckDBファイルに対する自動バックアップ戦略を見送り、「ユーザー自身の
+バックアップ/バージョン管理の裁量に委ねる」としている。これと整合的に:
+復旧時間とデータの鮮度はエンドユーザー自身の関心事であり、本プロジェクトが
+コミットする目標ではない。
 
-- Informal note (not a target): if the local `.duckdb` file is lost or
-  corrupted, `collect` can be re-run from scratch against GitHub's own
-  API — GitHub itself retains the source workflow-run data, so this
-  tool's local store is a reconstructible cache, not a system of record.
+- 参考情報(目標ではない): ローカルの`.duckdb`ファイルが失われた、または
+  破損した場合、`collect`はGitHub自身のAPIに対してゼロから再実行できる —
+  GitHub自体が元のワークフローrunデータを保持しているため、本ツールの
+  ローカルストアは復元可能なキャッシュであり、システム・オブ・レコードでは
+  ない。
 
-## Communication procedures (Q2 = A: N/A)
+## コミュニケーション手順 (Q2 = A: 対象外)
 
-No incident communication procedure is defined — see
-`escalation-matrix.md` for the explicit N/A rationale (single-developer
-tool, no team to notify).
+インシデントコミュニケーション手順は定義されない — 明示的な対象外の理由に
+ついては`escalation-matrix.md`を参照(単独開発者向けツールであり、通知す
+べきチームが存在しないため)。

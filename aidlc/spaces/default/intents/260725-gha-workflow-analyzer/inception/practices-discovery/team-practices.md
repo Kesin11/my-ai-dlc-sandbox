@@ -1,114 +1,111 @@
-# Team Practices
+# チームプラクティス
 
-> **STATUS: AFFIRMED.** Finalized at the human interview step for this
-> intent (GitHub Actions workflow run collector/analyzer — TypeScript/
-> Node.js CLI, DuckDB storage, HTML/JSON reports; workshop scope, Standard
-> depth, Minimal test strategy, `skeleton: on`). Supersedes the earlier
-> draft; content below reflects the human's final decisions plus the
-> quality/developer/devsecops contributions folded in where the human
-> adopted them.
+> **ステータス: 確定済み(AFFIRMED)。** この意図(GitHub Actionsワークフロー実行の
+> 収集/分析ツール — TypeScript/Node.js CLI、DuckDBストレージ、HTML/JSONレポート、
+> workshopスコープ、Standard深度、Minimalテスト戦略、`skeleton: on`)について、
+> 人間によるインタビューステップで最終確定した。以前のドラフトを置き換えるもので、
+> 以下の内容は人間の最終判断に加え、人間が採用した範囲でquality/developer/
+> devsecopsエージェントの提案を取り込んでいる。
 
-## Way of Working
+## 作業の進め方(Way of Working)
 
-We adopt `org.md`'s default as-is: **trunk-based development**. All work
-merges to `main` via short-lived feature branches, typically resolved
-within 1-2 days. No long-lived branches.
+`org.md` のデフォルトをそのまま採用する: **トランクベース開発**。すべての
+作業は短命なフィーチャーブランチを経由して `main` にマージされ、通常
+1〜2日以内に解消する。長命なブランチは持たない。
 
-For Construction worktrees: base branch `main`, merge target `main`.
-Bolt branches **squash-merge** into `main` — one commit per Bolt, named
-by the Bolt slug, with full commit history preserved on the source branch
-until the worktree is discarded.
+Constructionのworktreeについては: ベースブランチは `main`、マージ先も
+`main`。Boltブランチは `main` に**squash-merge**する — Boltごとに1コミット、
+Boltスラッグで命名し、worktreeが破棄されるまではソースブランチ上に
+コミット履歴全体を保持する。
 
-This is a single-package CLI tool with no multi-service topology, so no
-additional environment-branch complexity applies.
+これは単一パッケージのCLIツールであり、マルチサービストポロジーは
+存在しないため、追加の環境ブランチの複雑さは適用されない。
 
-## Walking Skeleton
+## Walking Skeleton(歩くスケルトン)
 
-**ON.** The first Bolt runs as a walking skeleton, gated, with mandatory
-human approval before subsequent Bolts run — per the scope file's
-`skeleton: on` declaration and the human's confirmation (Q3).
+**ON。** 最初のBoltは歩くスケルトンとしてゲート付きで実行され、以降の
+Boltが実行される前に必ず人間の承認を必要とする — スコープファイルの
+`skeleton: on` 宣言と、人間による確認(Q3)に基づく。
 
-The skeleton exercises all three external integration boundaries
-end-to-end in one thin slice:
+このスケルトンは、3つの外部連携境界すべてを1つの薄いスライスで
+エンドツーエンドに検証する:
 
-**GitHub API fetch → DuckDB store → minimal report output**, verified by
-an end-to-end smoke test covering the full path. This is deliberately the
-first test file in the repository and sets the pattern later Bolts
-follow (per the quality-agent contribution, Q3/Q4 confirmation).
+**GitHub API取得 → DuckDB保存 → 最小限のレポート出力**。これは全経路を
+カバーするエンドツーエンドのスモークテストによって検証される。これは
+意図的にリポジトリ内で最初のテストファイルとし、以降のBoltが従う
+パターンを定める(quality-agentの提案、Q3/Q4での確認に基づく)。
 
-After Bolt 1 ships, the orchestrator fires the ladder prompt to decide
-how remaining Bolts run (continue autonomously vs. gate every Bolt); that
-choice is recorded separately in `aidlc-state.md`.
+Bolt 1が完成した後、オーケストレーターは残りのBoltをどう実行するか
+(自律的に継続するか、すべてのBoltをゲートするか)を決めるためのラダー
+プロンプトを発火する。その選択は `aidlc-state.md` に別途記録される。
 
-## Testing Posture
+## テスト方針(Testing Posture)
 
-**Minimal test strategy** (Nyquist model: ~1 test per requirement plus a
-happy-path floor per component; unit tests only), consistent with
-workshop scope and `org.md`'s `poc`/`refactor`/`workshop` branch: the
-existing test suite must remain green, with **no 80%-line-coverage floor**
-— that threshold applies only to the `mvp`/`enterprise`/`feature`/`infra`
-branch and does not carry over here. Because this project is greenfield,
-"remains green" starts vacuously satisfied; no coverage percentage is
-enforced at this scope, and no later stage should infer the 80% floor by
-association with the org default.
+**Minimalテスト戦略**(Nyquistモデル: 要件ごとに約1テスト、加えてコンポーネント
+ごとのhappy-path最低ライン。ユニットテストのみ)。workshopスコープおよび
+`org.md` の `poc`/`refactor`/`workshop` 系統に整合しており、既存のテスト
+スイートはグリーンを維持しなければならないが、**80%行カバレッジの下限は
+設けない** — その閾値は `mvp`/`enterprise`/`feature`/`infra` 系統にのみ
+適用され、ここには持ち込まない。このプロジェクトはグリーンフィールドの
+ため、「グリーンを維持する」は最初から空虚に(vacuously)満たされている
+状態から始まる。このスコープではカバレッジ率は強制されず、以降のどの
+ステージもorgのデフォルトから類推して80%の下限を持ち込んではならない。
 
-**Three-tier test boundary strategy**, matching the project's three
-external integration points (folded in from the quality-agent and
-developer-agent contributions):
+**3層のテスト境界戦略**。プロジェクトの3つの外部連携ポイントに対応する
+(quality-agentおよびdeveloper-agentの提案を取り込んだもの):
 
-1. **GitHub Actions API (collection layer)** — mocked. Use HTTP-mock/
-   VCR-style mocking at the HTTP boundary (e.g. `nock`/MSW for
-   TypeScript), not hand-rolled stubs of the `@octokit` client, so tests
-   also catch request-shape regressions. No live API calls in tests, no
-   live-token dependency in CI.
-2. **DuckDB (storage layer)** — tested against a real embedded database
-   (integration-style), not mocked. DuckDB is fast to instantiate
-   in-memory or against a temp file; mocking the query layer would mostly
-   test the mock rather than the SQL.
-3. **Report generation (reporting layer)** — snapshot/golden-file tests
-   that explicitly absorb non-determinism: timestamps, row ordering, and
-   any non-deterministic iteration order must be normalized, or the
-   report generator must accept an injectable clock/sort order, so
-   snapshots don't flake.
+1. **GitHub Actions API(収集層)** — モック化する。TypeScript向けの
+   `nock`/MSW のような、HTTP境界でのHTTPモック/VCR形式のモックを使用し、
+   `@octokit` クライアントの手書きスタブは使わない。これによりテストが
+   リクエスト形状のリグレッションも検知できるようになる。テストでは
+   実際のAPI呼び出しを行わず、CIで実トークンに依存しない。
+2. **DuckDB(ストレージ層)** — 実際の組み込みデータベースに対して
+   (統合テスト形式で)テストする。モック化はしない。DuckDBはインメモリ
+   または一時ファイルに対して高速にインスタンス化できるため、クエリ層を
+   モック化するとSQLそのものではなくモックをテストすることになってしまう。
+3. **レポート生成(レポーティング層)** — 非決定性を明示的に吸収した
+   スナップショット/ゴールデンファイルテスト。タイムスタンプ、行の順序、
+   その他の非決定的な反復順序は正規化するか、レポート生成器が注入可能な
+   クロック/ソート順を受け付けるようにし、スナップショットがフレーキーに
+   ならないようにする。
 
-Tests mirror the source layer structure (`tests/collector/`,
-`tests/store/`, `tests/report/`), matching `src/collector/`, `src/store/`,
-`src/report/`, `src/cli/` (per the developer-agent contribution's layer
-proposal).
+テストはソースの層構造(`tests/collector/`、`tests/store/`、
+`tests/report/`)をそのまま反映し、`src/collector/`、`src/store/`、
+`src/report/`、`src/cli/`(developer-agentの提案による層構成)に対応する。
 
-**CI still runs a lightweight quality gate even without a coverage
-threshold** — see § below; "no new test floor" is not read as "no CI."
+**カバレッジ閾値がなくても、CIでは引き続き軽量な品質ゲートを実行する**
+— 詳細は下記のセクションを参照。「新たなテスト下限を設けない」ことは
+「CIを行わない」ことを意味しない。
 
-## Deployment
+## デプロイ(Deployment)
 
-**Not considering distribution for now.** Local/internal use only:
-install instructions live in the README (clone + build + run locally); no
-`npm publish`, no GitHub Releases, no package-registry publication at
-this stage (human decision, Q5 — overrides the earlier draft's
-publish/release proposal). Revisit distribution as a separate decision
-if/when the project needs external users.
+**現時点では配布を検討しない。** ローカル/社内利用のみ: インストール手順は
+READMEに記載する(クローン + ビルド + ローカル実行)。この段階では
+`npm publish` もGitHub Releasesもパッケージレジストリへの公開も行わない
+(人間の判断、Q5 — 以前のドラフトにあったpublish/リリース提案を上書きする)。
+プロジェクトが外部ユーザーを必要とするようになった時点で、配布については
+改めて別途検討する。
 
-Because there is no running service and no publish/release pipeline yet,
-`org.md`'s staging/production environment-tier default does not apply.
-The credential-handling principle below still applies to any future CI
-secrets (e.g. a publish token), should distribution be added later.
+稼働中のサービスもpublish/リリースパイプラインも存在しないため、
+`org.md` のステージング/本番環境ティアのデフォルトはここには適用されない。
+ただし、将来配布を追加する場合に備え、下記の認証情報取り扱いの原則は
+将来のCIシークレット(例: publishトークン)にも引き続き適用される。
 
-## Code Style
+## コードスタイル(Code Style)
 
-**Language/stack: TypeScript / Node.js** — `@octokit` (GitHub API
-client), a DuckDB Node binding (embedded storage), `commander` (CLI
-argument parsing), and `chart.js` (HTML report rendering).
+**言語/スタック: TypeScript / Node.js** — `@octokit`(GitHub APIクライアント)、
+DuckDB Nodeバインディング(組み込みストレージ)、`commander`(CLI引数
+パース)、`chart.js`(HTMLレポート描画)。
 
-**Linter + formatter: Biome** (not ESLint + Prettier) for both lint and
-format, run in CI and blocking on failure per `org.md`'s default policy
-("linter failure blocks the PR").
+**リンター + フォーマッター: Biome**(ESLint + Prettierではなく)を
+lintとformatの両方に使用し、CIで実行して失敗時はブロックする
+(`org.md` のデフォルト方針「リンター失敗はPRをブロックする」に従う)。
 
-Naming conventions: `camelCase` for variables/functions, `PascalCase` for
-classes/types/interfaces, `SCREAMING_SNAKE_CASE` for constants; file
-names `kebab-case.ts`.
+命名規則: 変数/関数は `camelCase`、クラス/型/インターフェースは
+`PascalCase`、定数は `SCREAMING_SNAKE_CASE`。ファイル名は `kebab-case.ts`。
 
-**Layer-mirrored source structure** (folded in from the developer-agent
-contribution), matching the three external integration points:
+**層構造を反映したソース構成**(developer-agentの提案を取り込んだもの)。
+3つの外部連携ポイントに対応する:
 
 ```
 src/
@@ -122,53 +119,56 @@ tests/
   report/
 ```
 
-- **Collection layer**: isolates all `@octokit`/HTTP-client usage;
-  nothing outside this layer imports the API client directly.
-- **Storage layer**: isolates SQL and connection handling; exposes a
-  repository-style interface (e.g. `saveWorkflowRun`, `queryRunsByRepo`)
-  rather than leaking raw SQL or connection objects.
-- **Reporting layer**: depends only on the storage layer's query
-  interface, never on the collection layer directly, so reports can be
-  regenerated from already-collected data without re-hitting the GitHub
-  API.
+- **収集層**: `@octokit`/HTTPクライアントの利用をすべてこの層に隔離する。
+  この層の外でAPIクライアントを直接importしてはならない。
+- **ストレージ層**: SQLとコネクション管理を隔離する。生のSQLやコネクション
+  オブジェクトを漏出させるのではなく、リポジトリスタイルのインターフェース
+  (例: `saveWorkflowRun`、`queryRunsByRepo`)を公開する。
+- **レポーティング層**: ストレージ層のクエリインターフェースのみに
+  依存し、収集層に直接依存しない。これにより、GitHub APIに再度アクセス
+  せずに、すでに収集済みのデータからレポートを再生成できる。
 
-**Error handling at integration boundaries** (per `phases/construction.md`
-and the developer-agent contribution):
+**連携境界でのエラーハンドリング**(`phases/construction.md` および
+developer-agentの提案に基づく):
 
-- **GitHub Actions API calls**: handle rate-limiting (429 /
-  `X-RateLimit-Remaining`) and transient network failures with
-  retry/backoff (recoverable); auth failures (401/403) and not-found
-  (404) fail fast with a clear message. Never let an unhandled API
-  exception propagate as a raw stack trace to CLI output.
-- **DuckDB writes**: wrap multi-row writes in a transaction where
-  consistency matters; handle disk-full/permission/schema-mismatch errors
-  distinctly from ordinary constraint violations, with actionable error
-  messages (e.g. "DuckDB file locked by another process").
-- **File I/O for reports**: handle output-path-not-writable and
-  disk-full explicitly; a failure writing one report format (HTML or
-  JSON) must not silently discard the other.
-- A single error-mapping convention at the CLI boundary (small set of
-  exit codes: usage error, API error, storage error, report-generation
-  error) keeps failure modes predictable for scripting/CI use — relevant
-  since this tool is expected to run inside GitHub Actions itself.
+- **GitHub Actions APIの呼び出し**: レート制限(429 /
+  `X-RateLimit-Remaining`)や一時的なネットワーク障害はリトライ/
+  バックオフで処理する(回復可能)。認証エラー(401/403)や
+  not-found(404)は明確なメッセージで即座に失敗させる。未処理のAPI
+  例外を生のスタックトレースとしてCLI出力に伝播させてはならない。
+- **DuckDBへの書き込み**: 一貫性が重要な複数行の書き込みはトランザクション
+  でラップする。ディスクフル/権限/スキーマ不一致によるエラーは、通常の
+  制約違反とは区別して、実用的なエラーメッセージ(例: 「DuckDBファイルは
+  別プロセスによってロックされています」)とともに扱う。
+- **レポートのファイルI/O**: 出力パスが書き込み不可な場合やディスクフルを
+  明示的に処理する。1つのレポート形式(HTMLまたはJSON)の書き込みに
+  失敗しても、もう一方を黙って破棄してはならない。
+- CLI境界での単一のエラーマッピング規約(使用方法エラー、APIエラー、
+  ストレージエラー、レポート生成エラーという小さな終了コードの集合)に
+  より、スクリプティング/CI用途での失敗モードを予測可能にする —
+  このツールはGitHub Actions自体の中で実行されることが想定されるため、
+  これは重要である。
 
-**Credential handling (non-negotiable, see also `discovered-rules.md`)**:
-the GitHub token/PAT this tool needs must come from an environment
-variable (e.g. `GITHUB_TOKEN`/`GH_TOKEN`) or an existing credential
-helper such as `gh auth` — never hardcoded in source, config, or
-committed fixtures. Test fixtures use obviously-fake placeholder tokens
-(e.g. `ghp_xxx_fake`).
+**認証情報の取り扱い(交渉の余地なし。`discovered-rules.md` も参照)**:
+このツールが必要とするGitHubトークン/PATは、環境変数(例:
+`GITHUB_TOKEN`/`GH_TOKEN`)、または `gh auth` のような既存の認証情報
+ヘルパーから取得しなければならない — ソースコード、設定、コミット済み
+フィクスチャにハードコードしてはならない。テストフィクスチャでは
+明らかに偽とわかるプレースホルダートークン(例: `ghp_xxx_fake`)を
+使用する。
 
-## CI Quality Gate
+## CI品質ゲート
 
-Lightweight gate, appropriate to workshop scope (human decision, Q8):
-**lint (Biome) + build + tests-green + secret scan** (gitleaks or GitHub
-push protection). No coverage-percentage threshold. Explicitly **no
-DAST, no SAST, no penetration-testing tooling** — proportionate to a
-local CLI + local DuckDB file with no server component; revisit only if
-the project later grows a server component, accepts untrusted input
-beyond CLI args/config, or handles multiple users' tokens.
+workshopスコープにふさわしい軽量なゲート(人間の判断、Q8):
+**lint(Biome)+ build + テストグリーン + シークレットスキャン**
+(gitleaks またはGitHubのプッシュ保護)。カバレッジ率の閾値は設けない。
+明示的に **DAST、SAST、ペネトレーションテストツールは行わない** —
+サーバーコンポーネントを持たないローカルCLI + ローカルDuckDBファイル
+という構成に見合った水準である。プロジェクトが将来サーバー
+コンポーネントを持つようになる、CLI引数/設定を超えた信頼できない
+入力を受け付けるようになる、または複数ユーザーのトークンを扱うように
+なる場合にのみ、この方針を再検討する。
 
-**Dependency vulnerability scanning** is enabled as part of this gate
-(Dependabot alerts for the npm ecosystem — see `discovered-rules.md` §
-Mandated).
+**依存関係の脆弱性スキャン** は、このゲートの一部として有効化されて
+いる(npmエコシステム向けのDependabot alerts — 詳細は
+`discovered-rules.md` の Mandated セクションを参照)。

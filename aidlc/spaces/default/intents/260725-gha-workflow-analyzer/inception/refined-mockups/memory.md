@@ -1,19 +1,19 @@
 > This file is maintained by the orchestrator during stage execution. Add observations at the gate ritual, not by editing here directly.
 
 ## Interpretations
-- 2026-07-25T09:25:28Z — Interpreted "user-facing UI" for this CLI tool as two surfaces: terminal output (collect/report commands) and the generated static HTML report; there is no interactive web app, so mockups/interaction-spec cover both rather than assuming a traditional screen-by-screen web UI.
-- 2026-07-25T09:25:28Z — rough-mockups and user-flow inputs are absent (workshop scope has no Ideation phase); per this stage's documented fallback, designed directly from `user-stories/stories.md` and `requirements-analysis/requirements.md` instead of inventing wireframe content.
+- 2026-07-25T09:25:28Z — このCLIツールにおける「ユーザー向けUI」を2つの表面として解釈した：ターミナル出力（collect/reportコマンド）と、生成される静的HTMLレポート。対話的なWebアプリは存在しないため、mockups/interaction-specは、従来の画面ごとのWeb UIを前提とするのではなく、この両方をカバーする。
+- 2026-07-25T09:25:28Z — rough-mockupsとuser-flowの入力は存在しない（ワークショップスコープにはIdeationフェーズがない）。本ステージの文書化されたフォールバックに従い、ワイヤーフレームの内容を創作するのではなく、`user-stories/stories.md`と`requirements-analysis/requirements.md`から直接設計した。
 
 ## Deviations
-- 2026-07-25T09:25:28Z — Q5 answered B (best-effort accessibility, no accessible-table fallback per chart) rather than the design-agent persona's default WCAG 2.1 AA baseline principle; deviation is explicit and confirmed by the user given this is an internal diagnostic tool, not a public product.
-- 2026-07-25T09:25:28Z — Q8 answered B (stub-only design-system-mapping.md) rather than defining a project-specific token set, since there is no existing design system to map against and the user preferred an explicit "not applicable" stub over inventing one.
+- 2026-07-25T09:25:28Z — Q5はB（ベストエフォートのアクセシビリティ、チャートごとのアクセシブルテーブル代替なし）と回答され、design-agentペルソナのデフォルトであるWCAG 2.1 AA基準原則からは逸脱している。これは内部診断ツールであり公開製品ではないという理由から、ユーザーによって明示的に確認・承認された逸脱である。
+- 2026-07-25T09:25:28Z — Q8はB（design-system-mapping.mdをスタブのみとする）と回答され、プロジェクト固有のトークンセットを定義していない。突き合わせるべき既存のデザインシステムが存在せず、ユーザーが何かを創作するよりも明示的な「非該当」スタブを好んだためである。
 
 ## Tradeoffs
-- 2026-07-25T09:25:28Z — Chose dashboard-grid (2x2) layout (Q1=D) over single-page scroll or tabs for the HTML report; grid lets all four FR3.1 metrics be visible without scrolling or navigation, appropriate for a single-repo diagnostic snapshot rather than a large multi-section report.
-- 2026-07-25T09:25:28Z — Chose desktop-only, no responsive breakpoints (Q6=A) since no mobile use case is named anywhere in requirements.md or stories.md, and adding responsive rules for an unused device class would be speculative.
+- 2026-07-25T09:25:28Z — HTMLレポートについて、単一ページのスクロールやタブ形式ではなく、ダッシュボードグリッド（2x2）レイアウトを選択した（Q1=D）。グリッドにより、スクロールやナビゲーションなしで4つのFR3.1メトリクスすべてを可視化できる。これは大規模な多セクションレポートというより、単一リポジトリの診断スナップショットに適している。
+- 2026-07-25T09:25:28Z — デスクトップ専用でレスポンシブブレークポイントなし（Q6=A）を選択した。requirements.mdやstories.mdのどこにもモバイルのユースケースが記載されておらず、未使用のデバイスクラス向けにレスポンシブルールを追加するのは投機的だと考えられるためである。
 
 ## Open questions
-- 2026-07-25T09:25:28Z — None outstanding; all 8 questions were answered and confirmed via "Looks correct." Functional Design should still pin down the exact output directory/filename convention for the HTML/JSON reports (left illustrative in mockups.md).
+- 2026-07-25T09:25:28Z — 未解決事項なし。8つの質問すべてが回答され、「Looks correct.」により確認済み。ただし、Functional DesignはHTML/JSONレポートの出力ディレクトリ/ファイル名の規約を正式に確定させる必要がある（mockups.mdでは例示にとどめている）。
 
 ## Deviations (reviewer iteration 1)
-- 2026-07-25T09:37:00Z — aidlc-product-lead-agent returned NOT-READY: as originally worded, Q2=A's "no in-progress updates" and its omission of a collect-side output path both contradicted stories.md's already-confirmed Must-Have US1 ACs (incremental progress; prints the DuckDB path on completion). Corrected mockups.md and interaction-spec.md to add an in-place overwriting progress line and a final line naming the DuckDB path, while keeping the low-noise intent behind the user's original "minimal" choice (no per-page scrolling). Documented as a revision note under Q2 in refined-mockups-questions.md rather than re-asking the user, since this was a builder wording flaw against an unrenegotiable upstream AC, not a genuine judgment call.
+- 2026-07-25T09:37:00Z — aidlc-product-lead-agentはNOT-READYと判定した：当初の文言では、Q2=Aの「進行中の更新なし」という記述と、collect側の出力パスの記載漏れの両方が、stories.mdで既に確認済みのMust-HaveであるUS1のAC（段階的な進捗表示、完了時にDuckDBのパスを出力すること）と矛盾していた。mockups.mdとinteraction-spec.mdを修正し、その場で上書きされる進捗行と、DuckDBのパスを示す最終行を追加しつつ、ユーザーの当初の「最小限」という選択の意図（ページごとのスクロール出力はしない）は維持した。ユーザーに再度質問するのではなく、refined-mockups-questions.mdのQ2の下に改訂メモとして記録した。これは真の判断が必要な事項ではなく、交渉の余地のない上流のACに反するビルダー側の文言の不備だったためである。

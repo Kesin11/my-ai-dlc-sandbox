@@ -2,117 +2,99 @@
 
 ## Contribution
 
-### Open question: language/tooling (flag for interview)
+### 未解決の質問: 言語/ツール選定(インタビューでの確認事項)
 
-The lead correctly left Code Style generic pending a tech-stack decision.
-One additional signal worth surfacing at the interview that the lead's
-evidence noted but discounted: the stray `dist/`/`node_modules` leftovers
-contain `@duckdb` (the official `duckdb-node-neo`/`duckdb` npm binding),
-`@octokit` (the standard GitHub API client for Node/TypeScript), `commander`
-(a Node CLI-argument-parsing library), and `chart.js` (a browser/JS charting
-library for HTML report rendering). Individually these are unrelated
-leftovers as the lead states — no `package.json` ties them to a build — but
-together they read as a plausible **prior TypeScript/Node.js prototype or
-scaffold** for exactly this kind of tool (GitHub API + DuckDB + CLI +
-HTML charts). This is not proof of a decision, but it is a stronger prior
-than "no signal at all," and worth naming explicitly as an interview
-question ("was a Node/TypeScript stack already explored or intended?")
-rather than treated as pure noise. Recommend the interview ask this
-directly instead of re-deciding from scratch with no information.
+リードは技術スタックの決定が保留されている間、Code Styleを汎用的なままにしておいたのは正しい判断である。
+リードのエビデンスで言及されつつも軽視されていた、インタビューで提起する価値のある追加のシグナルがもう一つある。それは、放置された`dist/`/`node_modules`の残骸に含まれる`@duckdb`(公式の`duckdb-node-neo`/`duckdb` npmバインディング)、`@octokit`(Node/TypeScript向けの標準的なGitHub APIクライアント)、`commander`(Node向けCLI引数パースライブラリ)、`chart.js`(HTMLレポート描画用のブラウザ/JSチャートライブラリ)である。リードが述べる通り、これらは個別に見ればビルドと結びつく`package.json`が存在しない無関係な残骸だが、まとめて見ると、まさにこの種のツール(GitHub API + DuckDB + CLI + HTMLチャート)向けの**先行するTypeScript/Node.jsプロトタイプまたはスキャフォールド**であった可能性を示唆している。これは決定の証拠ではないが、「何のシグナルもない」よりは強い事前情報であり、単なるノイズとして扱うのではなく、インタビューの質問として明示的に取り上げる価値がある(「Node/TypeScriptスタックはすでに検討または想定されていたか?」)。情報のないゼロからの再決定ではなく、インタビューで直接尋ねることを推奨する。
 
-Below, language-conditional conventions are pre-drafted for the two most
-likely candidates (TypeScript/Node.js and Python) so whichever the
-interview picks, this section can drop in with minimal rework.
+以下では、最も可能性の高い2つの候補(TypeScript/Node.jsとPython)について、言語条件付きの規約を事前に草案として用意しておく。これにより、インタビューでどちらが選ばれても、このセクションを最小限の手直しで組み込むことができる。
 
-### Naming conventions (language-conditional, pending decision)
+### 命名規則(言語条件付き、決定待ち)
 
-- **If TypeScript/Node.js**: `camelCase` for variables/functions,
-  `PascalCase` for classes/types/interfaces, `SCREAMING_SNAKE_CASE` for
-  constants. File names `kebab-case.ts` (idiomatic for CLI packages) or
-  match existing `src/` convention once one exists.
-- **If Python**: `snake_case` for functions/variables, `PascalCase` for
-  classes, `SCREAMING_SNAKE_CASE` for constants, module files
-  `snake_case.py`.
-- Domain-specific naming to fix regardless of language: consistent terms
-  for the three pipeline stages — e.g. `collector`/`fetcher` (GitHub API
-  ingestion), `store`/`repository` (DuckDB persistence), `reporter`
-  (HTML/JSON generation) — so file/module/class names map predictably to
-  pipeline stage. Avoid mixing synonyms (e.g. `fetch_*` and `get_*` and
-  `retrieve_*` for the same operation across modules).
+- **TypeScript/Node.jsの場合**: 変数/関数は`camelCase`、クラス/型/インターフェースは`PascalCase`、
+  定数は`SCREAMING_SNAKE_CASE`。ファイル名は`kebab-case.ts`(CLIパッケージの慣習)、
+  または既存の`src/`規約が確立され次第それに合わせる。
+- **Pythonの場合**: 関数/変数は`snake_case`、クラスは`PascalCase`、定数は`SCREAMING_SNAKE_CASE`、
+  モジュールファイルは`snake_case.py`。
+- 言語によらず統一すべきドメイン固有の命名: 3つのパイプラインステージに対する一貫した用語 —
+  例えば`collector`/`fetcher`(GitHub API取り込み)、`store`/`repository`(DuckDB永続化)、
+  `reporter`(HTML/JSON生成) — を用いることで、ファイル/モジュール/クラス名がパイプラインステージに
+  予測可能な形で対応するようにする。同一操作に対して`fetch_*`と`get_*`と`retrieve_*`のような
+  類義語をモジュール間で混在させることは避ける。
 
-### Layer boundaries
+### レイヤー境界
 
-Recommend a three-layer split matching the three integration points
-already identified in the evidence, regardless of language chosen:
+選択される言語に関わらず、エビデンスですでに特定されている3つの統合ポイントに対応する
+3層構成を推奨する。
 
-1. **Collection layer** — GitHub Actions API client. Isolate all
-   `@octokit`/HTTP-client usage here; nothing outside this layer should
-   import the API client directly. Enables mocking at the boundary for
-   tests (per org.md Testing Posture adaptation note already drafted).
-2. **Storage layer** — DuckDB read/write. Isolate SQL and connection
-   handling here; expose a repository-style interface (e.g.
-   `saveWorkflowRun`, `queryRunsByRepo`) rather than leaking raw SQL or
-   connection objects to callers.
-3. **Reporting layer** — HTML/JSON generation from stored data. Should
-   depend only on the storage layer's query interface, never on the
-   collection layer directly, so reports can be regenerated from
-   already-collected data without re-hitting the GitHub API.
+1. **収集レイヤー** — GitHub Actions APIクライアント。`@octokit`/HTTPクライアントの利用は
+   すべてこのレイヤー内に隔離し、このレイヤー外からAPIクライアントを直接importしないようにする。
+   (org.mdのTesting Posture適応メモですでに草案化されている通り)テスト時に境界でモックできるようにする。
+2. **ストレージレイヤー** — DuckDBの読み書き。SQLと接続処理をここに隔離し、生のSQLや
+   接続オブジェクトを呼び出し元に漏らすのではなく、リポジトリスタイルのインターフェース
+   (例: `saveWorkflowRun`、`queryRunsByRepo`)を公開する。
+3. **レポーティングレイヤー** — 保存済みデータからのHTML/JSON生成。ストレージレイヤーの
+   クエリインターフェースのみに依存し、収集レイヤーに直接依存しないようにする。これにより、
+   再度GitHub APIを叩くことなく、すでに収集済みのデータからレポートを再生成できる。
 
-A thin CLI/orchestration entry point wires the three together. This
-layering also gives the walking-skeleton Bolt (if run) a natural seam:
-each layer can be stubbed independently while proving the end-to-end path.
+薄いCLI/オーケストレーションのエントリーポイントがこの3層を結びつける。この階層化は、
+(実行される場合)walking-skeleton Boltにも自然な切れ目を与える。エンドツーエンドの経路を
+証明しながら、各レイヤーを個別にスタブ化できる。
 
-### Error handling at integration boundaries
+### 統合境界でのエラー処理
 
-Per `phases/construction.md`'s Error Handling guardrail (always handle
-errors at integration boundaries; surface or log, never swallow silently;
-distinguish recoverable vs. fatal), this project has three concrete
-boundaries needing explicit treatment:
+`phases/construction.md`のError Handlingガードレール(統合境界では常にエラーを処理する、
+表面化またはログに記録し、決して黙って握りつぶさない、回復可能なエラーと致命的なエラーを
+区別する)に従い、このプロジェクトには明示的な対応が必要な3つの具体的な境界がある。
 
-- **GitHub Actions API calls**: must handle rate-limiting (HTTP 429 /
-  `X-RateLimit-Remaining`) and transient network failures with
-  retry/backoff (recoverable); auth failures (401/403) and not-found
-  (404 repo/workflow) should fail fast with a clear message (fatal for
-  that run, not necessarily for the whole process). Never let an
-  unhandled API exception propagate as a raw stack trace to CLI output.
-- **DuckDB writes**: wrap writes in a transaction where multi-row
-  consistency matters (e.g. persisting a full workflow run's job/step
-  data); handle disk-full/permission errors and schema-mismatch errors
-  distinctly from ordinary constraint violations. Corrupt or locked
-  database file should produce an actionable error message (e.g. "DuckDB
-  file locked by another process"), not a bare exception.
-- **File I/O for reports**: handle output-path-not-writable and
-  disk-full explicitly; when generating both HTML and JSON, a failure
-  writing one should not silently discard the other (partial success
-  should be reported to the user, not hidden).
+- **GitHub Actions API呼び出し**: レートリミット(HTTP 429 / `X-RateLimit-Remaining`)と
+  一時的なネットワーク障害はリトライ/バックオフで処理する必要がある(回復可能)。
+  認証エラー(401/403)と未検出(404 リポジトリ/ワークフロー)は明確なメッセージで
+  即座に失敗させるべきである(その実行に対しては致命的だが、プロセス全体に対しては
+  必ずしもそうではない)。未処理のAPI例外を生のスタックトレースとしてCLI出力に
+  伝播させてはならない。
+- **DuckDBへの書き込み**: 複数行の一貫性が重要な場合(例: ワークフロー実行全体の
+  ジョブ/ステップデータの永続化)はトランザクションでラップする。ディスクフル/権限エラーと
+  スキーマ不一致エラーは、通常の制約違反とは区別して処理する。破損または
+  ロックされたデータベースファイルは、単なる例外ではなく実行可能なエラーメッセージ
+  (例: "DuckDB file locked by another process")を生成すべきである。
+- **レポート用のファイルI/O**: 出力パスへの書き込み不可とディスクフルを明示的に処理する。
+  HTMLとJSONの両方を生成する場合、一方の書き込み失敗が他方を黙って破棄することが
+  あってはならない(部分的な成功はユーザーに隠さず報告されるべきである)。
 
-Suggest a single error-mapping convention at the CLI boundary (e.g. all
-internal errors map to a small set of exit codes: usage error, API
-error, storage error, report-generation error) so the tool's failure
-modes are predictable for scripting/CI use — relevant since this tool is
-likely to be run inside GitHub Actions itself (per the evidence's
-"dogfooding" question).
+CLI境界における単一のエラーマッピング規約(例: 内部エラーをすべて少数の終了コードに
+マッピングする — 使用法エラー、APIエラー、ストレージエラー、レポート生成エラー)を提案する。
+これにより、スクリプティング/CI用途におけるツールの失敗モードが予測可能になる。
+本ツールはGitHub Actions自体の中で実行される可能性が高いため(エビデンスの
+「ドッグフーディング」の問いに関連)、これは重要である。
 
-### File organization
+### ファイル構成
 
-Regardless of language, recommend organizing by the same three layers
-rather than by technical type, e.g.:
+言語によらず、技術的な種類ではなく同じ3層で構成することを推奨する。例えば:
 
 ```
 src/
-  collector/   (GitHub API client + data shaping)
-  store/       (DuckDB schema, migrations, queries)
-  report/      (HTML/JSON generators, templates)
-  cli/         (command parsing, orchestration)
+  collector/   (GitHub APIクライアント + データ整形)
+  store/       (DuckDBスキーマ、マイグレーション、クエリ)
+  report/      (HTML/JSONジェネレーター、テンプレート)
+  cli/         (コマンドパース、オーケストレーション)
 ```
 
-with tests mirroring this structure (`tests/collector/`, `tests/store/`,
-`tests/report/`), consistent with the org.md Testing Posture default of
-tests alongside code.
+テストもこの構成を反映する(`tests/collector/`、`tests/store/`、`tests/report/`)。これは
+org.mdのTesting Postureデフォルトである、テストをコードと並置するという方針と一致する。
 
 ## Positions
 
-AGREE: The lead correctly deferred a firm language decision rather than guessing — Code Style should stay generic until the interview settles the stack.
-AGREE: Treating the stray `dist/`/`node_modules` contents as non-authoritative (no `package.json` tying them to a build) is the right call for evidence rigor.
-OBJECT: The evidence dismisses the `@duckdb`/`@octokit`/`commander`/`chart.js` combination too quickly as unrelated noise — as a *combination* it is a meaningful signal (a plausible prior TypeScript/Node prototype matching this exact tool's shape) and should be surfaced as an explicit interview question, not just noted as discounted evidence.
-AGREE: The three external boundaries (GitHub API, DuckDB, report output) identified for testing posture are exactly the right boundaries to also anchor error-handling requirements and layer/file-organization structure — this contribution extends the lead's testing analysis into those adjacent areas rather than contradicting it.
+AGREE: リードが確固たる言語決定を推測に頼らず先送りしたのは正しい — Code Styleは
+インタビューでスタックが確定するまで汎用的なままにすべきである。
+AGREE: 放置された`dist/`/`node_modules`の内容を非権威的なもの(ビルドと結びつく
+`package.json`がない)として扱うのは、エビデンスの厳密性として正しい判断である。
+OBJECT: エビデンスは`@duckdb`/`@octokit`/`commander`/`chart.js`の組み合わせを
+無関係なノイズとしてあまりに早く切り捨てている — *組み合わせ*として見れば、これは
+意味のあるシグナル(このツールとまさに同じ形の先行するTypeScript/Nodeプロトタイプの
+可能性)であり、単に軽視されたエビデンスとして記録するのではなく、インタビューの
+明示的な質問として提起すべきである。
+AGREE: テスト方針のために特定された3つの外部境界(GitHub API、DuckDB、
+レポート出力)は、エラー処理要件やレイヤー/ファイル構成の裏付けとしても
+まさに正しい境界である — この貢献はリードのテスト分析を矛盾させるのではなく、
+これらの隣接領域へと拡張するものである。

@@ -1,34 +1,34 @@
-# Deployment Pipeline Questions — GitHub Actions Workflow Run Analyzer CLI
+# デプロイパイプラインに関する質問 — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `construction/ci-pipeline/{ci-config,quality-gates}.md`.
-> `deployment-architecture.md`/`cicd-pipeline.md` are absent by design —
-> `infrastructure-design` (3.4) self-skipped this intent
-> (`application-design/services.md` Q8 = A: "no AWS or other cloud
-> service"). No deployed environment exists to build a CD pipeline
-> against.
+> `construction/ci-pipeline/{ci-config,quality-gates}.md`を参照。
+> `deployment-architecture.md`/`cicd-pipeline.md`は設計上存在しない —
+> `infrastructure-design`(3.4)は本インテントを自己スキップした
+> (`application-design/services.md`のQ8 = A: 「AWSも他のクラウドサービスも
+> 使用しない」)。このようなデプロイ済み環境に対してCDパイプラインを
+> 構築する対象は存在しない。
 
-## Q1: Is a CD (continuous-deployment) pipeline needed for this project?
+## Q1: 本プロジェクトにCD(継続的デプロイ)パイプラインは必要か?
 
-A) No — this is a local-only CLI tool with no server component, no
-   hosted environment, and no distribution/publish pipeline
-   (`team.md`'s Deployment section, reaffirmed in
-   `ci-pipeline/ci-config.md`'s Q1 decision). There is nothing to
-   "deploy" beyond a user cloning and building the repo locally.
-B) Yes — set up a CD pipeline to publish releases (npm, GitHub
-   Releases, or similar)
-C) Yes — set up a CD pipeline to deploy to a hosted environment
+A) いいえ — これはサーバーコンポーネントもホスティング環境も配布/公開
+   パイプラインも持たない、ローカル専用のCLIツールである
+   (`team.md`のDeploymentセクション、`ci-pipeline/ci-config.md`のQ1決定でも
+   再確認済み)。ユーザーがリポジトリをクローンしてローカルでビルドする
+   こと以外に「デプロイ」すべきものは存在しない。
+B) はい — リリースを公開するためのCDパイプラインを構築する(npm、GitHub
+   Releases、あるいは類似のもの)
+C) はい — ホスティング環境にデプロイするためのCDパイプラインを構築する
 
-[Answer]: A) No — no deployed environment exists for this local-only CLI;
-distribution is explicitly deferred per `team.md`'s Deployment section
+[回答]: A) いいえ — このローカル専用CLIにはデプロイ済み環境が存在しない。
+配布は`team.md`のDeploymentセクションに従い明示的に先送りされている
 
-## Q2: If a distribution pipeline is ever added later, what shape should it take?
+## Q2: 将来、配布パイプラインを追加する場合、どのような形にすべきか?
 
-A) A future publish workflow, if ever added, should follow the same
-   quality-gate floor already fixed in `ci-pipeline/quality-gates.md`
-   (build + typecheck + lint + tests, all required) before any publish
-   step — recorded now so a future distribution decision doesn't have
-   to re-derive the gate policy
-B) No opinion recorded — leave entirely open for a future stage
+A) 将来もし公開ワークフローが追加されるなら、`ci-pipeline/quality-gates.md`
+   で既に定められている同じ品質ゲートの下限(ビルド+型チェック+リント+
+   テスト、すべて必須)を、公開ステップの前に適用すべきである — これはいま
+   記録しておくことで、将来の配布に関する決定がゲートポリシーをゼロから
+   導き直さずに済むようにするためである
+B) 意見なし — 将来のステージに完全に委ねる
 
-[Answer]: A) Record the quality-gate floor as the future publish
-prerequisite; no other CD shape decided now
+[回答]: A) 品質ゲートの下限を将来の公開の前提条件として記録する。それ以外の
+CDの形は現時点では決定しない

@@ -2,100 +2,98 @@
 
 ## Contribution
 
-Assessment of the lead's draft Testing Posture section, from a QA/coverage/CI-gate
-perspective, calibrated to this being a **Minimal test-strategy, workshop-scope**
-project per the current state.
+現在の状況における**Minimalテスト戦略、workshopスコープ**のプロジェクトであることを
+踏まえ、QA/カバレッジ/CIゲートの観点から、リードが草案化したTesting Postureセクションを
+評価する。
 
-### Scope-tier consequence the draft leaves implicit
+### 草案が暗黙のままにしているスコープ層の帰結
 
-Org.md's Testing Posture default is scope-branched: `mvp`/`enterprise`/`feature`/`infra`
-carry an 80% coverage floor gated in CI, while `poc`/`refactor`/`workshop` require only
-that "the existing test suite remains green — no new test floor required." The lead's
-draft correctly keeps this generic pending interview confirmation, but for a
-**workshop-scope** project specifically, the practical effect worth stating explicitly
-is: because this is greenfield (no existing suite), "remains green" is vacuously
-satisfied from day one — there is no coverage percentage gate to enforce, and none
-should be inferred from the org default's mvp/feature branch. Recommend the
-confirmed `team-practices.md` say so explicitly, so a later stage doesn't
-accidentally inherit the 80%-floor language by association.
+org.mdのTesting Postureのデフォルトはスコープによって分岐している: `mvp`/`enterprise`/
+`feature`/`infra`はCIでゲートされる80%カバレッジフロアを持つ一方、`poc`/`refactor`/
+`workshop`は「既存のテストスイートがグリーンのままであること — 新たなテストフロアは
+不要」であることのみを要求する。リードの草案は、インタビューでの確認までこれを汎用的な
+ままにしておいたのは正しいが、**workshopスコープ**のプロジェクトについては、明示的に
+述べる価値のある実際上の帰結がある: これはグリーンフィールド(既存のスイートがない)
+であるため、「グリーンのまま」は初日から空虚に(vacuously)満たされている — 強制すべき
+カバレッジ率のゲートは存在せず、org.mdデフォルトのmvp/feature系統から推測すべきでも
+ない。確認済みの`team-practices.md`にこれを明示的に記載し、後のステージが誤って
+80%フロアの言い回しを連想で継承しないようにすることを推奨する。
 
-### Coverage tooling
+### カバレッジツール
 
-No coverage tool is named yet, correctly deferred alongside the Code Style
-section's open tech-stack decision (TS → c8/vitest coverage or nyc, Python →
-pytest-cov, Go → built-in `go test -cover`). This is a legitimate gap, not an
-omission — bind the coverage tool choice to whatever the tech-stack decision
-lands on. At workshop scope, coverage reporting can be informational only
-(no blocking threshold); recommend confirming this explicitly at interview
-rather than leaving it silently unspecified.
+カバレッジツールはまだ決まっていない。これはCode Styleセクションの未解決の技術スタック
+決定と合わせて正しく先送りされている(TS → c8/vitestカバレッジまたはnyc、Python →
+pytest-cov、Go → 組み込みの`go test -cover`)。これは省略ではなく正当なギャップである
+— カバレッジツールの選択は技術スタック決定の結果に紐づける。workshopスコープでは、
+カバレッジレポートは情報提供のみでよく(ブロッキングの閾値なし)、これを暗黙のまま
+放置するのではなく、インタビューで明示的に確認することを推奨する。
 
-### CI quality gates
+### CI品質ゲート
 
-Workshop scope does not mandate a coverage gate, but it does not mean "no CI
-at all." Given this project ingests and analyzes GitHub Actions workflow-run
-data, dogfooding its own CI (already flagged in evidence.md) is a strong
-signal that at minimum a lint + build + "existing tests green" gate should
-run in CI from the first Bolt — otherwise the project's own analyzer would
-have nothing to analyze, and regressions in the walking-skeleton path go
-undetected. Recommend: CI gate = lint + build + test-suite-green, no
-coverage threshold, at workshop tier.
+workshopスコープはカバレッジゲートを義務付けないが、それは「CIが全くない」ことを
+意味しない。このプロジェクトがGitHub Actionsのワークフロー実行データを取り込み分析する
+ことを踏まえると、自身のCIをドッグフーディングすること(すでにevidence.mdで
+指摘済み)は、最初のBoltから最低限lint + build + 「既存テストがグリーン」のゲートが
+CIで実行されるべきという強いシグナルである — そうでなければ、このプロジェクト自身の
+アナライザーには分析対象が何もなくなり、walking-skeletonの経路の回帰も見逃されて
+しまう。推奨: workshop層でのCIゲート = lint + build + テストスイートのグリーン、
+カバレッジ閾値なし。
 
-### Test/code patterns given this project's three external boundaries
+### このプロジェクトの3つの外部境界を踏まえたテスト/コードパターン
 
-The draft's adaptation note correctly identifies GitHub API, DuckDB, and
-report generation as the three boundaries needing distinct test treatment.
-Sharpening each:
+草案の適応メモは、GitHub API、DuckDB、レポート生成という、異なるテスト対応が
+必要な3つの境界を正しく特定している。それぞれをさらに精緻化する。
 
-- **GitHub Actions API (external, network)**: tests must not make live API
-  calls — no live token dependency in CI. Use recorded-fixture or
-  mock-HTTP-layer mocking (e.g. `nock`/MSW for TypeScript, `responses`/VCR
-  for Python) at the HTTP boundary, not hand-rolled stubs of the client
-  library, so the tests also catch request-shape regressions.
-- **DuckDB (embedded, local)**: unlike the API boundary, this does not need
-  mocking — DuckDB is embeddable and fast to instantiate in-memory or against
-  a temp file. Favor real integration tests against a real (ephemeral)
-  DuckDB instance over mocking the query layer; mocking here would mostly
-  test the mock, not the SQL.
-- **Report generation (HTML/JSON output)**: golden-file/snapshot tests are
-  appropriate, but the draft should flag the determinism risk up front —
-  timestamps, row ordering, and any non-deterministic iteration (e.g. map/
-  object key order) will make snapshots flaky unless normalized or the
-  report generator accepts an injectable clock/sort order. This is worth
-  surfacing now so it isn't discovered mid-Bolt.
+- **GitHub Actions API(外部、ネットワーク)**: テストはライブAPI呼び出しをしては
+  ならない — CIでライブトークンへの依存があってはならない。HTTP境界で
+  記録済みフィクスチャまたはモックHTTP層(例: TypeScriptなら`nock`/MSW、
+  Pythonなら`responses`/VCR)を使用し、クライアントライブラリの手作りスタブは
+  使わない。これによりテストがリクエスト形状の回帰も検知できるようになる。
+- **DuckDB(組み込み、ローカル)**: API境界とは異なり、これはモック不要である
+  — DuckDBは組み込み可能で、メモリ上または一時ファイルに対して高速に
+  インスタンス化できる。クエリ層をモックするよりも、実際の(一時的な)DuckDB
+  インスタンスに対する実際の統合テストを優先すべきである。ここでモックすると
+  主にモック自体をテストすることになり、SQLをテストすることにはならない。
+- **レポート生成(HTML/JSON出力)**: ゴールデンファイル/スナップショットテストが
+  適切だが、草案は決定性リスクを事前に指摘すべきである — タイムスタンプ、
+  行の順序、非決定的な反復(例: map/オブジェクトのキー順序)は、正規化されるか
+  レポートジェネレーターが注入可能なクロック/ソート順序を受け入れない限り、
+  スナップショットをフレーキーにしてしまう。これはBolt進行中に発見されるのではなく、
+  今のうちに提起する価値がある。
 
-### Gaps for the human interview to resolve
+### 人間によるインタビューで解決すべきギャップ
 
-1. Confirm the workshop-scope testing floor explicitly ("existing suite
-   green, no new floor") rather than leaving the branch implicit.
-2. Confirm whether CI runs at all pre-first-release, and what gate it
-   enforces (recommend: lint + build + tests-green, no coverage %).
-3. Test framework/coverage tool choice — deferred to the tech-stack
-   decision, same dependency as Code Style.
-4. Confirm the walking-skeleton Bolt (if it runs) is expected to include
-   its own smoke test of the fetch → persist → render path, since that
-   would be the first test file in the repo and sets the pattern others
-   follow.
-5. Confirm the GitHub API mocking strategy (fixture-based vs. live sandbox
-   account) — this is a real design decision, not just a testing detail,
-   since it affects whether CI needs any GitHub token/secret at all.
+1. workshopスコープのテストフロア(「既存スイートがグリーン、新規フロアなし」)を、
+   分岐を暗黙のままにするのではなく明示的に確認する。
+2. 初回リリース前にCIが全く実行されるかどうか、実行される場合はどのゲートを
+   強制するかを確認する(推奨: lint + build + テストがグリーン、カバレッジ%なし)。
+3. テストフレームワーク/カバレッジツールの選択 — Code Styleと同じ依存関係として、
+   技術スタック決定に先送りする。
+4. (実行される場合)walking-skeleton Boltが、fetch → persist → renderの経路の
+   スモークテストを自身で含むことが期待されているかを確認する。これはリポジトリ内の
+   最初のテストファイルとなり、他のテストのパターンを設定することになるからである。
+5. GitHub APIのモック戦略(フィクスチャベース vs. ライブサンドボックスアカウント)を
+   確認する — これは単なるテストの詳細ではなく、実際の設計上の決定である。
+   CIにGitHubトークン/シークレットが全く必要かどうかに影響するためである。
 
 ## Positions
 
-AGREE: The draft's generic, scope-deferred phrasing for Testing Posture is
-the right call this early — asserting a coverage % or framework before the
-tech stack and scope are confirmed would overreach the stage's mandate.
+AGREE: Testing Postureに関する草案の、汎用的でスコープを先送りにした言い回しは
+この早い段階では正しい判断である — 技術スタックとスコープが確定する前に
+カバレッジ%やフレームワークを断定するのは、このステージの権限を超える。
 
-AGREE: Identifying GitHub API mocking, DuckDB, and report-generation
-snapshot testing as the three areas needing targeted test design is the
-correct shape of concern for this project.
+AGREE: GitHub APIのモック、DuckDB、レポート生成のスナップショットテストを、
+的を絞ったテスト設計が必要な3つの領域として特定したのは、このプロジェクトにとって
+正しい懸念の形である。
 
-OBJECT: The draft doesn't state the practical consequence of workshop scope
-(no coverage floor, vacuous "remains green" for a greenfield repo) explicitly
-enough — leaving it implicit risks a later stage defaulting to the org.md
-80%-floor language meant for mvp/feature/infra tier; recommend making this
-one sentence explicit in the confirmed team-practices.md.
+OBJECT: 草案はworkshopスコープの実際上の帰結(カバレッジフロアなし、
+グリーンフィールドリポジトリでは「グリーンのまま」が空虚に満たされること)を
+十分に明示的に述べていない — これを暗黙のままにすると、後のステージがmvp/feature/
+infra層向けのorg.mdの80%フロアの言い回しをデフォルトとして採用してしまうリスクが
+ある。この一文を確認済みの`team-practices.md`に明示することを推奨する。
 
-OBJECT: The draft doesn't flag that CI should still run a minimal lint/build/
-test gate even at workshop scope (distinct from a coverage gate) — "no new
-test floor" should not be read as "no CI," especially for a project that
-dogfoods its own GitHub Actions analysis.
+OBJECT: 草案は、カバレッジゲートがなくてもworkshopスコープでCIが最小限の
+lint/build/test-greenゲートを実行すべきであることを指摘していない(カバレッジ
+ゲートとは別物として) — 「新規テストフロアなし」は、特に自身のGitHub Actions
+分析をドッグフーディングするプロジェクトにおいて、「CIなし」と解釈されるべきでは
+ない。

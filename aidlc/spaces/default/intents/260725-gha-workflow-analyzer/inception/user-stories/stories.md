@@ -1,216 +1,117 @@
-# User Stories
+# ユーザーストーリー
 
-> Draft (Round 0, lead: aidlc-product-agent). Breakdown: feature-based
-> (Q2 = B). Source: `requirements-analysis/requirements.md`,
-> `personas.md`. All stories are for the single "CI Maintainer" persona.
+> ドラフト（Round 0、リード: aidlc-product-agent）。分割方針: 機能ベース
+> （Q2 = B）。出典: `requirements-analysis/requirements.md`、
+> `personas.md`。すべてのストーリーは単一の「CI メンテナー」ペルソナ向け。
 
-## US1 — Collect workflow run data (Must Have)
+## US1 — ワークフロー実行データを収集する（Must Have）
 
-**As a** CI Maintainer,
-**I want** to run a CLI command that fetches GitHub Actions workflow run
-data for my repository and stores it locally,
-**so that** I build up a history I can analyze later without re-querying
-GitHub every time.
+**As a**（アクター）: CI メンテナーとして、
+**I want**（要望）: 自分のリポジトリの GitHub Actions ワークフロー実行データを取得してローカルに保存する CLI コマンドを実行したい、
+**so that**（価値）: GitHub に毎回問い合わせることなく後で分析できる履歴を蓄積できるようにするため。
 
-**Acceptance Criteria:**
-- Given a valid `GITHUB_TOKEN` environment variable and a target
-  owner/repo, when I run the collect command, then workflow run data
-  (duration, per-job/per-step duration, conclusion, re-run count, trigger
-  type) for that repository is fetched and persisted to the local DuckDB
-  store (traces to FR1.1–FR1.4).
-- Given the store already has some runs collected, when I run collect
-  again, then only runs not already present are fetched and added — no
-  duplicate or overwritten rows (traces to FR1.5, FR2.2).
-- Given an invalid or missing token, when I run collect, then the command
-  fails fast with a clear auth error message (traces to NFR3).
-- Given this is the first collection ever for this repository (empty
-  DuckDB store), when I run collect, then all available runs are fetched
-  and stored without requiring any special first-run flag (folded in from
-  developer-agent contribution — makes the empty-store case explicit
-  rather than implicit).
-- Given the repository has more workflow runs than fit in a single GitHub
-  API page, when I run collect, then the CLI paginates through all
-  available pages rather than silently stopping at the first page
-  (folded in from quality-agent contribution — closes a gap against
-  NFR1's "hundreds to a few thousand runs" scale target).
-- Given a collection run is in progress, when it processes multiple pages
-  of data, then the CLI prints incremental progress (e.g. a running count
-  of runs collected) rather than appearing to hang (folded in from
-  design-agent contribution).
-- Given collection completes, when the command finishes, then the CLI
-  prints the path to the DuckDB file it wrote to (folded in from
-  design-agent contribution — closes an output-discoverability gap).
+**受け入れ基準:**
+- 有効な `GITHUB_TOKEN` 環境変数と対象の owner/repo が与えられている状態で、collect コマンドを実行すると、そのリポジトリのワークフロー実行データ（実行時間、ジョブ／ステップ単位の実行時間、結論、再実行回数、トリガー種別）が取得され、ローカルの DuckDB ストアに永続化される（FR1.1〜FR1.4 にトレース）。
+- ストアにすでにいくつかの実行が収集されている状態で、再度 collect を実行すると、まだ存在しない実行のみが取得・追加される — 重複行や上書きは発生しない（FR1.5、FR2.2 にトレース）。
+- トークンが無効または未設定の状態で collect を実行すると、コマンドは分かりやすい認証エラーメッセージとともに即座に失敗する（NFR3 にトレース）。
+- このリポジトリに対する初回の収集である場合（DuckDB ストアが空）、collect を実行すると、特別な初回実行フラグを必要とせず、利用可能なすべての実行が取得・保存される（developer-agent の貢献より折り込み — 空ストアのケースを暗黙ではなく明示的にするもの）。
+- リポジトリのワークフロー実行数が GitHub API の 1 ページに収まらない場合、collect を実行すると、CLI は最初のページで黙って停止するのではなく、利用可能なすべてのページをページネーションする（quality-agent の貢献より折り込み — NFR1 の「数百から数千件の実行」というスケール目標に対するギャップを解消する）。
+- 収集の実行が進行中で、複数ページのデータを処理している間、CLI はハングしているように見えるのではなく、（例: 収集済み実行数のカウントなど）進捗を逐次表示する（design-agent の貢献より折り込み）。
+- 収集が完了し、コマンドが終了すると、CLI は書き込んだ DuckDB ファイルのパスを表示する（design-agent の貢献より折り込み — 出力の発見しやすさに関するギャップを解消する）。
 
-**Priority:** Must Have
-**Dependencies:** US5 (requires the CLI command surface to exist)
-**INVEST notes:** Independently testable via a mocked GitHub API (per
-`team-practices.md`'s 3-tier test strategy); small enough to implement and
-verify as one vertical slice from CLI arg to DuckDB row.
+**優先度:** Must Have
+**依存関係:** US5（CLI コマンドサーフェスの存在が前提）
+**INVEST メモ:** モック化した GitHub API 経由で（`team-practices.md` の 3 層テスト戦略に従い）独立してテスト可能。CLI 引数から DuckDB 行までを 1 つの垂直スライスとして実装・検証できる十分小さい規模。
 
 ---
 
-## US2 — Resilient collection under API/network hiccups (Should Have)
+## US2 — API/ネットワーク障害に対する堅牢な収集（Should Have）
 
-**As a** CI Maintainer,
-**I want** transient GitHub API failures during collection to be retried
-automatically,
-**so that** a flaky network or a brief rate-limit doesn't force me to
-re-run the whole collection by hand.
+**As a**（アクター）: CI メンテナーとして、
+**I want**（要望）: 収集中に発生する一時的な GitHub API の失敗が自動的にリトライされてほしい、
+**so that**（価値）: 不安定なネットワークや短時間のレート制限のせいで、収集全体を手動でやり直す必要がないようにするため。
 
-**Acceptance Criteria:**
-- Given a rate-limit (429) or transient network error during collection,
-  when the CLI encounters it, then it retries up to 3 times with
-  exponential backoff before failing (traces to NFR3).
-- Given a non-transient error (401/403/404), when the CLI encounters it,
-  then it fails immediately without retrying, with a clear message
-  (traces to NFR3).
-- Given a rate-limit or transient error occurs but a subsequent retry
-  succeeds, when collection continues, then the run completes normally
-  with no partial/corrupted data from the failed attempt (folded in from
-  quality-agent contribution — covers the retry-then-succeed path, not
-  just retries-exhausted).
+**受け入れ基準:**
+- 収集中にレート制限（429）または一時的なネットワークエラーが発生した場合、CLI はそれを検知すると、失敗するまでに指数バックオフを伴って最大 3 回までリトライする（NFR3 にトレース）。
+- 一時的でないエラー（401/403/404）が発生した場合、CLI はそれを検知すると、リトライせずに分かりやすいメッセージとともに即座に失敗する（NFR3 にトレース）。
+- レート制限または一時的なエラーが発生したものの、その後のリトライが成功した場合、収集が継続すると、失敗した試行による部分的・破損したデータが残ることなく、実行は正常に完了する（quality-agent の貢献より折り込み — リトライ枯渇のケースだけでなく、リトライ後成功するパスもカバーする）。
 
-**Priority:** Should Have
-**Dependencies:** US1
-**INVEST notes:** Small, independently testable via HTTP-mock fault
-injection; separable from the happy-path collection story.
+**優先度:** Should Have
+**依存関係:** US1
+**INVEST メモ:** HTTP モックによる障害注入を通じて独立してテスト可能な小さいストーリー。ハッピーパスの収集ストーリーとは分離できる。
 
 ---
 
-## US3 — View an HTML report of CI health (Must Have)
+## US3 — CI ヘルスの HTML レポートを閲覧する（Must Have）
 
-**As a** CI Maintainer,
-**I want** to generate a human-readable HTML report from the data I've
-already collected,
-**so that** I can visually spot duration trends, failure rates, and
-trigger-type breakdowns without querying DuckDB by hand.
+**As a**（アクター）: CI メンテナーとして、
+**I want**（要望）: すでに収集済みのデータから人間が読める HTML レポートを生成したい、
+**so that**（価値）: DuckDB を手動でクエリすることなく、実行時間のトレンド、失敗率、トリガー種別の内訳を視覚的に把握できるようにするため。
 
-**Acceptance Criteria:**
-- Given previously-collected data exists in the DuckDB store, when I run
-  the report command, then an HTML file is generated summarizing run
-  duration trends, success/failure rate, re-run frequency, and a
-  trigger-type breakdown (traces to FR3.1).
-- Given the report command runs, when it executes, then no GitHub API
-  call is made — the report is built entirely from already-stored data
-  (traces to FR2.3, FR3.3).
-- Given no data has been collected yet for this repository, when I run
-  the report command, then I get a clear message telling me to run
-  collect first, not an empty or broken report (traces to FR3.5).
-- Given the same collected data is used to generate a report twice, when
-  I diff the two outputs, then they are byte-identical except for an
-  explicitly-injectable timestamp field — row ordering and any other
-  iteration-dependent content is deterministic (folded in from
-  quality-agent contribution — anchors the snapshot-test strategy named
-  in NFR4/team-practices.md).
-- Given all collected runs for the report period are cancelled (no
-  successes or failures), when the report is generated, then it renders
-  a valid report showing 0% success/failure rather than dividing by zero
-  or erroring (folded in from quality-agent contribution — zero/near-zero
-  data boundary case).
-- Given the report finishes generating, when the command exits, then it
-  prints the output file path(s) it wrote (folded in from design-agent
-  contribution — same output-discoverability gap as US1).
+**受け入れ基準:**
+- DuckDB ストアに以前に収集されたデータが存在する状態で、report コマンドを実行すると、実行時間のトレンド、成功／失敗率、再実行頻度、トリガー種別の内訳をまとめた HTML ファイルが生成される（FR3.1 にトレース）。
+- report コマンドを実行しても、実行中に GitHub API 呼び出しは一切行われない — レポートはすでに保存されているデータのみから構築される（FR2.3、FR3.3 にトレース）。
+- このリポジトリに対してまだデータが収集されていない状態で report コマンドを実行すると、空または壊れたレポートではなく、まず collect を実行するよう促す分かりやすいメッセージが表示される（FR3.5 にトレース）。
+- 同じ収集済みデータから 2 回レポートを生成し、その 2 つの出力を diff すると、明示的に注入可能なタイムスタンプフィールドを除いてバイト単位で同一になる — 行の順序やその他の反復依存的な内容は決定的である（quality-agent の貢献より折り込み — NFR4／`team-practices.md` に記載されたスナップショットテスト戦略の裏付けとなる）。
+- レポート対象期間の収集済み実行すべてがキャンセルされている（成功も失敗もない）場合、レポートを生成すると、ゼロ除算やエラーではなく、成功率／失敗率 0% を示す有効なレポートがレンダリングされる（quality-agent の貢献より折り込み — ゼロ／ほぼゼロデータの境界ケース）。
+- レポートの生成が完了し、コマンドが終了すると、書き込んだ出力ファイルのパスが表示される（design-agent の貢献より折り込み — US1 と同様の出力発見しやすさのギャップ）。
 
-**Priority:** Must Have
-**Dependencies:** US1
-**INVEST notes:** Testable via snapshot tests with normalized
-non-deterministic content (per `team-practices.md`); independently
-valuable even before US4 (JSON) exists.
+**優先度:** Must Have
+**依存関係:** US1
+**INVEST メモ:** 非決定的な内容を正規化したスナップショットテストでテスト可能（`team-practices.md` に準拠）。US4（JSON）が存在しなくても独立して価値がある。
 
 ---
 
-## US4 — Export a machine-readable JSON report (Should Have)
+## US4 — 機械可読な JSON レポートをエクスポートする（Should Have）
 
-**As a** CI Maintainer,
-**I want** a JSON export of the same collected data,
-**so that** I can feed it into another tool or script (e.g. a custom
-dashboard, a spreadsheet, an alerting rule) without re-implementing the
-GitHub API integration myself.
+**As a**（アクター）: CI メンテナーとして、
+**I want**（要望）: 同じ収集済みデータの JSON エクスポートが欲しい、
+**so that**（価値）: GitHub API 連携を自分で再実装することなく、別のツールやスクリプト（カスタムダッシュボード、スプレッドシート、アラートルールなど）に取り込めるようにするため。
 
-**Acceptance Criteria:**
-- Given previously-collected data exists, when I run the report command
-  (or an equivalent flag), then a JSON file is generated containing the
-  same underlying metrics as the HTML report (traces to FR3.2).
-- Given both HTML and JSON generation are requested, when one format
-  fails to write (e.g. disk full), then the other format's generation is
-  not silently skipped as a result (traces to NFR3).
-- Given the JSON report is generated, when I inspect it, then it contains
-  explicitly-named top-level fields — at minimum `runs` (per-run records
-  with duration/conclusion/trigger/re-run-count), `summary`
-  (aggregate success/failure rate, average duration), and
-  `generatedAt` (folded in from quality-agent contribution — replaces the
-  vague "same underlying metrics" phrasing with a stable, testable shape).
+**受け入れ基準:**
+- 以前に収集されたデータが存在する状態で、report コマンド（または同等のフラグ）を実行すると、HTML レポートと同じ基礎メトリクスを含む JSON ファイルが生成される（FR3.2 にトレース）。
+- HTML と JSON の両方の生成が要求されている状態で、一方のフォーマットの書き込みが失敗した場合（例: ディスクフル）、その結果としてもう一方のフォーマットの生成が黙ってスキップされることはない（NFR3 にトレース）。
+- 生成された JSON レポートを検査すると、明示的に名前が付けられたトップレベルフィールドを含んでいる — 最低限、`runs`（実行時間／結論／トリガー／再実行回数を含む実行単位のレコード）、`summary`（成功／失敗率の集計、平均実行時間）、`generatedAt` を含む（quality-agent の貢献より折り込み — 曖昧な「同じ基礎メトリクス」という表現を、安定してテスト可能な形に置き換えるもの）。
 
-**Priority:** Should Have
-**Dependencies:** US3 (shares the same underlying report data model)
-**INVEST notes:** Small, additive on top of US3's data assembly; testable
-independently via its own snapshot fixture.
+**優先度:** Should Have
+**依存関係:** US3（同じ基礎となるレポートデータモデルを共有）
+**INVEST メモ:** US3 のデータ組み立ての上に追加される小さいストーリー。独自のスナップショットフィクスチャで独立してテスト可能。
 
 ---
 
-## US5 — Simple, predictable CLI interface (Must Have)
+## US5 — シンプルで予測可能な CLI インターフェース（Must Have）
 
-**As a** CI Maintainer,
-**I want** clear, separate commands for collecting data and generating
-reports, with predictable exit codes,
-**so that** I can script the tool reliably (e.g. in a Makefile or a
-personal shell alias) and understand failures without reading source
-code.
+**As a**（アクター）: CI メンテナーとして、
+**I want**（要望）: データ収集とレポート生成のための明確に分離されたコマンドと、予測可能な終了コードが欲しい、
+**so that**（価値）: このツールを（Makefile や個人のシェルエイリアスなどで）確実にスクリプト化でき、ソースコードを読まなくても失敗の内容を理解できるようにするため。
 
-**Acceptance Criteria:**
-- Given the CLI is invoked, when I specify the target repository, then
-  it is accepted as an argument or option (traces to FR4.1).
-- Given I want to only collect or only report, when I invoke the
-  respective command, then only that operation runs (traces to FR4.2).
-- Given a failure occurs, when the CLI exits, then it uses a distinct
-  exit code per failure category (usage / API / storage / report
-  generation), so scripted callers can branch on it (traces to
-  `team-practices.md`'s CLI exit-code convention).
-- Given a required argument (e.g. target repository) is missing or
-  malformed, when I invoke the CLI, then it exits with the usage-error
-  exit code and a message describing the correct invocation, without
-  attempting any API call or DuckDB access (folded in from quality-agent
-  contribution — exercises the previously-untested "usage" exit-code
-  category).
+**受け入れ基準:**
+- CLI を呼び出す際に対象リポジトリを指定すると、それは引数またはオプションとして受け付けられる（FR4.1 にトレース）。
+- 収集のみ、またはレポート生成のみを行いたい場合、該当するコマンドを呼び出すと、その操作のみが実行される（FR4.2 にトレース）。
+- 失敗が発生した場合、CLI は終了時に失敗カテゴリ（使用方法／API／ストレージ／レポート生成）ごとに異なる終了コードを使用するため、スクリプトを書く呼び出し元はそれを条件分岐に利用できる（`team-practices.md` の CLI 終了コード規約にトレース）。
+- 必須引数（対象リポジトリなど）が欠落または不正な形式である状態で CLI を呼び出すと、API 呼び出しや DuckDB アクセスを一切試みることなく、使用方法エラーの終了コードと正しい呼び出し方法を説明するメッセージとともに終了する（quality-agent の貢献より折り込み — これまでテストされていなかった「使用方法」終了コードカテゴリを検証するもの）。
 
-**Priority:** Must Have
-**Dependencies:** None (foundational — US1 and US3 depend on this
-existing; folded in from developer-agent contribution, correcting the
-original "alongside US1" phrasing which understated that US1/US3 require
-US5's command surface to exist first)
-**INVEST notes:** Testable via CLI-argument unit tests; independent of the
-underlying collection/report logic.
+**優先度:** Must Have
+**依存関係:** なし（基盤となるストーリー — US1 と US3 はこのストーリーに依存する。developer-agent の貢献より折り込み。元の「US1 と並行して」という表現が、US1/US3 が先に US5 のコマンドサーフェスの存在を必要とすることを過小評価していたのを修正したもの）
+**INVEST メモ:** CLI 引数の単体テストでテスト可能。収集／レポートの基礎ロジックとは独立している。
 
 ---
 
-## US6 — Trustworthy credential handling (Must Have)
+## US6 — 信頼できる認証情報の取り扱い（Must Have）
 
-**As a** CI Maintainer,
-**I want** confidence that my GitHub token is never persisted, logged, or
-committed anywhere by this tool,
-**so that** I can safely use my personal/org PAT without creating a
-security incident.
+**As a**（アクター）: CI メンテナーとして、
+**I want**（要望）: このツールによって自分の GitHub トークンが永続化・ログ出力・コミットされることが決してないという確信が欲しい、
+**so that**（価値）: セキュリティインシデントを引き起こすことなく、自分個人／組織の PAT を安全に利用できるようにするため。
 
-**Acceptance Criteria:**
-- Given the tool needs a GitHub token, when it looks for one, then it
-  reads it only from an environment variable — never from a config file,
-  CLI argument, or hardcoded value (traces to FR1.2, NFR2, and the
-  Mandated rule in `discovered-rules.md`).
-- Given the tool logs its own activity (errors, verbose output), when a
-  token would appear in that output, then it is redacted or never
-  logged.
+**受け入れ基準:**
+- ツールが GitHub トークンを必要とする場合、それを探す際には環境変数からのみ読み取る — 設定ファイル、CLI 引数、ハードコードされた値からは決して読み取らない（FR1.2、NFR2、および `discovered-rules.md` の Mandated ルールにトレース）。
+- ツールが自身の活動（エラー、詳細出力）をログに出力する場合、トークンがその出力に含まれる可能性がある箇所では、それは削除されるか、そもそもログに出力されない。
 
-**Priority:** Must Have
-**Dependencies:** Cross-cutting requirement applied to US1's implementation
-(not a sequencing dependency — corrected per developer-agent contribution,
-which flagged the original "Dependencies: None (cross-cutting...)" phrasing
-as self-contradictory and liable to mislead Delivery Planning's Bolt
-sequencing)
-**INVEST notes:** Testable via a static check (no hardcoded token
-patterns) plus a runtime test asserting redaction in log output; small
-and independent of the collection logic itself.
+**優先度:** Must Have
+**依存関係:** US1 の実装に適用される横断的要件（順序上の依存関係ではない — developer-agent の貢献により修正。元の「Dependencies: None (cross-cutting...)」という表現が自己矛盾しており、Delivery Planning の Bolt シーケンシングを誤らせかねないと指摘されたもの）
+**INVEST メモ:** 静的チェック（ハードコードされたトークンパターンがないこと）に加え、ログ出力での削除を検証するランタイムテストでテスト可能。収集ロジック自体からは独立した小さいストーリー。
 
-## Story Dependency Summary
+## ストーリー依存関係の概要
 
 ```
 US5 (CLI interface) ──┬── US1 (collect) ──┬── US2 (resilient collection)
@@ -218,160 +119,148 @@ US5 (CLI interface) ──┬── US1 (collect) ──┬── US2 (resilient
 US6 (credential handling) — cross-cutting constraint applied to US1's implementation
 ```
 
-## MoSCoW Summary
+## MoSCoW サマリー
 
-| Priority | Stories |
+| 優先度 | ストーリー |
 |----------|---------|
 | Must Have | US1, US3, US5, US6 |
 | Should Have | US2, US4 |
-| Could Have | (none identified at this depth) |
-| Won't Have | (none — see requirements.md Out of Scope for excluded scenarios entirely) |
+| Could Have | （この深さでは特定されていない） |
+| Won't Have | （なし — 完全に除外されたシナリオについては requirements.md の Out of Scope を参照） |
 
-*(The formal MVP boundary is decided at Delivery Planning; these
-priorities inform, not replace, that decision.)*
+*（正式な MVP の境界は Delivery Planning で決定される。これらの優先度はその決定に情報を与えるものであり、置き換えるものではない。）*
 
-## Carried-Forward Note (non-blocking)
+## 持ち越し事項（ブロッキングではない）
 
-design-agent flagged that the HTML report's information architecture
-(section order, hierarchy, single-page vs. multi-section layout) is not
-yet specified anywhere. This is intentionally left to Refined Mockups
-rather than resolved here — noted so that stage doesn't have to
-rediscover the gap.
+design-agent は、HTML レポートの情報アーキテクチャ（セクションの順序、階層構造、単一ページか複数セクションのレイアウトか）がまだどこにも規定されていないと指摘した。これは意図的にここでは解決せず、Refined Mockups に持ち越す — 後のステージがこのギャップを再発見せずに済むよう記録しておく。
 
-## Review
+## レビュー
 
-**Reviewer:** aidlc-product-lead-agent
+**レビュアー:** aidlc-product-lead-agent
 
-**Verdict: READY**
+**判定: READY**
 
-Adversarial pass against `requirements.md`, `personas.md`,
-`user-stories-questions.md`, `user-stories-assessment.md`, and all three
-`contributions/*.md` files. I set out to find invented scope, untestable
-acceptance criteria, broken INVEST compliance, a wrong dependency graph,
-or contributions that were only cosmetically acknowledged. Findings below;
-none rise to blocking.
+`requirements.md`、`personas.md`、`user-stories-questions.md`、`user-stories-assessment.md`、および 3 つの `contributions/*.md` ファイルすべてに対してアドバーサリアルパス（対抗的レビュー）を実施した。捏造されたスコープ、テスト不可能な受け入れ基準、壊れた INVEST 準拠、誤った依存関係グラフ、あるいは表面的にしか反映されていない貢献がないかを探すことを目的とした。以下に所見を示すが、いずれもブロッキングには至らない。
 
-### Traceability (checked, no invented scope)
+### トレーサビリティ（確認済み、捏造されたスコープなし）
 
-Every FR/NFR maps to at least one story and no story introduces a
-capability requirements.md doesn't ask for:
-- FR1.1–1.5 → US1 (AC1, AC2, AC4, AC5); FR2.2 → US1 AC2; FR2.3/FR3.3 →
+すべての FR/NFR が少なくとも 1 つのストーリーにマッピングされており、requirements.md が求めていない機能を導入しているストーリーはない。
+- FR1.1〜1.5 → US1（AC1、AC2、AC4、AC5）; FR2.2 → US1 AC2; FR2.3/FR3.3 →
   US3 AC2; FR3.1 → US3 AC1; FR3.2 → US4 AC1; FR3.5 → US3 AC3; FR4.1 →
-  US5 AC1; FR4.2 → US5 AC2; NFR2/FR1.2 → US6 AC1; NFR3 → US1 AC3, US2
-  AC1/AC2; the exit-code convention US5 AC3 cites is real —
-  `team-practices.md`'s "CI Quality Gate"-adjacent Error Handling section
-  names the same four categories (usage/API/storage/report-generation).
-- Cross-checked every `Out of Scope` line in `requirements.md` (hosted
-  dashboard, non-GitHub CI systems, multi-user auth, multi-repo,
-  scheduled collection, package publication) against all six stories —
-  none is smuggled back in. No story requires a server, a second CI
-  provider, multiple repos, cron, or a publish step.
-- NFR1 (scale) is the one requirement that would have gone untested
-  without the mob round: US1's original draft had no pagination AC,
-  meaning a single-page-only collector would have passed every original
-  criterion despite NFR1's "hundreds to a few thousand runs" target. This
-  is now fixed (US1 AC5) — see integration check below.
+  US5 AC1; FR4.2 → US5 AC2; NFR2/FR1.2 → US6 AC1; NFR3 → US1 AC3、US2
+  AC1/AC2; US5 AC3 が引用する終了コード規約は実在するもの —
+  `team-practices.md` の「CI Quality Gate」に近い Error Handling セクションが
+  同じ 4 カテゴリ（使用方法／API／ストレージ／レポート生成）を挙げている。
+- `requirements.md` のすべての `Out of Scope` 行（ホスト型ダッシュボード、
+  非 GitHub CI システム、マルチユーザー認証、複数リポジトリ、スケジュール
+  収集、パッケージ公開）を 6 つのストーリーすべてと突き合わせて確認した —
+  どれも密輸入されていない。サーバー、第二の CI プロバイダー、複数リポジトリ、
+  cron、公開ステップを必要とするストーリーはない。
+- NFR1（スケール）は、モブラウンドがなければテストされずに終わっていたであろう
+  唯一の要件である。US1 の当初のドラフトにはページネーションの受け入れ基準が
+  なく、単一ページのみの収集器であっても、NFR1 の「数百から数千件の実行」
+  という目標にもかかわらず、元の受け入れ基準をすべて通過してしまっていた。
+  これは現在修正済み（US1 AC5）— 下記の統合チェックを参照。
 
-### INVEST compliance
+### INVEST 準拠
 
-- **Independent**: US2→US1, US3→US1, US4→US3 are legitimate data/feature
-  dependencies, not artificial coupling — each still delivers standalone
-  value once its prerequisite exists. US6 is correctly reclassified as a
-  cross-cutting constraint on US1's implementation rather than a
-  sequencing dependency (see developer-agent integration below).
-- **Small/Estimable**: US1 is the largest (7 ACs after integration) but
-  developer-agent's own sizing assessment concluded it's still one
-  vertical slice, not artificial rollup of unrelated features — I agree;
-  splitting on "happy path" vs. "incremental dedup" would add ceremony
-  without changing what has to ship together (same upsert migration).
-- **Testable**: see acceptance-criteria review below — the one recurring
-  soft spot is ambiguous "clear message" language (not the AC's
-  observable behavior, but its final adjective).
-- **Negotiable/Valuable**: every story states a "so that" tied to the
-  diagnostic intent in requirements.md's Intent Analysis; no gold-plating
-  found (no story adds a capability beyond what an FR/NFR asks for).
+- **独立性**: US2→US1、US3→US1、US4→US3 は正当なデータ／機能上の依存関係であり、
+  人為的な結合ではない — それぞれ前提条件が存在すればなお単独で価値を提供する。
+  US6 は（下記の developer-agent の統合状況を参照のとおり）順序上の依存関係ではなく、
+  US1 の実装に対する横断的制約として正しく再分類されている。
+- **小ささ／見積もり可能性**: US1 は最大（統合後で 7 つの受け入れ基準）だが、
+  developer-agent 自身の規模見積もりでも、無関係な機能の人為的なロールアップ
+  ではなく、依然として 1 つの垂直スライスであると結論づけている — 私も同意する。
+  「ハッピーパス」対「差分収集」で分割しても、同じアップサートマイグレーションを
+  一緒に出荷しなければならないことに変わりはなく、儀式が増えるだけである。
+- **テスト可能性**: 下記の受け入れ基準レビューを参照。繰り返し出てくる唯一の
+  弱点は、曖昧な「分かりやすい」（clear message）という表現である（受け入れ
+  基準の観測可能な振る舞いではなく、その最後の形容詞の問題）。
+- **交渉可能性／価値**: すべてのストーリーが requirements.md の Intent Analysis
+  にある診断上の意図に結びついた「so that」を述べている。金メッキ（過剰な作り込み）
+  は見当たらない（どのストーリーも FR/NFR が求める以上の機能を追加していない）。
 
-### Dependency graph
+### 依存関係グラフ
 
-US5 is correctly drawn as a prerequisite of both US1 and US3 in the
-mermaid-style summary (`US5 ──┬── US1 ... └── US3`), matching
-developer-agent's objection that "alongside" understated the relationship
-(US1/US3's ACs are phrased as invoking commands US5 defines — they are
-not literally executable until a CLI skeleton exists). US6 is shown as
-"cross-cutting constraint applied to US1's implementation," which
-resolves developer-agent's flagged self-contradiction in the prior
-"Dependencies: None (cross-cutting...)" wording. The graph is internally
-consistent with each story's own "Dependencies:" line.
+US5 は、mermaid 風のサマリー（`US5 ──┬── US1 ... └── US3`）において、
+US1 と US3 の両方の前提条件として正しく描かれており、「alongside」（並行して）
+という表現がその関係性を過小評価していたという developer-agent の指摘と
+整合している（US1/US3 の受け入れ基準は US5 が定義するコマンドを呼び出す形で
+記述されており、CLI の骨格が存在しない限り文字通り実行可能ではない）。
+US6 は「US1 の実装に適用される横断的制約」として示されており、これは
+以前の「Dependencies: None (cross-cutting...)」という表現にあった
+developer-agent 指摘の自己矛盾を解消している。このグラフは各ストーリー
+自身の「Dependencies:」行と内部的に整合している。
 
-### Contribution integration — verified line-by-line, not just claimed
+### 貢献の統合 — 主張だけでなく行単位で検証済み
 
-I checked every formal OBJECT in all three contribution files against the
-actual story/persona text (not the "folded in from..." attribution
-alone):
+3 つの貢献ファイルすべてに含まれる正式な OBJECT を、（「folded in from...」
+という帰属表記だけでなく）実際のストーリー／ペルソナのテキストと突き合わせて
+確認した。
 
-- **design-agent**: reading-cadence and same-machine gaps → both folded
-  into `personas.md`'s new "Usage cadence" note. Output-path
-  discoverability → folded into US1's and US3's new ACs (the objection
-  named US5 as the target location; the lead placed it on US1/US3
-  instead — functionally equivalent since those are the commands that
-  produce the paths in question, not a dropped objection). Progress
-  feedback for large collections → folded into US1's new AC. HTML report
-  IA → correctly left unresolved and explicitly carried forward rather
-  than silently dropped.
-- **developer-agent**: US5→{US1,US3} dependency correction → done. US1
-  empty-store-explicit AC → done (US1 AC4). US6 dependency wording fix →
-  done.
-- **quality-agent**: US1 pagination AC → done (US1 AC5). US2
-  retry-then-succeed AC → done (US2 AC3). US5 usage-error AC → done (US5
-  AC4). US3 determinism + zero-data-boundary ACs → done (US3's two new
-  ACs). US4 vague-schema fix → done (US4 AC3 now names `runs`, `summary`,
-  `generatedAt`).
+- **design-agent**: 閲覧頻度と同一マシンに関するギャップ → いずれも
+  `personas.md` の新しい「利用頻度」の記述に折り込まれている。出力パスの
+  発見しやすさ → US1 と US3 の新しい受け入れ基準に折り込まれている
+  （指摘では US5 を対象箇所として挙げていたが、リードは代わりに US1/US3 に
+  配置した — 問題のパスを実際に生成するのはこれらのコマンドであるため、
+  機能的には同等であり、指摘が見落とされたわけではない）。大規模収集時の
+  進捗フィードバック → US1 の新しい受け入れ基準に折り込まれている。HTML
+  レポートの情報アーキテクチャ → 黙って見送られるのではなく、正しく未解決の
+  まま明示的に持ち越されている。
+- **developer-agent**: US5→{US1,US3} 依存関係の修正 → 完了。US1 の
+  空ストア明示化の受け入れ基準 → 完了（US1 AC4）。US6 の依存関係表現の
+  修正 → 完了。
+- **quality-agent**: US1 のページネーション受け入れ基準 → 完了（US1 AC5）。
+  US2 のリトライ後成功の受け入れ基準 → 完了（US2 AC3）。US5 の使用方法
+  エラーの受け入れ基準 → 完了（US5 AC4）。US3 の決定性 + ゼロデータ境界の
+  受け入れ基準 → 完了（US3 の 2 つの新しい受け入れ基準）。US4 の曖昧な
+  スキーマの修正 → 完了（US4 AC3 は現在 `runs`、`summary`、`generatedAt`
+  を明記している）。
 
-All formal objections across all three agents were substantively
-integrated, not just cosmetically acknowledged. "Positions: None
-further" from all three participants after integration is consistent
-with what's actually in the artifacts — no maintained dissent to
-surface at the gate.
+3 エージェントすべての正式な異議はすべて実質的に統合されており、表面的な
+確認にとどまっていない。統合後の 3 参加者すべての「Positions: None
+further」は、実際に成果物に含まれている内容と整合しており、このゲートで
+表面化すべき維持された異議はない。
 
-### Non-blocking findings
+### 非ブロッキングの所見
 
-1. **Ambiguous "clear message" language recurs untouched.** US1 AC3
-   ("fails fast with a clear auth error message"), US2 AC2 ("clear
-   message"), US3 AC3 ("clear message"), and US5 AC4 ("a message
-   describing the correct invocation") all use "clear" without a
-   measurable predicate — the same pattern `phases/inception.md`'s
-   Requirements Quality guardrail flags generally ("avoid ambiguous
-   language unless paired with a measurable threshold"). quality-agent's
-   contribution explicitly recommended, for US1 AC3, testing on exit
-   code/error category rather than exact wording — that recommendation
-   was not folded into the AC text (it wasn't raised as a formal OBJECT,
-   so it wasn't required to be). Since `requirements.md`'s own NFR3 uses
-   the same "clear message" phrasing and was previously reviewed READY,
-   I'm not blocking on this here for consistency — but Functional Design
-   should pin this down to something QA can assert against (e.g. "exit
-   code X and a non-empty stderr message naming the missing/invalid
-   credential"), not exact string content.
-2. **design-agent's US5-specific objection was resolved on US1/US3
-   instead of US5.** Substance is covered (both commands now print their
-   output path), but a future reader diffing "what design-agent asked
-   for" against "what shipped" against US5 specifically would see a
-   mismatch unless they check US1/US3. Cosmetic; no action required.
-3. **Assessment's third rationale ("workshop scope intent... skipping
-   would cut a stage the scope was designed to demonstrate") is a
-   process-value justification, not a customer-value one.** The other
-   two rationale bullets in `user-stories-assessment.md` (distinct
-   workflows, sharpened business-value framing) independently justify
-   Execute on their own merits, so this doesn't change the decision —
-   flagging only so future Execute/Skip assessments lead with
-   user/business value and treat "the scope wants to demonstrate this"
-   as a tie-breaker, not a primary reason.
+1. **曖昧な「分かりやすい」（clear message）という表現が手つかずのまま
+   繰り返し出現している。** US1 AC3（「分かりやすい認証エラーメッセージと
+   ともに即座に失敗する」）、US2 AC2（「分かりやすいメッセージ」）、
+   US3 AC3（「分かりやすいメッセージ」）、US5 AC4（「正しい呼び出し方法を
+   説明するメッセージ」）はいずれも、測定可能な述語を伴わない「分かりやすい」
+   という表現を使っている — これは `phases/inception.md` の Requirements
+   Quality ガードレールが一般的に指摘しているパターンと同じである
+   （「測定可能な閾値と組み合わせない限り、曖昧な言葉遣いを避けること」）。
+   quality-agent の貢献は、US1 AC3 について、正確な文言ではなく終了コード／
+   エラーカテゴリでテストすることを明示的に推奨していたが、その推奨は
+   受け入れ基準の本文には折り込まれなかった（正式な OBJECT として提起
+   されなかったため、折り込みは必須ではなかった）。`requirements.md` 自身の
+   NFR3 も同じ「分かりやすいメッセージ」という表現を使っており、以前に
+   READY としてレビュー済みであるため、一貫性の観点からここではブロッキング
+   としない — ただし Functional Design では、これを QA が正確な文字列内容
+   ではなく検証できる何か（例:「終了コード X と、欠落／無効な認証情報を
+   名指しする空でない stderr メッセージ」）に落とし込むべきである。
+2. **design-agent の US5 固有の指摘が、US5 ではなく US1/US3 で解決されている。**
+   実質は網羅されている（両方のコマンドが出力パスを表示するようになった）が、
+   「design-agent が何を求めたか」を「何が出荷されたか」と US5 で突き合わせて
+   diff する将来の読者は、US1/US3 を確認しない限り不一致に見えるだろう。
+   見た目上の問題であり、対応は不要。
+3. **assessment の 3 つ目の根拠（「ワークショップスコープの意図…スキップは
+   スコープが実証しようとしていたステージを削ることになる」）は、顧客価値
+   ではなくプロセス価値の正当化である。** `user-stories-assessment.md` の
+   他の 2 つの根拠（別個のワークフロー、明確化されたビジネス価値のフレーミング）
+   がそれ自体で独立して Execute を正当化しているため、これは決定を変えるもの
+   ではない — 今後の Execute/Skip の判断がユーザー／ビジネス価値を主軸に
+   据え、「スコープがこれを実証したがっている」ことをタイブレーカーとして
+   扱い、主要な理由として扱わないようにするためだけに指摘している。
 
-### Verdict
+### 判定
 
-No requirement is uncovered, no scope was invented, the dependency graph
-is accurate, and all three contribution files' formal objections were
-substantively folded into `stories.md`/`personas.md` — verified against
-the actual text, not the attribution comments alone. The three
-non-blocking findings above are forward notes for Functional Design, not
-gate blockers. Engineering (Delivery Planning next) can proceed without
-follow-up questions on this artifact set.
+網羅されていない要件はなく、捏造されたスコープはなく、依存関係グラフは
+正確であり、3 つの貢献ファイルすべての正式な異議は — 帰属コメントだけでなく
+実際のテキストに対して検証したうえで — `stories.md`／`personas.md` に
+実質的に折り込まれている。上記の 3 つの非ブロッキングの所見は、ゲートを
+ブロックするものではなく、Functional Design 向けの今後の申し送り事項である。
+エンジニアリング（次は Delivery Planning）は、この成果物セットに関する
+追加質問なしに進めることができる。

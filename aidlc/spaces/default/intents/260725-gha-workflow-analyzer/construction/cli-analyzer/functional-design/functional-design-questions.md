@@ -1,132 +1,140 @@
-# Functional Design — Questions (Unit: cli-analyzer)
+# Functional Design — 質問（Unit: cli-analyzer）
 
-> Scope: workshop (Standard depth). Consumes `unit-of-work.md`,
-> `unit-of-work-story-map.md`, `requirements.md`,
-> `application-design/{components,component-methods,services}.md`.
-> `component-methods.md` already fixes every public method signature and
-> `Result<T,E>` error union — these questions target the business-logic
-> detail *inside* those methods that Application Design deliberately left
-> open (aggregation formulas, entity lifecycle, edge-case rules), not
-> re-litigating the component contracts themselves.
+> スコープ: workshop（Standard深度）。`unit-of-work.md`、
+> `unit-of-work-story-map.md`、`requirements.md`、
+> `application-design/{components,component-methods,services}.md`を
+> 利用する。`component-methods.md`はすでにすべての公開メソッド
+> シグネチャと`Result<T,E>`エラーユニオンを固定している — これらの
+> 質問は、Application Designが意図的に未決定のまま残した、それらの
+> メソッド*内部*のビジネスロジックの詳細（集計の計算式、エンティティの
+> ライフサイクル、エッジケースのルール）を対象としており、コンポーネント
+> の契約そのものを再検討するものではない。
 
-## Q1 — Duration-trend aggregation (FR3.1)
+## Q1 — 所要時間トレンドの集計（FR3.1）
 
-`Reporter.generateReports` computes "duration trend" for the HTML report.
-What is the aggregation unit and window?
+`Reporter.generateReports`はHTMLレポート用に「所要時間トレンド」を
+計算する。集計単位とウィンドウは何か?
 
-- A. Mean run duration grouped by day, over all collected history (no
-  rolling window — simplest for a workshop-scope local tool).
-- B. Mean run duration grouped by day, over a trailing 30-day window only.
-- C. Median (not mean) run duration grouped by day.
-- D. Per-workflow-name grouped trend (not just per-repo).
-- X. Other (please specify)
+- A. 日ごとにグルーピングされた実行所要時間の平均、全収集履歴に
+  わたる（ローリングウィンドウなし — workshopスコープのローカル
+  ツールとしては最もシンプル）。
+- B. 日ごとにグルーピングされた実行所要時間の平均、直近30日間の
+  ウィンドウのみ。
+- C. 日ごとにグルーピングされた実行所要時間の（平均ではなく）中央値。
+- D. ワークフロー名ごとにグルーピングされたトレンド（リポジトリ
+  ごとだけでなく）。
+- X. その他（具体的に記載）
 
-[Answer]: D — Per-workflow-name grouped trend. Requires extending
-`WorkflowRun` with a new `workflowName: string` field (not present in
-application-design's `component-methods.md`) — confirmed via follow-up as
-an intentional Functional Design extension, collected as part of FR1.4's
-per-run data. See `domain-entities.md` and `business-logic-model.md` for
-the extension.
+[回答]: D — ワークフロー名ごとにグルーピングされたトレンド。
+`WorkflowRun`を新しい`workflowName: string`フィールドで拡張する必要が
+ある（application-designの`component-methods.md`には存在しない）
+— フォローアップで意図的なFunctional Design拡張であることを確認、
+FR1.4のrunごとのデータの一部として収集される。拡張については
+`domain-entities.md`と`business-logic-model.md`を参照。
 
-## Q2 — Success/failure/cancelled rate definition
+## Q2 — success/failure/cancelledレートの定義
 
-FR3.1 requires a "success/failure rate." How is `cancelled` treated?
+FR3.1は「success/failureレート」を要求している。`cancelled`は
+どう扱われるか?
 
-- A. Three-way split: success % / failure % / cancelled %, all three shown
-  (cancelled is not folded into failure — it's a distinct outcome, e.g. a
-  superseded run). Matches `WorkflowRun.conclusion`'s three-value type in
-  `component-methods.md`.
-- B. Two-way split: success % / failure % where cancelled counts as failure.
-- C. Two-way split: success % / non-success % where cancelled and failure
-  are both non-success but not distinguished.
-- X. Other (please specify)
+- A. 3方向の分割: success % / failure % / cancelled %、すべて
+  表示（cancelledはfailureに折り込まれない — それは区別された
+  結果である、例えば置き換えられたrun）。`component-methods.md`の
+  `WorkflowRun.conclusion`の3値型と一致する。
+- B. 2方向の分割: success % / failure %、cancelledはfailureとして
+  カウントされる。
+- C. 2方向の分割: success % / non-success %、cancelledとfailure
+  はどちらもnon-successだが区別されない。
+- X. その他（具体的に記載）
 
-[Answer]: A
+[回答]: A
 
-## Q3 — Re-run frequency definition
+## Q3 — 再実行頻度の定義
 
-FR1.4/FR3.1 track "re-run count" and "re-run frequency." What does the
-report show?
+FR1.4/FR3.1は「再実行回数」と「再実行頻度」を追跡する。レポートは
+何を表示するか?
 
-- A. Re-run frequency = (count of runs with `reRunCount > 0`) / (total
-  runs) — "what fraction of runs needed at least one re-run."
-- B. Re-run frequency = sum of all `reRunCount` values / total runs —
-  "average re-runs per run."
-- C. Both A and B shown side by side.
-- X. Other (please specify)
+- A. 再実行頻度 = (`reRunCount > 0`のrunの数) / (総run数) —
+  「少なくとも1回の再実行を必要としたrunの割合」。
+- B. 再実行頻度 = すべての`reRunCount`値の合計 / 総run数 —
+  「run一件あたりの平均再実行回数」。
+- C. AとBの両方を並べて表示。
+- X. その他（具体的に記載）
 
-[Answer]: A
+[回答]: A
 
-## Q4 — Trigger-type breakdown granularity
+## Q4 — トリガータイプ内訳の粒度
 
-FR3.1's "breakdown by trigger type" — which trigger values are tracked?
+FR3.1の「トリガータイプ別の内訳」 — どのトリガー値が追跡されるか?
 
-- A. Exactly the four named in `component-methods.md`'s
-  `WorkflowRun.trigger` type: `push`, `pull_request`, `schedule`, `other`.
-- B. Expand `other` into more granular GitHub event names
-  (`workflow_dispatch`, `release`, etc.) at the domain-entity level.
-- X. Other (please specify)
+- A. `component-methods.md`の`WorkflowRun.trigger`型で名付けられた
+  ちょうど4つ: `push`、`pull_request`、`schedule`、`other`。
+- B. `other`をより細かいGitHubイベント名（`workflow_dispatch`、
+  `release`など）にドメインエンティティレベルで展開する。
+- X. その他（具体的に記載）
 
-[Answer]: A
+[回答]: A
 
-## Q5 — Zero-data / zero-success boundary handling
+## Q5 — ゼロデータ/ゼロ成功の境界処理
 
-`Reporter` must handle the "zero rows" case (FR3.5, already returns
-`EmptyStoreError`) and the "rows exist but all cancelled/none successful"
-case (US3's zero-data-boundary AC) without dividing by zero. What's the
-exact business rule for percentage fields when the denominator segment is
-zero?
+`Reporter`は「ゼロ行」ケース（FR3.5、すでに`EmptyStoreError`を
+返す）と「行は存在するがすべてcancelledで成功が1件もない」ケース
+（US3のゼロデータ境界AC）を、ゼロ除算なしで処理しなければならない。
+分母のセグメントがゼロの場合のパーセンテージフィールドの正確な
+ビジネスルールは何か?
 
-- A. If total runs > 0 but a specific bucket (e.g. zero failures) is 0,
-  render that bucket's percentage as `0%` (not `N/A` or blank) — division
-  by the non-zero total is always well-defined here.
-- B. Render `N/A` for any bucket that has zero occurrences, to distinguish
-  "zero occurrences" from "zero percent of a large sample."
-- X. Other (please specify)
+- A. 総run数が0より大きいが特定のバケット（例: 失敗ゼロ件）が0の
+  場合、そのバケットのパーセンテージを`0%`としてレンダリングする
+  （`N/A`や空白ではない） — ここでは非ゼロの総数による除算は常に
+  well-definedである。
+- B. 「ゼロ件の発生」を「大きなサンプルの0パーセント」と区別する
+  ために、発生件数がゼロのバケットには`N/A`をレンダリングする。
+- X. その他（具体的に記載）
 
-[Answer]: A
+[回答]: A
 
-## Q6 — Domain entity lifecycle states
+## Q6 — ドメインエンティティのライフサイクル状態
 
-`domain-entities.md` needs to document `WorkflowRun`'s lifecycle. Per
-`component-methods.md`'s type, `conclusion` is one of
-`success | failure | cancelled` — is this a true state machine (a run
-transitions between these) or a terminal classification fixed at
-collection time?
+`domain-entities.md`は`WorkflowRun`のライフサイクルを文書化する
+必要がある。`component-methods.md`の型によれば、`conclusion`は
+`success | failure | cancelled`のいずれかである — これは真の
+ステートマシン（runがこれらの間を遷移する）か、それとも収集時点で
+固定される終端分類か?
 
-- A. Terminal classification only — by the time this tool collects a run
-  via the GitHub API, the run has already finished; there is no in-tool
-  state transition to model (no "queued"/"in_progress" states are
-  collected). Matches OQ1's still-open question about re-run updates;
-  treat as fixed at collection time, not evolving in this tool.
-- B. A real lifecycle should be modeled (`queued → in_progress →
-  completed`), even though only the terminal state is currently collected,
-  to leave room for future in-progress tracking.
-- X. Other (please specify)
+- A. 終端分類のみ — このツールがGitHub API経由であるrunを収集
+  する時点で、そのrunはすでに終了している；このツール内でモデル
+  化すべき状態遷移はない（`queued`/`in_progress`状態は収集され
+  ない）。OQ1のまだ未解決の質問（再実行更新について）と一致する；
+  収集時点で固定され、このツール内で進化しないものとして扱う。
+- B. 真のライフサイクルをモデル化すべき（`queued → in_progress →
+  completed`）、現在は終端状態のみが収集されているとしても、
+  将来のin-progress追跡の余地を残すために。
+- X. その他（具体的に記載）
 
-[Answer]: A
+[回答]: A
 
-## Q7 — Business rule for `findExistingRunIds` scope
+## Q7 — `findExistingRunIds`のスコープに関するビジネスルール
 
-`Collector` calls `findExistingRunIds(repo)` before paginating (Q4 of
-application-design). Is "already collected" scoped per-repo only, or
-could the same run ID theoretically appear across two different repos'
-data (requiring a compound key)?
+`Collector`はページネーションの前に`findExistingRunIds(repo)`を
+呼び出す（application-designのQ4）。「既に収集済み」はリポジトリ
+ごとのみにスコープされるのか、それとも同じrun IDが理論上2つの
+異なるリポジトリのデータにまたがって出現しうるのか（複合キーが
+必要か）?
 
-- A. Per-repo scope is sufficient — GitHub run IDs are globally unique
-  across all of GitHub, so no compound key is needed; `findExistingRunIds`
-  filtering by `repo` is purely a performance/query-shape choice, not a
-  correctness requirement.
-- B. A compound `(owner, repo, runId)` key is required for correctness.
-- X. Other (please specify)
+- A. リポジトリごとのスコープで十分 — GitHubのrun IDはGitHub全体で
+  グローバルに一意であるため、複合キーは不要；`findExistingRunIds`
+  が`repo`でフィルタリングするのは純粋にパフォーマンス/クエリ形状
+  の選択であり、正しさの要件ではない。
+- B. 正しさのためには複合キー`(owner, repo, runId)`が必要である。
+- X. その他（具体的に記載）
 
-[Answer]: A
+[回答]: A
 
-## Consolidated Summary Confirmation
+## 統合サマリーの確認
 
-**Prompt:** Does this all look correct before I generate the artifacts?
+**プロンプト:** 成果物を生成する前に、これで全て正しいですか?
 
-- Looks correct — Generate the artifact from these answers
-- Request changes — Revise one or more answers before generation
+- 正しく見える — この回答から成果物を生成する
+- 変更を要求 — 生成前に1つ以上の回答を修正する
 
-[Answer]: Looks correct
+[回答]: 正しく見える

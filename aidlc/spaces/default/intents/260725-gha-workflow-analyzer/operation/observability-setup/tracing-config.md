@@ -1,35 +1,35 @@
-# Tracing Configuration — GitHub Actions Workflow Run Analyzer CLI
+# トレーシング設定 — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `construction/cli-analyzer/nfr-design/reliability-design.md`,
-> `construction/cli-analyzer/nfr-design/performance-design.md`,
-> `construction/cli-analyzer/nfr-design/security-design.md`.
-> `monitoring-design.md`/`infrastructure-services.md` do not exist — no
-> X-Ray (or equivalent) service exists for a local, no-cloud CLI.
+> `construction/cli-analyzer/nfr-design/reliability-design.md`、
+> `construction/cli-analyzer/nfr-design/performance-design.md`、
+> `construction/cli-analyzer/nfr-design/security-design.md` を参照する。
+> `monitoring-design.md`/`infrastructure-services.md` は存在しない —
+> ローカルでクラウドを利用しないCLIにはX-Ray（または同等の）サービスが
+> 存在しない。
 
-## Q4 = A: No distributed tracing
+## Q4 = A: 分散トレーシングなし
 
-`logical-components.md`'s Q3 = A already established a single failure
-domain — the whole process is one blast radius, with no per-component
-isolation. The only outbound calls are sequential `@octokit` HTTP
-requests made directly by `Collector` (the sole component permitted to
-import `@octokit`, per `security-design.md`'s import boundary), followed
-by a local, in-process DuckDB read/write and a local file write for the
-generated reports. There is no second service, no message queue, and no
-cross-process boundary for a trace to correlate across.
+`logical-components.md`のQ3 = Aは既に単一障害ドメインを確立している —
+プロセス全体が1つの被害範囲であり、コンポーネント単位の分離は存在しない。
+外部への呼び出しは、`Collector`（`security-design.md`のインポート境界に
+より`@octokit`をインポートすることが許されている唯一のコンポーネント）
+が直接行う逐次的な`@octokit`のHTTPリクエストのみであり、その後にローカル
+かつプロセス内でのDuckDB読み書きと、生成レポートのためのローカルファイル
+書き込みが続く。第2のサービスも、メッセージキューも、トレースが相関を
+とるべきプロセス間境界も存在しない。
 
-## Why request-id correlation (Q4 = B) was declined
+## リクエストID相関（Q4 = B）を却下した理由
 
-A request-id correlating `collect → store → report` was considered and
-declined: those three steps already run sequentially within one process
-invocation, in one call stack, with no concurrency and no cross-process
-handoff — `reliability-design.md`'s "single failure domain" position
-means there is nothing a correlation ID would disambiguate that the
-process's own single, linear execution doesn't already make obvious from
-the exit code and any error message alone.
+`collect → store → report`を相関させるリクエストIDは検討されたが却下
+された: この3つのステップは既に1回のプロセス呼び出し内で、1つのコール
+スタック上で、並行性もプロセス間の受け渡しもなく逐次的に実行される —
+`reliability-design.md`の「単一障害ドメイン」という立場は、相関IDが
+明確化するものは何もなく、プロセス自身の単一かつ線形な実行が既に終了
+コードとエラーメッセージだけで十分に明らかにしていることを意味する。
 
-## Revisit trigger
+## 見直しトリガー
 
-If a future version of this tool adds a distributed component (a
-scheduled service, a webhook receiver, multiple cooperating processes),
-tracing should be reconsidered at that point's own NFR design stage —
-not retrofitted here speculatively.
+このツールの将来のバージョンで分散コンポーネント（スケジュール実行される
+サービス、Webhookレシーバー、複数の協調プロセスなど）が追加される場合は、
+その時点のNFR設計ステージでトレーシングを再検討すべきであり、ここで
+先取りして後付けすべきではない。

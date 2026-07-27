@@ -1,176 +1,187 @@
 # Bolt Plan — GitHub Actions Workflow Run Analyzer CLI
 
-> Source: `delivery-planning-questions.md` (6 questions, answered and
-> confirmed). Consumes `inception/requirements-analysis/requirements.md`,
-> `inception/user-stories/stories.md`, `inception/application-design/
-> components.md`, `inception/units-generation/unit-of-work.md`,
-> `inception/units-generation/unit-of-work-dependency.md`,
-> `inception/practices-discovery/team-practices.md`.
+> ソース: `delivery-planning-questions.md`（6個の質問、回答済みかつ
+> 確認済み）。参照: `inception/requirements-analysis/requirements.md`、
+> `inception/user-stories/stories.md`、`inception/application-design/
+> components.md`、`inception/units-generation/unit-of-work.md`、
+> `inception/units-generation/unit-of-work-dependency.md`、
+> `inception/practices-discovery/team-practices.md`。
 
-This project has a single Unit of Work (`cli-analyzer`, zero inter-Unit
-dependency edges — see `unit-of-work-dependency.md`). Delivery Planning's
-job here is purely economic Bolt-slicing *within* that one Unit — how many
-Bolts, in what order, each a thin vertical slice that extends the same
-codebase. Per `team.md`'s Walking Skeleton section (`skeleton: on`), the
-first Bolt is a gated walking skeleton; per Q1/Q2/Q3, the remaining work
-is sliced into two further sequential Bolts.
+このプロジェクトには単一の Unit of Work（`cli-analyzer`、ユニット間の
+依存エッジはゼロ — `unit-of-work-dependency.md` 参照）がある。ここでの
+Delivery Planning の役割は、純粋にその1つの Unit の*内部*における
+経済的な Bolt 分割である — 同じコードベースを拡張する薄い垂直スライス
+として、いくつの Bolt を、どの順序で行うか。`team.md` の Walking
+Skeleton 節（`skeleton: on`）に従い、最初の Bolt はゲート付きの
+walking skeleton であり、Q1/Q2/Q3 により、残りの作業は2つのさらなる
+逐次的な Bolt に分割される。
 
-**Way of Working override (Q6):** every Bolt branch in this intent bases
-off and squash-merges into **`aidlc_v2`**, not `main` — an explicit
-project-level correction to `org.md`/`team.md`'s default trunk.
+**Way of Working の上書き（Q6）:** この intent におけるすべての Bolt
+ブランチは `main` ではなく **`aidlc_v2`** をベースにし、squash-merge
+する — これは `org.md`/`team.md` のデフォルトのトランクに対する明示的
+なプロジェクトレベルの修正である。
 
-## Bolt Sequence
+## Bolt シーケンス
 
-### Bolt 1 — Walking Skeleton (gated, mandatory human approval)
+### Bolt 1 — Walking Skeleton（ゲート付き、人間の承認必須）
 
-**Unit(s) of Work:** `cli-analyzer` (partial — thinnest end-to-end slice)
+**Unit(s) of Work:** `cli-analyzer`（部分的 — 最も薄いエンドツーエンド
+のスライス）
 
-**Walking skeleton:** Yes. Per `team.md`, exercises all three external
-integration boundaries end-to-end in one thin slice:
-**GitHub API fetch → DuckDB store → minimal report output**.
+**Walking skeleton:** はい。`team.md` に従い、3つの外部統合境界すべて
+を1つの薄いスライスでエンドツーエンドに検証する:
+**GitHub API 取得 → DuckDB 保存 → 最小限のレポート出力**。
 
-**Scope:**
-- `Collector`: fetch one page of workflow runs from the GitHub Actions
-  API for a single repo, using `GITHUB_TOKEN` from the environment
-  (FR1.1, FR1.2, NFR2, US6). No retry/backoff/pagination yet — that is
-  Bolt 2.
-- `WorkflowRunRepository`: persist fetched runs to a local DuckDB file
-  (FR2.1). Transactional write for the batch.
-- `Reporter`: generate a minimal report (JSON is acceptable as the
-  skeleton's "minimal report output" — full HTML dashboard is Bolt 3)
-  proving data can be read back out of DuckDB and rendered (FR3.2 partial).
-- `CliRunner`: wire the two commands (`collect`, `report`) end-to-end
-  for this minimal path (FR4.1, FR4.2 partial).
-- Internal build order per `unit-of-work.md`: `WorkflowRunRepository`
-  first, then `Collector`/`Reporter`, then `CliRunner` last as the
-  integration point.
+**スコープ:**
+- `Collector`: 環境変数の `GITHUB_TOKEN` を使い、単一リポジトリの
+  ワークフロー実行を GitHub Actions API から1ページ分取得する
+  （FR1.1、FR1.2、NFR2、US6）。リトライ/バックオフ/ページネーション
+  はまだ実装しない — それは Bolt 2 で行う。
+- `WorkflowRunRepository`: 取得した実行をローカルの DuckDB ファイルに
+  永続化する（FR2.1）。バッチのトランザクション書き込み。
+- `Reporter`: 最小限のレポートを生成する（JSON は skeleton の
+  「最小限のレポート出力」として許容される — 完全な HTML ダッシュ
+  ボードは Bolt 3）。DuckDB からデータを読み戻してレンダリングできる
+  ことを証明する（FR3.2 部分）。
+- `CliRunner`: この最小パスのために2つのコマンド（`collect`、
+  `report`）をエンドツーエンドで結線する（FR4.1、FR4.2 部分）。
+- `unit-of-work.md` に従った内部ビルド順序: `WorkflowRunRepository`
+  を最初に、次に `Collector`/`Reporter`、最後に統合ポイントとして
+  `CliRunner`。
 
 **Definition of Done:**
-- `npm run collect` fetches one page of real workflow-run data via the
-  GitHub API and writes it to a local DuckDB file.
-- `npm run report` reads that DuckDB file and emits a JSON report to
-  stdout or a file.
-- One end-to-end smoke test exercises the full path (per `team.md`:
-  "deliberately the first test file in the repository").
-- `neverthrow` `Result<T, E>` propagation is used at every internal
-  boundary from this Bolt onward (ADR-002, `project.md`).
+- `npm run collect` が GitHub API 経由で実際のワークフロー実行データ
+  を1ページ分取得し、ローカルの DuckDB ファイルに書き込む。
+- `npm run report` がその DuckDB ファイルを読み取り、JSON レポート
+  を stdout またはファイルに出力する。
+- 1つのエンドツーエンドのスモークテストがフルパスを検証する
+  （`team.md` に従い「リポジトリ内で意図的に最初のテストファイルと
+  する」）。
+- このBolt以降、すべての内部境界で `neverthrow` の `Result<T, E>`
+  伝播を使用する（ADR-002、`project.md`）。
 
-**Confidence hypothesis:** The three external integration boundaries
-(GitHub API, DuckDB, report output) can be wired together in a single
-process without an architectural surprise — if this works, the remaining
-two Bolts are additive hardening/expansion, not redesign.
+**Confidence hypothesis:** 3つの外部統合境界（GitHub API、DuckDB、
+レポート出力）を、アーキテクチャ上の驚きなく単一プロセス内で結線
+できる — これが機能すれば、残りの2つの Bolt は再設計ではなく、
+加算的な堅牢化/拡張になる。
 
-**Expected demo:** Run `collect` against a real (or fixture) repo, then
-`report`, and show the JSON output reflecting the persisted run data.
+**Expected demo:** 実際の（またはフィクスチャの）リポジトリに対して
+`collect` を実行し、次に `report` を実行して、永続化された実行データ
+を反映した JSON 出力を示す。
 
-**Mob:** `aidlc-developer-agent` (AI-only — no `team-formation` artifact
-exists for this workshop-scope intent; Q5 = A).
+**Mob:** `aidlc-developer-agent`（AI のみ — この workshop スコープの
+intent には `team-formation` の成果物が存在しない。Q5 = A）。
 
-**Gate:** Always gated (walking-skeleton gate, per `stage-protocol.md`
-§Construction Bolt gates) — human approval mandatory regardless of any
-subsequent autonomy-mode choice.
+**Gate:** 常にゲートあり（walking-skeleton ゲート、
+`stage-protocol.md` §Construction Bolt gates に従う）— その後の
+自律モードの選択にかかわらず、人間の承認が必須。
 
 ---
 
 ### Bolt 2 — Collection Hardening
 
-**Unit(s) of Work:** `cli-analyzer` (continued — same codebase, extends
-Bolt 1's `Collector`/`CliRunner` in place)
+**Unit(s) of Work:** `cli-analyzer`（継続 — 同じコードベース、Bolt 1
+の `Collector`/`CliRunner` をそのまま拡張）
 
-**Walking skeleton:** No.
+**Walking skeleton:** いいえ。
 
-**Scope:**
-- `Collector`: full pagination across all workflow runs (FR1.1), retry/
-  backoff on rate-limiting and transient network failures (FR1.5, NFR3),
-  fail-fast with a clear message on auth failures (401/403) and not-found
-  (404) per `team.md`'s error-handling convention.
-- `WorkflowRunRepository`: incremental collection — filter out
-  already-collected run IDs before persisting (FR1.3 area,
-  `findExistingRunIds` per `component-methods.md`), so re-running
-  `collect` is idempotent and only fetches new runs (FR1.4).
-- CLI-boundary error mapping: `CliRunner` maps collection failures to the
-  small set of exit codes from `project.md`'s error-mapping convention
-  (usage / API / storage / report-generation error).
+**スコープ:**
+- `Collector`: すべてのワークフロー実行にわたる完全なページネーション
+  （FR1.1）、レート制限と一時的なネットワーク障害に対するリトライ/
+  バックオフ（FR1.5、NFR3）、認証失敗（401/403）とnot-found（404）
+  では `team.md` のエラーハンドリング規約に従い明確なメッセージで
+  即座に失敗する。
+- `WorkflowRunRepository`: 増分収集 — 既に収集済みの実行 ID を永続化
+  前にフィルタリングし（FR1.3 領域、`component-methods.md` に従う
+  `findExistingRunIds`）、`collect` の再実行が冪等であり新しい実行
+  のみを取得するようにする（FR1.4）。
+- CLI 境界でのエラーマッピング: `CliRunner` は収集失敗を
+  `project.md` のエラーマッピング規約（usage / API / storage /
+  report-generation エラー）に基づく小さな終了コードの集合にマッピング
+  する。
 
 **Definition of Done:**
-- `collect` run against a repo with more workflow runs than one API page
-  successfully paginates through all of them.
-- A simulated rate-limit (429) response triggers backoff-and-retry rather
-  than a failure.
-- Running `collect` twice in a row does not duplicate rows in DuckDB.
-- Auth failures produce a clear, non-stack-trace CLI error message.
+- 1ページ分より多くのワークフロー実行を持つリポジトリに対して
+  `collect` を実行すると、すべてをうまくページネーションする。
+- シミュレートされたレート制限（429）レスポンスが、失敗ではなく
+  バックオフ・リトライをトリガーする。
+- `collect` を連続して2回実行しても DuckDB 内で行が重複しない。
+- 認証失敗が、スタックトレースではない明確な CLI エラーメッセージ
+  を生成する。
 
-**Confidence hypothesis:** The collection layer holds up under the two
-realistic failure modes it will actually hit in the wild — multi-page
-result sets and GitHub's rate limiting — without manual intervention or
-data duplication.
+**Confidence hypothesis:** 収集レイヤーが、実運用で実際に直面する
+であろう2つの現実的な障害モード — 複数ページの結果セットと GitHub
+のレート制限 — に対して、手動介入やデータ重複なしに耐えられる。
 
-**Expected demo:** `collect` against a repo with 100+ historical runs,
-paginating fully; re-running `collect` immediately after shows 0 new
-rows written.
+**Expected demo:** 100件以上の履歴実行を持つリポジトリに対して
+`collect` を実行し、完全にページネーションする。直後に再度 `collect`
+を実行すると、新規行が0件であることを示す。
 
-**Mob:** `aidlc-developer-agent` (AI-only, per Q5).
+**Mob:** `aidlc-developer-agent`（AI のみ、Q5 に従う）。
 
-**Gate:** Per `Construction Autonomy Mode` (set at the ladder prompt after
-Bolt 1's gate approves) — see `risk-and-sequencing-rationale.md` for the
-rationale on why this Bolt runs second.
+**Gate:** `Construction Autonomy Mode` に従う（Bolt 1 のゲートが
+承認された後のladder promptで設定）— このBoltが2番目に実行される
+根拠は `risk-and-sequencing-rationale.md` を参照。
 
 ---
 
 ### Bolt 3 — Full Reporting
 
-**Unit(s) of Work:** `cli-analyzer` (continued — extends Bolt 1's
-`Reporter` in place; no changes to `Collector`/`Repository`)
+**Unit(s) of Work:** `cli-analyzer`（継続 — Bolt 1 の `Reporter` を
+そのまま拡張。`Collector`/`Repository` への変更なし）
 
-**Walking skeleton:** No.
+**Walking skeleton:** いいえ。
 
-**Scope:**
-- `Reporter`: full HTML dashboard using `chart.js` (FR3.1, FR3.4),
-  completing the JSON report format begun in Bolt 1 to its full schema
-  (FR3.2), and handling the empty-store case (no runs collected yet)
-  distinctly rather than crashing or emitting a misleading empty chart
-  (FR3.3).
-- File I/O error handling for report output: output-path-not-writable
-  and disk-full handled explicitly; a failure writing one format (HTML or
-  JSON) must not silently discard the other (per `project.md`'s error-
-  handling convention).
-- Golden-file/snapshot tests for the report generator, with timestamps
-  and row ordering normalized so snapshots don't flake (per `team.md`'s
-  three-tier test-boundary strategy, tier 3).
+**スコープ:**
+- `Reporter`: `chart.js` を使った完全な HTML ダッシュボード
+  （FR3.1、FR3.4）、Bolt 1 で開始した JSON レポートフォーマットを
+  完全なスキーマに仕上げる（FR3.2）、そしてクラッシュしたり誤解を
+  招く空のチャートを出す代わりに、空のストアケース（まだ実行が
+  収集されていない）を区別して処理する（FR3.3）。
+- レポート出力のファイル I/O エラーハンドリング: 出力パスが書き込み
+  不可な場合とディスクフルを明示的に処理し、一方のフォーマット
+  （HTML または JSON）の書き込み失敗が他方を黙って捨てないようにする
+  （`project.md` のエラーハンドリング規約に従う）。
+- レポート生成器のゴールデンファイル/スナップショットテスト。
+  タイムスタンプと行の並び順を正規化し、スナップショットがフレーキー
+  にならないようにする（`team.md` の三層テスト境界戦略、tier 3 に
+  従う）。
 
 **Definition of Done:**
-- `report` produces both an HTML dashboard (with at least one `chart.js`
-  chart) and a JSON report from the same DuckDB data.
-- Running `report` against an empty DuckDB file produces a clear
-  "no data collected yet" state in both formats, not a crash or blank
-  chart.
-- Snapshot tests pass deterministically across repeated runs.
+- `report` が同じ DuckDB データから、HTML ダッシュボード（少なくとも
+  1つの `chart.js` チャートを含む）と JSON レポートの両方を生成する。
+- 空の DuckDB ファイルに対して `report` を実行すると、クラッシュや
+  空のチャートではなく、両方のフォーマットで明確な「データ未収集」
+  状態を生成する。
+- スナップショットテストが繰り返し実行にわたって決定的にパスする。
 
-**Confidence hypothesis:** The dual-format reporting layer — the most
-user-visible deliverable (US-facing HTML dashboard) — is complete and
-correct against real collected data, and degrades gracefully on the
-empty-store edge case that a first-time user will actually hit.
+**Confidence hypothesis:** デュアルフォーマットのレポーティング
+レイヤー — 最もユーザーに見える成果物（ユーザー向け HTML ダッシュ
+ボード）— が実際に収集されたデータに対して完全かつ正しく動作し、
+初回ユーザーが実際に遭遇するであろう空のストアの境界ケースでも
+優雅に劣化する。
 
-**Expected demo:** Open the generated HTML dashboard in a browser showing
-a workflow-run chart from real collected data; show the empty-store case
-rendering a friendly message instead of an error.
+**Expected demo:** 生成された HTML ダッシュボードをブラウザで開き、
+実際に収集されたデータからのワークフロー実行チャートを示す。空の
+ストアケースがエラーではなくフレンドリーなメッセージを描画すること
+を示す。
 
-**Mob:** `aidlc-developer-agent` (AI-only, per Q5).
+**Mob:** `aidlc-developer-agent`（AI のみ、Q5 に従う）。
 
-**Gate:** Per `Construction Autonomy Mode` — same as Bolt 2. This is the
-final Bolt; Construction completes after its gate approves.
+**Gate:** `Construction Autonomy Mode` に従う — Bolt 2 と同様。
+これが最後の Bolt であり、そのゲートが承認された後 Construction は
+完了する。
 
 ---
 
-## Summary Table
+## サマリーテーブル
 
-| Bolt | Slice | Walking Skeleton | Gate |
+| Bolt | スライス | Walking Skeleton | ゲート |
 |------|-------|-------------------|------|
-| 1 | GitHub fetch → DuckDB store → minimal (JSON) report | Yes | Always (mandatory) |
-| 2 | Collection hardening (pagination, retry/backoff, incremental filter) | No | Per autonomy mode |
-| 3 | Full reporting (HTML dashboard + complete JSON + empty-store handling) | No | Per autonomy mode |
+| 1 | GitHub 取得 → DuckDB 保存 → 最小限（JSON）レポート | はい | 常に（必須） |
+| 2 | 収集の堅牢化（ページネーション、リトライ/バックオフ、増分フィルタ） | いいえ | 自律モードに従う |
+| 3 | 完全なレポーティング（HTML ダッシュボード + 完全な JSON + 空ストア処理） | いいえ | 自律モードに従う |
 
-Total: 3 Bolts, all within the single `cli-analyzer` Unit of Work,
-strictly sequential (Q3 corrected to A during resume review — each Bolt
-extends the previous Bolt's code in place; no parallel Construction
-workstreams).
+合計: 単一の `cli-analyzer` Unit of Work 内に3つの Bolt、厳密に逐次
+実行（Q3 はレビュー再開時に A へ修正 — 各 Bolt は前の Bolt のコード
+をそのまま拡張する。並列の Construction ワークストリームはない）。

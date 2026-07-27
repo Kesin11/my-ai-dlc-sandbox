@@ -1,17 +1,17 @@
-# Health Check Report — GitHub Actions Workflow Run Analyzer CLI
+# ヘルスチェックレポート — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `operation/environment-provisioning/environment-inventory.md`.
+> `operation/environment-provisioning/environment-inventory.md` を参照。
 
-## Health check: not applicable (no running service)
+## ヘルスチェック: 該当なし(稼働中のサービスが存在しない)
 
-There is no long-running process, server, or hosted endpoint for this
-local CLI tool — `environment-inventory.md` confirmed no cloud
-environment exists to health-check. `org.md`'s Observability guidance
-("every new service or component must have at least one health metric
-and one error rate metric") applies to *running services*; this tool
-has none.
+このローカルCLIツールには長時間稼働するプロセス、サーバー、ホスティングされた
+エンドポイントは存在しない — `environment-inventory.md`にて、ヘルスチェック
+対象となるクラウド環境が存在しないことを確認済み。`org.md`のObservability
+に関するガイダンス(「新しいサービスやコンポーネントには少なくとも1つの
+ヘルスメトリクスと1つのエラー率メトリクスが必要」)は*稼働中のサービス*に
+適用されるものであり、本ツールにはそれが存在しない。
 
-The closest equivalent — "does the tool work correctly when invoked" —
-is exactly what `smoke-test-results.md` verifies (4/4 passed against
-the freshly built artifact). No separate health-check mechanism (e.g. a
-`/health` endpoint, a heartbeat check) applies or is warranted.
+これに最も近い等価物 — 「ツールが呼び出されたときに正しく動作するか」 — は
+まさに`smoke-test-results.md`が検証している内容である(ビルド直後の成果物に
+対して4/4件が合格)。別途のヘルスチェック機構(例: `/health`エンドポイント、
+ハートビートチェック)は適用対象でも必要でもない。

@@ -1,39 +1,41 @@
-# SLO/SLI Configuration — GitHub Actions Workflow Run Analyzer CLI
+# SLO/SLI設定 — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `construction/cli-analyzer/nfr-design/performance-design.md`,
-> `construction/cli-analyzer/nfr-design/reliability-design.md`,
-> `construction/cli-analyzer/nfr-design/security-design.md`.
-> `monitoring-design.md`/`infrastructure-services.md` do not exist —
-> `infrastructure-design` self-skipped (no cloud/AWS infrastructure).
+> `construction/cli-analyzer/nfr-design/performance-design.md`、
+> `construction/cli-analyzer/nfr-design/reliability-design.md`、
+> `construction/cli-analyzer/nfr-design/security-design.md` を参照する。
+> `monitoring-design.md`/`infrastructure-services.md` は存在しない —
+> `infrastructure-design` は自己スキップされた（クラウド/AWSインフラなし）。
 
-## Q2 = A: No SLO/SLI defined
+## Q2 = A: SLO/SLIは定義しない
 
-`performance-design.md` already fixed no hard latency/throughput target
-(`performance-requirements.md` Q2 = A), and `reliability-design.md`
-already declined uptime/health-check applicability (no long-running
-process). Consistent with both, this stage defines **no** Service Level
-Objective or Service Level Indicator for this tool:
+`performance-design.md`は既にハードなレイテンシ/スループット目標を設定
+していない（`performance-requirements.md` Q2 = A）、また
+`reliability-design.md`も既に稼働率/ヘルスチェックの適用可能性を却下
+している（長時間稼働プロセスがないため）。両者と整合し、このステージも
+このツールに対して**Service Level Objective**および**Service Level
+Indicator**を**一切定義しない**:
 
-- No availability SLO — there is no service to be "available"; the tool
-  either runs successfully on invocation or it doesn't.
-- No latency SLO — no fixed throughput/latency target was ever set
-  upstream, and none is introduced here.
-- No error budget, no burn-rate tracking, no error-budget policy — all
-  of these derive from an SLO that does not exist for this project.
+- 可用性SLOなし — 「可用」であるべきサービスが存在しない。ツールは呼び
+  出されたときに成功して実行されるか、そうでないかのどちらかである。
+- レイテンシSLOなし — 上流で固定のスループット/レイテンシ目標が設定
+  されたことは一度もなく、ここでも導入しない。
+- エラーバジェットなし、バーンレート追跡なし、エラーバジェットポリシー
+  なし — これらはいずれも、このプロジェクトには存在しないSLOから派生
+  するものである。
 
-## Why not even an informal target (resolved: Q2 = A over Q2 = B)
+## 非公式な目標すら設けない理由（Q2 = AがQ2 = Bより優先して解決された）
 
-An informal, undocumented-enforcement target ("collect should finish in
-under N seconds for M runs") was considered and declined: this project
-has no measured baseline yet (greenfield, first release), so any number
-written here would be an unfounded guess rather than a grounded target.
-`performance-design.md`'s own "Explicitly deferred" section already
-states the correct process — a future requirements-analysis pass sets a
-concrete target once real usage data exists. Duplicating a guessed
-number here would contradict that documented deferral.
+非公式で強制力のない目標（「MランについてN秒未満でcollectが完了すべき」）
+は検討されたが却下された: このプロジェクトにはまだ測定済みのベースライン
+が存在せず（グリーンフィールド、初回リリース）、ここに書く数値は根拠に
+基づいた目標ではなく、根拠のない推測になってしまう。`performance-design.md`
+自身の「明示的に先送り」というセクションが既に正しいプロセスを示している
+— 実際の利用データが存在するようになった時点で、将来の要件分析パスが
+具体的な目標を設定する。ここで推測の数値を重複して書くことは、その文書化
+された先送りと矛盾することになる。
 
-## Revisit trigger
+## 見直しトリガー
 
-Per `performance-design.md`: "If real performance problems are observed
-in practice... a future requirements-analysis pass should set a concrete
-target." This stage does not pre-empt that decision.
+`performance-design.md`より: 「実運用で実際のパフォーマンス問題が観測
+された場合... 将来の要件分析パスが具体的な目標を設定すべきである」。この
+ステージはその判断を先取りしない。

@@ -1,45 +1,46 @@
-# User Stories — Applicability Assessment
+# ユーザーストーリー — 適用性評価
 
-## Decision: Execute
+## 判断: 実施する
 
-## Rationale
+## 根拠
 
-Although this CLI tool is "developer tooling" in the literal sense (a
-command-line tool operated by developers), it has:
+このCLIツールは文字通りの意味では「開発者向けツール」(開発者が操作する
+コマンドラインツール)ですが、以下の特徴があります。
 
-- **Distinct, non-trivial user workflows** — a first-time collection run,
-  a recurring incremental collection run, viewing an HTML report, viewing
-  a JSON report, and the empty-database first-run edge case (FR3.5) — that
-  benefit from being expressed as concrete scenarios rather than left
-  implicit in the functional requirements list.
-- **A clear actor** even though there is a single persona type (the
-  engineer operating the tool) — user stories sharpen the "so that"
-  business value framing (why does a developer want run-duration trends?
-  to find CI bottlenecks) beyond what requirements.md's FR/NFR format
-  captures.
-- **Workshop scope intent** — the active `workshop` scope exists to walk a
-  group through the full AI-DLC inception design pass end-to-end so
-  participants see every artifact type; skipping User Stories here would
-  cut a stage the scope was specifically designed to demonstrate.
+- **明確で自明ではないユーザーワークフローが存在する** — 初回の収集実行、
+  定期的な増分収集実行、HTMLレポートの閲覧、JSONレポートの閲覧、および
+  空データベースでの初回実行時のエッジケース(FR3.5)といった、機能要件
+  一覧の中に暗黙的に埋もれさせるのではなく、具体的なシナリオとして
+  明示することで価値が生まれるワークフローがある。
+- **アクターは単一のペルソナ型であっても明確である** — ユーザーストーリー
+  は、requirements.mdのFR/NFR形式では捉えきれない「so that」というビジネス
+  価値のフレーミング(なぜ開発者は実行時間のトレンドを知りたいのか?
+  CIのボトルネックを見つけるため)をより鮮明にする。
+- **ワークショップスコープの意図** — 現在有効な`workshop`スコープは、
+  参加者があらゆる成果物の種類を目にできるよう、AI-DLCのInception設計
+  パス全体をグループで一通り体験してもらうために存在する。ここで
+  ユーザーストーリーをスキップすると、このスコープが実演するために
+  意図的に設計されたステージを一つ削ることになる。
 
-## Factors Considered
+## 検討した要因
 
-- Project type: greenfield CLI tool, single external actor type (an
-  engineer / CI maintainer), no multi-team coordination.
-- Complexity: Standard depth, Minimal test strategy — moderate, not
-  trivial (distinct collect/report code paths, an edge case already
-  surfaced in requirements.md).
-- Requirements coverage: `requirements.md` is FR/NFR-oriented; it does not
-  yet express end-to-end scenarios in acceptance-criteria form, which
-  Functional Design and Build & Test will want.
+- プロジェクトの種類: グリーンフィールドのCLIツール、単一の外部アクター
+  タイプ(エンジニア / CIメンテナ)、マルチチーム間の調整は不要。
+- 複雑さ: Standard深度、Minimalテスト戦略 — 些細ではなく中程度
+  (収集フローとレポートフローで異なるコードパスがあり、requirements.md
+  で既に浮上しているエッジケースも存在する)。
+- 要件のカバレッジ: `requirements.md`はFR/NFR志向であり、Functional
+  DesignやBuild & Testが必要とするような、受け入れ基準の形式でのエンド
+  ツーエンドのシナリオはまだ表現されていない。
 
-## Key Areas Where Stories Add the Most Value
+## ストーリーが最も価値を発揮する主要領域
 
-- First-time setup and first collection run (including the auth/token
-  setup implied by FR1.2).
-- Recurring/incremental collection (FR1.5) — confirming what "already
-  collected" looks like from the user's point of view.
-- Viewing the HTML report to diagnose a CI bottleneck or failure trend
-  (the diagnostic intent named in requirements.md's Intent Analysis).
-- The empty-database first-run scenario (FR3.5) — worth an explicit story
-  so its acceptance criteria are unambiguous going into Functional Design.
+- 初回セットアップと初回収集実行(FR1.2が示唆する認証/トークン設定を
+  含む)。
+- 定期的/増分的な収集(FR1.5) — ユーザー視点で「すでに収集済み」がどう
+  見えるかを確認する。
+- CIのボトルネックや失敗傾向を診断するためのHTMLレポートの閲覧
+  (requirements.mdのIntent Analysisで挙げられている診断的な意図)。
+- 空データベースでの初回実行シナリオ(FR3.5) — Functional Designに進む
+  前に受け入れ基準を明確にしておく価値がある、明示的なストーリーとして
+  扱うべき項目。

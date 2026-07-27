@@ -1,34 +1,20 @@
-# Personas
+# ペルソナ
 
-> Draft (Round 0, lead: aidlc-product-agent). Source: `user-stories-questions.md`
-> Q1 = single persona confirmed.
+> ドラフト（Round 0、リード: aidlc-product-agent）。出典: `user-stories-questions.md`
+> Q1 = 単一ペルソナで確定。
 
-## Primary Persona: CI Maintainer ("Kai")
+## プライマリペルソナ: CI メンテナー（「Kai」）
 
-- **Role**: Software engineer / team member responsible for keeping a
-  repository's GitHub Actions CI healthy. Both runs the CLI (collection) and
-  reads its output (reports) — a single actor per the interview decision.
-- **Goals**:
-  - Understand whether CI is getting slower or flakier over time.
-  - Identify which jobs/steps are the biggest time sinks.
-  - Spot workflows with high failure or re-run rates worth investigating.
-  - Get this picture without standing up any hosted infrastructure.
-- **Pain Points**:
-  - GitHub's own UI shows individual run history but no aggregated
-    trend view across many runs.
-  - No local, persistent record of run history — closing the browser tab
-    loses the picture.
-  - Doesn't want to set up a database server or dashboard just to see
-    trends for one repository.
-- **Context**: Runs the tool manually from a local machine or CI-adjacent
-  environment (per Q3 of requirements-analysis, manual invocation only).
-  Has (or can create) a GitHub PAT with read access to Actions data for the
-  target repository. Comfortable with a CLI — this is a developer-facing
-  tool, not an end-user product.
-- **Priority**: Single persona for this scope — no secondary persona is
-  defined (Q1 confirmed one persona covers both "runs the CLI" and "reads
-  the report").
-- **Usage cadence** (folded in from design-agent contribution): Kai runs
-  `collect` periodically (e.g. weekly, or before a retro) from the same
-  local machine used to view the generated report — there is no separate
-  "viewer" environment or handoff to another person for this scope.
+- **役割**: リポジトリの GitHub Actions CI を健全に保つ責任を持つソフトウェアエンジニア／チームメンバー。CLI を実行（収集）し、その出力（レポート）も読む — インタビューでの決定により、単一のアクターとする。
+- **ゴール**:
+  - CI が時間の経過とともに遅くなっている、あるいは不安定になっているかを把握したい。
+  - どのジョブ／ステップが最も時間を消費しているかを特定したい。
+  - 失敗率や再実行率が高く、調査に値するワークフローを見つけたい。
+  - ホスト型インフラを一切構築せずにこの状況を把握したい。
+- **ペインポイント**:
+  - GitHub 自体の UI は個々の実行履歴は表示するが、多数の実行にまたがる集計トレンドビューは提供しない。
+  - 実行履歴のローカルかつ永続的な記録がなく、ブラウザタブを閉じると状況を見失う。
+  - 1 つのリポジトリのトレンドを見るためだけにデータベースサーバーやダッシュボードを構築したくない。
+- **コンテキスト**: ローカルマシンまたは CI に近い環境から手動でツールを実行する（requirements-analysis の Q3 により、手動実行のみ）。対象リポジトリの Actions データへの読み取りアクセス権を持つ GitHub PAT を保有している（または作成できる）。CLI に慣れている — これはエンドユーザー向け製品ではなく、開発者向けのツールである。
+- **優先度**: このスコープでは単一ペルソナ — セカンダリペルソナは定義されない（Q1 により、「CLI を実行する」と「レポートを読む」の両方を 1 つのペルソナがカバーすると確定）。
+- **利用頻度**（design-agent の貢献より折り込み）: Kai は同じローカルマシンから、定期的に（例: 週次、またはレトロスペクティブの前に）`collect` を実行し、生成されたレポートを閲覧する — このスコープにおいて、別の「閲覧者」環境や他者へのハンドオフは存在しない。

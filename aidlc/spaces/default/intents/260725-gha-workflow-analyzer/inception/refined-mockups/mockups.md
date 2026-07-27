@@ -1,4 +1,4 @@
-# Refined Mockups — GitHub Actions Workflow Run Analyzer CLI
+# リファインドモックアップ — GitHub Actions Workflow Run Analyzer CLI
 
 > Source: `refined-mockups-questions.md` (8 questions, answered and confirmed
 > via "Looks correct"). Consumes `inception/user-stories/stories.md`,
@@ -13,12 +13,11 @@
 > generated static HTML report (US3, chart.js per `team-practices.md`). There
 > is no interactive web app, no server, and no existing design system.
 
-## Screen/Surface 1: `collect` command — terminal output
+## Screen/Surface 1: `collect`コマンド — ターミナル出力
 
-Covers US1 (collect workflow run data), US2 (resilient collection), US6
-(credential handling), US5 (predictable CLI).
+US1（ワークフローrunデータの収集）、US2（堅牢な収集）、US6（認証情報の取り扱い）、US5（予測可能なCLI）をカバーする。
 
-### State: happy path (Q2 = A, corrected per reviewer iteration 1 — see questions file revision note)
+### 状態: ハッピーパス（Q2=A、レビュアーのイテレーション1で修正済み — 質問ファイルの改訂メモを参照）
 
 ```
 $ ghworkflow collect --repo owner/repo
@@ -26,17 +25,15 @@ Collecting… 340 runs (page 4)
 Collected 342 runs. Wrote to .ghworkflow/data.duckdb
 ```
 
-- One in-place-updating progress line during multi-page collection (traces
-  to US1's incremental-progress AC — a literal "no updates at all" reading
-  of Q2=A would have violated this Must-Have AC, so "minimal" here means
-  low-noise (a single overwriting line, not one line per page) rather than
-  absent).
-- Final line reports both the run count and the DuckDB file path the data
-  was written to (traces to US1's output-path AC — every completed
-  `collect` invocation names the file it wrote to, matching `report`'s own
-  output-path behavior below).
+- 複数ページにわたる収集中、その場で更新される進捗行を1行表示する（US1の段階的進捗ACに対応
+  — Q2=Aを文字通り「一切の更新なし」と解釈すると、このMust-Have ACに違反していたため、
+  ここでの「最小限」とは、更新が無いという意味ではなく、低ノイズであること（ページごとに
+  1行ではなく上書きされる1行）を意味する）。
+- 最終行では、run数と、データが書き込まれたDuckDBファイルのパスの両方を報告する（US1の
+  出力パスACに対応 — 完了した`collect`実行はすべて、書き込んだファイルを名指しする。これは
+  以下の`report`自身の出力パスの挙動と一致する）。
 
-### State: auth failure (Q3 = A, basic terminal states)
+### 状態: 認証失敗（Q3=A、基本的なターミナル状態）
 
 ```
 $ ghworkflow collect --repo owner/repo
@@ -44,11 +41,11 @@ Error: GitHub authentication failed. Set the GITHUB_TOKEN environment
 variable to a valid Personal Access Token with Actions read access.
 ```
 
-- Exits with the auth/API failure exit code (per `team-practices.md`'s
-  error-mapping convention). Fails fast, no retry (traces to US1 AC3, NFR3).
-- Never echoes the token value in any form (US6 AC2).
+- 認証/APIエラーの終了コードで終了する（`team-practices.md`のエラーマッピング規約に従う）。
+  即座に失敗し、リトライは行わない（US1 AC3、NFR3に対応）。
+- トークンの値をいかなる形でも一切エコーしない（US6 AC2）。
 
-### State: usage error (missing/malformed repo argument)
+### 状態: 使用方法エラー（repo引数の欠落/不正）
 
 ```
 $ ghworkflow collect
@@ -56,14 +53,13 @@ Error: missing required argument --repo <owner/repo>.
 Usage: ghworkflow collect --repo <owner/repo>
 ```
 
-- Exits with the usage-error exit code before any API call or DuckDB access
-  (US5 AC4).
+- APIコールやDuckDBアクセスの前に、使用方法エラーの終了コードで終了する（US5 AC4）。
 
-## Screen/Surface 2: `report` command — terminal output
+## Screen/Surface 2: `report`コマンド — ターミナル出力
 
-Covers US3 (HTML report), US4 (JSON report), US5 (predictable CLI).
+US3（HTMLレポート）、US4（JSONレポート）、US5（予測可能なCLI）をカバーする。
 
-### State: happy path (Q2 = A, minimal output)
+### 状態: ハッピーパス（Q2=A、最小限の出力）
 
 ```
 $ ghworkflow report --repo owner/repo
@@ -71,11 +67,11 @@ Wrote report/index.html
 Wrote report/data.json
 ```
 
-- Two lines: one per output file, each naming its path (US1/US3
-  output-path ACs). No live progress line during report generation — report
-  generation reads already-stored data and is expected to be fast (FR2.3).
+- 2行：出力ファイルごとに1行ずつ、それぞれのパスを名指しする（US1/US3の出力パスACに
+  対応）。レポート生成中のライブ進捗表示はない — レポート生成は既に保存済みのデータを
+  読み込むだけであり、高速であることが期待される（FR2.3）。
 
-### State: empty store (Q3 = A)
+### 状態: 空のストア（Q3=A）
 
 ```
 $ ghworkflow report --repo owner/repo
@@ -83,19 +79,19 @@ Error: no collected data found for owner/repo. Run `ghworkflow collect
 --repo owner/repo` first.
 ```
 
-- Exits cleanly (non-crashing), names the exact command to run next
-  (traces to FR3.5, US3 AC3).
+- クリーンに終了し（クラッシュしない）、次に実行すべき正確なコマンドを名指しする
+  （FR3.5、US3 AC3に対応）。
 
-### State: usage error
+### 状態: 使用方法エラー
 
-Same pattern as `collect`'s usage error — missing `--repo` exits with the
-usage-error exit code before touching DuckDB (US5 AC4).
+`collect`の使用方法エラーと同じパターン — `--repo`の欠落は、DuckDBに触れる前に使用方法
+エラーの終了コードで終了する（US5 AC4）。
 
-## Screen/Surface 3: Generated HTML report (`report/index.html`)
+## Screen/Surface 3: 生成されるHTMLレポート（`report/index.html`）
 
-Covers US3 (HTML report), FR3.1. Layout: **dashboard grid** (Q1 = D).
-Desktop-only, no responsive breakpoints (Q6 = A) — assumes a
-desktop/laptop browser viewport since this is an internal diagnostic tool.
+US3（HTMLレポート）、FR3.1をカバーする。レイアウト：**ダッシュボードグリッド**（Q1=D）。
+デスクトップ専用でレスポンシブブレークポイントはない（Q6=A） — これは内部診断ツールで
+あるため、デスクトップ/ラップトップのブラウザビューポートを前提とする。
 
 ```
 +----------------------------------------------------------+
@@ -116,34 +112,30 @@ desktop/laptop browser viewport since this is an internal diagnostic tool.
 +----------------------------------------------------------+
 ```
 
-- Top banner: repo name + `generatedAt` timestamp (matches the JSON report's
-  `generatedAt` field, US4 AC3 — both outputs are generated from the same
-  data snapshot).
-- 2x2 grid of the four FR3.1 metrics (Duration Trend, Success/Failure Rate,
-  Re-run Frequency, Trigger-Type Breakdown), each its own chart.js canvas.
-- A runs table below the grid — the raw data backing the charts, so a user
-  can inspect individual runs without re-querying DuckDB.
-- Chart type mapping (Q4 = A):
-  - Duration Trend → line chart (X: run timestamp, Y: duration)
-  - Success/Failure Rate → stacked bar or pie (success vs. failure vs.
-    cancelled)
-  - Re-run Frequency → bar chart (re-run count buckets)
-  - Trigger-Type Breakdown → pie/donut chart (push / pull_request / schedule
-    / other)
+- 上部バナー：リポジトリ名 + `generatedAt`タイムスタンプ（JSONレポートの`generatedAt`
+  フィールドと一致する。US4 AC3 — 両方の出力は同一のデータスナップショットから生成される）。
+- 4つのFR3.1メトリクス（Duration Trend、Success/Failure Rate、Re-run Frequency、
+  Trigger-Type Breakdown）を2x2グリッドで並べ、それぞれ独自のchart.jsキャンバスとする。
+- グリッドの下にrunsテーブルを配置する — チャートの元になっている生データであり、
+  ユーザーはDuckDBに再クエリすることなく個々のrunを確認できる。
+- チャート種別のマッピング（Q4=A）：
+  - Duration Trend → 折れ線グラフ（X軸：runのタイムスタンプ、Y軸：所要時間）
+  - Success/Failure Rate → 積み上げ棒グラフまたは円グラフ（success対failure対cancelled）
+  - Re-run Frequency → 棒グラフ（再実行回数のバケット）
+  - Trigger-Type Breakdown → 円/ドーナツグラフ（push / pull_request / schedule / other）
 
-### State: zero-success/all-cancelled data (Q3 = A + US3's zero-division-safe AC)
+### 状態: success 0件/全キャンセルのデータ（Q3=A + US3のゼロ除算安全AC）
 
-- Success/Failure Rate chart renders a valid 0%/0%/100%-cancelled
-  segmentation instead of erroring or dividing by zero (traces to US3's
-  zero-data-boundary AC). No special terminal message is generated for this
-  case at report-generation time beyond the report rendering correctly —
-  Q3's "basic 3 states" scope means this is handled as a rendering
-  correctness requirement in the report itself, not a distinct CLI message.
+- Success/Failure Rateチャートは、エラーやゼロ除算を起こすのではなく、0%/0%/100%キャンセルの
+  有効なセグメンテーションを描画する（US3のゼロデータ境界ACに対応）。この場合、レポート生成
+  時に特別なターミナルメッセージは生成されず、レポート自体が正しくレンダリングされることの
+  みが求められる — Q3の「基本3状態」というスコープでは、これは個別のCLIメッセージではなく、
+  レポート自体のレンダリング正当性要件として扱われる。
 
-## Screen/Surface 4: JSON report (`report/data.json`)
+## Screen/Surface 4: JSONレポート（`report/data.json`）
 
-Covers US4. Pretty-printed, fixed filename alongside the HTML report
-(Q7 = A). Top-level shape (US4 AC3):
+US4をカバーする。整形済みで、HTMLレポートと並んで固定のファイル名を持つ（Q7=A）。
+トップレベルの構造（US4 AC3）：
 
 ```json
 {
@@ -160,19 +152,17 @@ Covers US4. Pretty-printed, fixed filename alongside the HTML report
 }
 ```
 
-No developer-facing UI beyond the file itself — the pretty-printed,
-predictable shape *is* the developer experience (Q7 = A).
+ファイル自体を除けば、開発者向けのUIは存在しない — 整形され予測可能な構造そのものが
+開発者体験である（Q7=A）。
 
-## Assumptions & Open Questions carried forward
+## 引き継がれた前提条件・未解決事項
 
-- The exact HTML report filename (`report/index.html`) and JSON filename
-  (`report/data.json`) are illustrative; the precise output directory/naming
-  convention is an Application Design / Functional Design decision, not
-  fixed here.
-- [assumption] Terminal color use (e.g. red for errors) is assumed
-  acceptable but not required; no NFR or story mandates colorized output,
-  and no-color environments (CI logs, piped output) must still be fully
-  readable in plain text.
+- 正確なHTMLレポートのファイル名（`report/index.html`）とJSONのファイル名
+  （`report/data.json`）は例示にすぎない。正確な出力ディレクトリ/命名規則は
+  Application Design / Functional Designの決定事項であり、ここで固定するものではない。
+- [assumption] ターミナルでの色使い（例：エラーに赤）は許容されると想定するが、必須では
+  ない。いかなるNFRやストーリーもカラー出力を義務付けておらず、色なし環境（CIログ、
+  パイプ出力）でもプレーンテキストで完全に読める必要がある。
 
 ## Review
 
@@ -180,23 +170,20 @@ predictable shape *is* the developer experience (Q7 = A).
 
 **Verdict: READY**
 
-Iteration 1 returned NOT-READY: `collect`'s happy-path mockup dropped two
-confirmed Must-Have US1 ACs — printing the DuckDB file path on completion,
-and incremental progress during multi-page collection (both contradicted
-by an as-originally-worded Q2=A). Corrected in "Screen/Surface 1" above (an
-in-place overwriting progress line, plus a final line naming the DuckDB
-path) and in `interaction-spec.md`'s `CollectResultLine` component
-(`in-progress` state, `dbPath`/`runningCount`/`pageNumber` props); the
-correction is documented as a revision note under Q2 in
-`refined-mockups-questions.md`.
+イテレーション1はNOT-READYと判定された：`collect`のハッピーパスのモックアップが、
+確認済みのMust-HaveであるUS1の2つのACを欠落させていた — 完了時のDuckDBファイルパスの出力と、
+複数ページ収集中の段階的な進捗表示である（両方とも、当初の文言のQ2=Aと矛盾していた）。
+上記の「Screen/Surface 1」（その場で上書きされる進捗行、およびDuckDBのパスを示す最終行）と、
+`interaction-spec.md`の`CollectResultLine`コンポーネント（`in-progress`状態、`dbPath`/
+`runningCount`/`pageNumber`のプロパティ）で修正した。この修正は、
+`refined-mockups-questions.md`のQ2の下に改訂メモとして記録されている。
 
-Iteration 2 re-verified both fixes against `stories.md`'s US1 ACs
-verbatim, confirmed no new contradictions were introduced (the fix still
-honors Q2's low-noise intent — one overwriting line, not per-page
-scrolling — and `report`'s untouched no-progress happy path remains
-justified since report generation reads only already-stored data per
-FR2.3). FR3.1's four HTML-report metrics, US3/US5/US6 ACs, the
-Carried-Forward HTML-report-IA note, and the Q5/Q8 stub/best-effort scope
-decisions in `design-system-mapping.md`/`accessibility-checklist.md` were
-all confirmed correctly and traceably represented, with no invented scope.
-No follow-up required before Delivery Planning.
+イテレーション2では、両方の修正をstories.mdのUS1のACに照らして逐語的に再検証し、新たな
+矛盾が生じていないことを確認した（この修正はQ2の低ノイズという意図 — ページごとの
+スクロールではなく上書きされる1行 — を依然として尊重しており、レポート生成は既に
+保存済みのデータのみを読む（FR2.3）ため、手を加えられていない`report`の進捗表示なしの
+ハッピーパスも引き続き妥当である）。FR3.1の4つのHTMLレポートメトリクス、US3/US5/US6の
+AC、Carried-ForwardのHTMLレポートIAに関するメモ、`design-system-mapping.md`/
+`accessibility-checklist.md`におけるQ5/Q8のスタブ/ベストエフォートのスコープ決定はすべて、
+創作されたスコープなく正確かつトレーサブルに表現されていることが確認された。
+Delivery Planningの前にフォローアップは不要。

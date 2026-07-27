@@ -1,32 +1,32 @@
-# Deployment Log — GitHub Actions Workflow Run Analyzer CLI
+# デプロイログ — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `operation/deployment-pipeline/{cd-config,deployment-strategy}.md`,
-> `operation/environment-provisioning/environment-inventory.md`. No CD
-> pipeline or hosted environment exists — "deployment" here is
-> `deployment-strategy.md`'s documented local-install path, executed and
-> logged below as this project's equivalent of a deployment run.
+> `operation/deployment-pipeline/{cd-config,deployment-strategy}.md`、
+> `operation/environment-provisioning/environment-inventory.md` を参照。
+> CDパイプラインもホスティング環境も存在しない — ここでの「デプロイ」とは
+> `deployment-strategy.md`に記載されたローカルインストール手順であり、
+> それを実行し、本プロジェクトにおけるデプロイ実行の等価物として以下に
+> ログとして記録する。
 
-## Execution: local build + install path (2026-07-26)
+## 実行: ローカルビルド+インストール手順(2026-07-26)
 
 ```
 $ npm run build
 > ghworkflow@0.1.0 build
 > tsc -p tsconfig.json
 ```
-Clean compile, no output — matches `build-and-test`'s prior verification,
-re-confirmed here as a fresh build immediately before the smoke test
-below (not reusing a stale `dist/` from an earlier stage).
+クリーンなコンパイル、出力なし — `build-and-test`での先の検証結果と一致する。
+これは以下のスモークテストの直前に実施した新規ビルドであることをここで
+改めて確認するものであり(前段ステージの古い`dist/`を再利用していない)。
 
-## No database migration executed (Q2 = A)
+## データベースマイグレーションは実行されていない(Q2 = A)
 
-`WorkflowRunRepository`'s schema is created idempotently
-(`CREATE TABLE IF NOT EXISTS`) on first use — there is no separate
-migration script to run, and no prior production database in this
-greenfield project to migrate. Confirmed against
-`code-summary.md`/`workflow-run-repository.ts`; no migration log
-produced because none applies.
+`WorkflowRunRepository`のスキーマは初回利用時に冪等的に作成される
+(`CREATE TABLE IF NOT EXISTS`) — 実行すべき別途のマイグレーションスクリプトは
+存在せず、このグリーンフィールドプロジェクトにはマイグレーション対象となる
+過去の本番データベースも存在しない。`code-summary.md`/`workflow-run-repository.ts`
+と突き合わせて確認済み。該当しないためマイグレーションログは生成されていない。
 
-## Deployment window: N/A (Q3 = A)
+## デプロイウィンドウ: 該当なし(Q3 = A)
 
-No shared/production deployment exists to schedule against; this
-execution ran on-demand as part of the Operation-phase workflow.
+スケジュールすべき共有/本番デプロイは存在しない。この実行はOperationフェーズの
+ワークフローの一部としてオンデマンドで行われた。

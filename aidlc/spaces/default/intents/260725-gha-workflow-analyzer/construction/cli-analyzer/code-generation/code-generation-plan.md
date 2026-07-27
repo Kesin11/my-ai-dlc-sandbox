@@ -1,172 +1,180 @@
-# Code Generation Plan — Unit: cli-analyzer
+# コード生成計画 — Unit: cli-analyzer
 
-> Source: `functional-design/{business-logic-model,business-rules,domain-entities}.md`,
+> ソース: `functional-design/{business-logic-model,business-rules,domain-entities}.md`,
 > `nfr-design/{performance-design,security-design}.md`,
 > `nfr-requirements/{reliability-requirements,tech-stack-decisions}.md`,
 > `inception/application-design/{components,component-methods}.md`,
 > `inception/units-generation/unit-of-work.md`,
 > `inception/requirements-analysis/requirements.md`,
-> `inception/refined-mockups/mockups.md`.
-> Test strategy: **Minimal** (per `aidlc-state.md` / `team.md`'s Testing
-> Posture) — unit tests only, ~1 test per requirement plus a happy-path
-> floor per component.
+> `inception/refined-mockups/mockups.md`。
+> テスト戦略: **Minimal**（`aidlc-state.md` / `team.md`のTesting
+> Postureに準拠） — ユニットテストのみ、要件ごとに約1テスト、加えて
+> コンポーネントごとのハッピーパスの下限。
 
-Internal build order fixed by `unit-of-work.md`: `WorkflowRunRepository`
-(storage) → `Collector` / `Reporter` (independent of each other) →
-`CliRunner` (integration point, depends on both).
+`unit-of-work.md`により内部ビルド順序が固定: `WorkflowRunRepository`
+（ストレージ） → `Collector` / `Reporter`（互いに独立） →
+`CliRunner`（結合ポイント、両方に依存）。
 
-- [x] **Step 1: Project structure & tooling setup**
-  - `package.json` (name `ghworkflow`, TypeScript/Node, bin entry), `tsconfig.json`,
-    `biome.json` (lint+format, per `team.md`'s Code Style), `.env.example`
-    (documents `GITHUB_TOKEN`, no real value — Forbidden-section compliant)
-  - Dependencies: `@octokit/rest`, a DuckDB Node binding (`duckdb` or
-    `@duckdb/node-api`), `commander`, `chart.js`, `neverthrow`; dev deps:
-    `typescript`, `@biomejs/biome`, `vitest`, `@types/node`
-  - Directory layout mirrors the fixed layers: `src/collector/`,
-    `src/store/`, `src/report/`, `src/cli/`, `src/domain/` (shared types),
-    with `tests/collector/`, `tests/store/`, `tests/report/` mirroring
-    `src/` (per `team.md`)
+- [x] **ステップ1: プロジェクト構成とツール整備**
+  - `package.json`（名前 `ghworkflow`、TypeScript/Node、binエントリ）、`tsconfig.json`、
+    `biome.json`（lint+format、`team.md`のCode Styleに準拠）、`.env.example`
+    （`GITHUB_TOKEN`の記載のみで実値なし — Forbiddenセクション準拠）
+  - 依存関係: `@octokit/rest`、DuckDB Nodeバインディング（`duckdb`または
+    `@duckdb/node-api`）、`commander`、`chart.js`、`neverthrow`; 開発依存:
+    `typescript`、`@biomejs/biome`、`vitest`、`@types/node`
+  - ディレクトリ構成は固定レイヤーをミラーする: `src/collector/`、
+    `src/store/`、`src/report/`、`src/cli/`、`src/domain/`（共有型）、
+    `tests/collector/`、`tests/store/`、`tests/report/`が`src/`を
+    ミラーする（`team.md`に準拠）
 
-- [x] **Step 2: Domain types (`src/domain/`)**
-  - `WorkflowRun`, `JobTiming`, `StepTiming`, `RepoRef` (extended with
-    `workflowName`, per `domain-entities.md`)
-  - Error unions: `CollectError` (`AuthError | RetryExhaustedError |
-    UsageError | StorageError`), `EmptyStoreError`, `HtmlWriteError`,
-    `JsonWriteError`, `StorageError`
-  - Aggregation view types: `DailyDurationPoint`, `ConclusionBreakdown`,
-    `ReRunFrequency`, `TriggerBreakdown`
-  - Traces: FR1.4, domain-entities.md (all sections)
+- [x] **ステップ2: ドメイン型（`src/domain/`）**
+  - `WorkflowRun`、`JobTiming`、`StepTiming`、`RepoRef`（`domain-entities.md`
+    に準拠し`workflowName`を追加拡張）
+  - エラーユニオン: `CollectError`（`AuthError | RetryExhaustedError |
+    UsageError | StorageError`）、`EmptyStoreError`、`HtmlWriteError`、
+    `JsonWriteError`、`StorageError`
+  - 集計ビュー型: `DailyDurationPoint`、`ConclusionBreakdown`、
+    `ReRunFrequency`、`TriggerBreakdown`
+  - トレース: FR1.4、domain-entities.md（全セクション）
 
-- [x] **Step 3: Storage layer — `WorkflowRunRepository` (`src/store/`)**
-  - Embedded DuckDB Node binding; schema for `workflow_runs` (+ nested
-    job/step timing, per FR2.1/FR2.2) with `id` as stable identity
+- [x] **ステップ3: ストレージ層 — `WorkflowRunRepository`（`src/store/`）**
+  - 組み込みDuckDB Nodeバインディング; `workflow_runs`のスキーマ（+ネストした
+    job/stepのタイミング、FR2.1/FR2.2に準拠）で`id`を安定した識別子とする
   - `findExistingRunIds(repo): Promise<Result<Set<number>, StorageError>>`
-  - `saveRuns(runs): Promise<Result<void, StorageError>>` — single
-    transaction per call (BR5), no upsert logic needed (BR6)
+  - `saveRuns(runs): Promise<Result<void, StorageError>>` — 呼び出し1回に
+    つき単一トランザクション（BR5）、upsertロジックは不要（BR6）
   - `queryRunsByRepo(repo): Promise<Result<WorkflowRun[], StorageError>>`
-    — most-recent-first, empty array is a valid non-error result (FR2.3)
-  - Distinct disk-full/permission/schema-mismatch error surfacing per
-    `team.md`'s error-handling guidance
-  - Traces: FR2.1–FR2.3, BR1, BR5, BR6, BR17 (repository side)
+    — 最新順、空配列も有効な非エラー結果（FR2.3）
+  - `team.md`のエラーハンドリング方針に沿ってディスクフル/権限/スキーマ
+    不一致エラーを個別に表面化
+  - トレース: FR2.1–FR2.3、BR1、BR5、BR6、BR17（リポジトリ側）
 
-- [x] **Step 4: Storage layer tests (`tests/store/`)**
-  - Real embedded DuckDB (temp file or in-memory) per `team.md`'s
-    integration-style storage testing posture — no mocking
-  - Tests: first-ever collection (empty existing-IDs set), transactional
-    save + query round-trip, `queryRunsByRepo` on empty store returns
-    `Ok([])`, storage error surfaced as `Result` (e.g. bad path)
-  - Traces: FR2.1–FR2.3 (Minimal strategy: 1 test/requirement + happy path)
+- [x] **ステップ4: ストレージ層テスト（`tests/store/`）**
+  - `team.md`の統合スタイルのストレージテスト方針に沿って実際の組み込み
+    DuckDB（一時ファイルまたはインメモリ）を使用 — モックなし
+  - テスト: 初回収集（既存ID集合が空）、トランザクションによる
+    保存+クエリのラウンドトリップ、空ストアに対する`queryRunsByRepo`が
+    `Ok([])`を返す、ストレージエラーが`Result`として表面化される
+    （例: 不正なパス）
+  - トレース: FR2.1–FR2.3（Minimal戦略: 要件ごとに1テスト+ハッピーパス）
 
-- [x] **Step 5: Collection layer — `Collector` (`src/collector/`)**
+- [x] **ステップ5: コレクション層 — `Collector`（`src/collector/`）**
   - `collectRuns(repo, { onProgress }): Promise<Result<CollectSummary, CollectError>>`
-  - Reads `GITHUB_TOKEN`/`GH_TOKEN` once per call into a local variable,
-    passed only to the `@octokit` client constructor (security-design.md)
-  - Calls `findExistingRunIds` before paginating (BR1); pagination loop
-    with dedup filter, `onProgress({page, runningCount})` per page (BR3)
-  - Retry/backoff helper (direct implementation, no external library per
-    tech-stack-decisions.md): 429/transient → retry, base 500ms, 2x
-    multiplier, 4 total attempts (1 initial + 3 retries per
-    reliability-requirements.md); 401/403/404 → fail fast, no retry (BR2)
-  - `StorageError` from `findExistingRunIds`/`saveRuns` propagates
-    directly as `CollectError`'s `StorageError` variant, no retry (BR17)
-  - Fixed message templates per error variant — never raw HTTP
-    body/headers, never the token (security-design.md steps 3–4)
-  - `--verbose`/`--debug` diagnostic output to `stderr` (retry attempts +
-    wait duration, per-page raw count) — additive, default behavior
-    unchanged (reliability-requirements.md Q6)
-  - Traces: FR1.1–FR1.5, NFR2, NFR3, BR1–BR4, BR17, US1, US2, US6
+  - 呼び出しごとに`GITHUB_TOKEN`/`GH_TOKEN`を1回だけローカル変数に読み込み、
+    `@octokit`クライアントのコンストラクタにのみ渡す（security-design.md）
+  - ページネーション前に`findExistingRunIds`を呼び出す（BR1）；重複排除
+    フィルタ付きのページネーションループ、ページごとに
+    `onProgress({page, runningCount})`（BR3）
+  - リトライ/バックオフヘルパー（外部ライブラリなしの直接実装、
+    tech-stack-decisions.mdに準拠）: 429/一時的エラー → リトライ、基本
+    500ms、2倍の乗数、合計4回の試行（初回1回+リトライ3回、
+    reliability-requirements.mdに準拠）；401/403/404 → 即座に失敗、
+    リトライなし（BR2）
+  - `findExistingRunIds`/`saveRuns`からの`StorageError`は`CollectError`の
+    `StorageError`バリアントとしてそのまま伝播、リトライなし（BR17）
+  - エラーバリアントごとに固定メッセージテンプレート — 生のHTTP
+    ボディ/ヘッダーやトークンを一切含めない（security-design.md
+    ステップ3–4）
+  - `--verbose`/`--debug`の診断出力を`stderr`へ（リトライ試行と待機時間、
+    ページごとの生カウント） — 追加的なもので、デフォルトの挙動は
+    変更なし（reliability-requirements.md Q6）
+  - トレース: FR1.1–FR1.5、NFR2、NFR3、BR1–BR4、BR17、US1、US2、US6
 
-- [x] **Step 6: Collection layer tests (`tests/collector/`)**
-  - HTTP-level mocking (`nock` or MSW-style) at the `@octokit` HTTP
-    boundary — no live API calls, no hand-rolled octokit-client stubs
-    (`team.md`'s Testing Posture)
-  - Test fixtures use obviously-fake tokens (`ghp_xxx_fake`)
-  - Tests: dedup skips already-collected IDs, pagination completes across
-    multiple pages, retry-then-succeed on 429, fail-fast on 401/403/404
-    (no retry attempted), token never appears in any thrown/returned error
-    message, storage failure during collect propagates as `StorageError`
-  - Traces: FR1.5, NFR2, NFR3, BR2, BR4, BR17 (Minimal strategy: 1
-    test/requirement + happy path)
+- [x] **ステップ6: コレクション層テスト（`tests/collector/`）**
+  - `@octokit`のHTTP境界でのHTTPレベルモック（`nock`またはMSWスタイル）
+    — ライブAPI呼び出しなし、手作りのoctokitクライアントスタブなし
+    （`team.md`のTesting Posture）
+  - テストフィクスチャは明らかに偽のトークンを使用（`ghp_xxx_fake`）
+  - テスト: 重複排除により既収集済みIDをスキップ、複数ページにわたる
+    ページネーションの完了、429でリトライ後成功、401/403/404での
+    即時失敗（リトライは試行されない）、トークンがスローされる/
+    返されるいかなるエラーメッセージにも出現しないこと、収集中の
+    ストレージ障害が`StorageError`として伝播すること
+  - トレース: FR1.5、NFR2、NFR3、BR2、BR4、BR17（Minimal戦略: 要件ごとに
+    1テスト+ハッピーパス）
 
-- [x] **Step 7: Reporting layer — `Reporter` (`src/report/`)**
+- [x] **ステップ7: レポーティング層 — `Reporter`（`src/report/`）**
   - `generateReports(repo): Promise<Result<ReportOutcome, EmptyStoreError | UsageError>>`
-  - Empty-store gate before any aggregate computation (BR7)
-  - Four independent aggregate computations: duration trend (grouped by
-    `date` + `workflowName`, mean `durationMs`, BR13), conclusion
-    breakdown (3 distinct buckets, 0%-not-N/A per bucket, BR8/BR10),
-    re-run frequency (proportion-of-runs-affected, BR11), trigger
-    breakdown (closed 4-bucket set, unmatched → `other`, BR12)
-  - Independent HTML write (chart.js dashboard-grid: 2x2 metric chart
-    grid + runs table, per `mockups.md` Screen 3) and JSON write
-    (`runs`/`summary`/`generatedAt` shape, per `mockups.md` Screen 4) —
-    each its own `Result` inside `ReportOutcome` (BR9)
-  - Deterministic output: stable row ordering, fixed float formatting,
-    only `generatedAt` varies between runs (BR14)
-  - No GitHub API import in this layer (FR2.3, component boundary)
-  - Traces: FR3.1–FR3.5, BR7–BR14, US3, US4
+  - 集計計算前の空ストアゲート（BR7）
+  - 4つの独立した集計計算: 所要時間トレンド（`date`+`workflowName`で
+    グルーピング、`durationMs`の平均、BR13）、結論の内訳（3つの独立
+    バケット、バケットごとに0%はN/Aとしない、BR8/BR10）、再実行頻度
+    （影響を受けた実行の割合、BR11）、トリガーの内訳（閉じた4バケット
+    集合、マッチしないものは`other`、BR12）
+  - 独立したHTML書き出し（chart.jsダッシュボードグリッド: 2x2の
+    メトリクスチャートグリッド+実行テーブル、`mockups.md` Screen 3に
+    準拠）とJSON書き出し（`runs`/`summary`/`generatedAt`形式、
+    `mockups.md` Screen 4に準拠） — `ReportOutcome`内でそれぞれ独立した
+    `Result`（BR9）
+  - 決定論的な出力: 安定した行順序、固定の浮動小数点フォーマット、
+    実行間で変動するのは`generatedAt`のみ（BR14）
+  - このレイヤーにGitHub APIのインポートなし（FR2.3、コンポーネント境界）
+  - トレース: FR3.1–FR3.5、BR7–BR14、US3、US4
 
-- [x] **Step 8: Reporting layer tests (`tests/report/`)**
-  - Snapshot/golden-file tests with `generatedAt` and row order
-    normalized before comparison (`team.md`'s reporting test strategy)
-  - Tests: empty store → `EmptyStoreError`, zero-success/all-cancelled →
-    0%/0%/100% (no divide-by-zero), HTML+JSON both written on happy path,
-    one format's write failure doesn't skip the other's `Result`
-  - Traces: FR3.1–FR3.5, BR7–BR10, BR14 (Minimal strategy: 1
-    test/requirement + happy path)
+- [x] **ステップ8: レポーティング層テスト（`tests/report/`）**
+  - `generatedAt`と行順序を比較前に正規化したスナップショット/
+    ゴールデンファイルテスト（`team.md`のレポーティングテスト戦略）
+  - テスト: 空ストア → `EmptyStoreError`、全失敗/全キャンセル →
+    0%/0%/100%（ゼロ除算なし）、ハッピーパスでHTML+JSONの両方が
+    書き出される、一方のフォーマットの書き出し失敗が他方の`Result`を
+    スキップさせない
+  - トレース: FR3.1–FR3.5、BR7–BR10、BR14（Minimal戦略: 要件ごとに
+    1テスト+ハッピーパス）
 
-- [x] **Step 9: CLI layer — `CliRunner` (`src/cli/`)**
-  - `run(argv): Promise<ExitCode>` using `commander`; `collect`/`report`
-    subcommands, `--repo <owner/repo>` required, `--verbose`/`--debug`
-    optional flag
-  - Fail-before-dispatch argument validation → usage `ExitCode` (BR15)
-  - `handleCollect`: unwraps `Collector`'s `Result` to an `ExitCode`,
-    prints `Collected N runs. Wrote to <dbPath>` on success (per
-    `mockups.md` Screen 1), renders the single overwriting progress line
-    from `onProgress`
-  - `handleReport`: inspects `outcome.html`/`outcome.json` independently,
-    prints each path/error, report-error `ExitCode` if either is `Err`
-    (BR16), or the two-line happy-path output (per `mockups.md` Screen 2)
-  - Sole place a `Result` is unwrapped to a process `ExitCode`
-    (`project.md`'s neverthrow convention)
-  - Never logs `GITHUB_TOKEN` in any exit path
-  - Traces: FR4.1, FR4.2, BR15, BR16, US5, US6 AC2
+- [x] **ステップ9: CLI層 — `CliRunner`（`src/cli/`）**
+  - `commander`を使った`run(argv): Promise<ExitCode>`; `collect`/`report`
+    サブコマンド、`--repo <owner/repo>`必須、`--verbose`/`--debug`は
+    任意フラグ
+  - ディスパッチ前の失敗による引数検証 → usage `ExitCode`（BR15）
+  - `handleCollect`: `Collector`の`Result`を`ExitCode`にアンラップし、
+    成功時に`Collected N runs. Wrote to <dbPath>`を表示（`mockups.md`
+    Screen 1に準拠）、`onProgress`から単一の上書き型プログレス行を
+    描画
+  - `handleReport`: `outcome.html`/`outcome.json`をそれぞれ独立に検査し、
+    各パス/エラーを表示、どちらかが`Err`ならreport-error `ExitCode`
+    （BR16）、それ以外はハッピーパスの2行出力（`mockups.md` Screen 2
+    に準拠）
+  - `Result`がプロセスの`ExitCode`にアンラップされる唯一の場所
+    （`project.md`のneverthrow規約）
+  - どの終了パスでも`GITHUB_TOKEN`をログ出力しない
+  - トレース: FR4.1、FR4.2、BR15、BR16、US5、US6 AC2
 
-- [x] **Step 10: CLI layer tests (`tests/cli/`)**
-  - Tests: missing `--repo` → usage exit code before any Collector/
-    Reporter call, `collect` happy path exit code + output shape,
-    `report` happy path exit code + output shape, partial report failure
-    (HTML ok / JSON err) still exits with report-error code (BR16)
-  - Traces: FR4.1, FR4.2, BR15, BR16 (Minimal strategy: 1
-    test/requirement + happy path)
+- [x] **ステップ10: CLI層テスト（`tests/cli/`）**
+  - テスト: `--repo`欠如 → Collector/Reporter呼び出し前にusage終了コード、
+    `collect`のハッピーパス終了コード+出力形式、`report`のハッピーパス
+    終了コード+出力形式、部分的なレポート失敗（HTML成功/JSON失敗）でも
+    report-errorコードで終了する（BR16）
+  - トレース: FR4.1、FR4.2、BR15、BR16（Minimal戦略: 要件ごとに1テスト+
+    ハッピーパス）
 
-- [x] **Step 11: Test configuration**
-  - `vitest.config.ts` (or equivalent) wiring the four test directories,
-    coverage reporting (informational — no 80% floor at workshop scope
-    per `team.md`)
+- [x] **ステップ11: テスト設定**
+  - `vitest.config.ts`（または同等物）で4つのテストディレクトリを配線、
+    カバレッジレポート（情報提供のみ — `team.md`によりworkshopスコープ
+    では80%の下限なし）
 
-- [x] **Step 12: Documentation**
-  - `README.md`: install (clone + build + run locally per NFR5/C4, no
-    publish pipeline), `GITHUB_TOKEN` setup, `collect`/`report` usage
-    examples, output file locations
-  - Inline JSDoc on public method signatures where non-obvious
+- [x] **ステップ12: ドキュメント**
+  - `README.md`: インストール（NFR5/C4に準拠しクローン+ビルド+ローカル
+    実行のみ、公開パイプラインなし）、`GITHUB_TOKEN`のセットアップ、
+    `collect`/`report`の使用例、出力ファイルの場所
+  - 自明でない公開メソッドシグネチャにインラインJSDoc
 
-## Story-to-code-step traceability
+## ストーリーからコードステップへのトレーサビリティ
 
-| User Story | Plan Step(s) |
+| ユーザーストーリー | 計画ステップ |
 |---|---|
-| US1 (collect workflow run data) | 3, 5, 9 |
-| US2 (resilient collection) | 5, 6 |
-| US3 (HTML report) | 7, 8, 9 |
-| US4 (JSON report) | 7, 8, 9 |
-| US5 (predictable CLI) | 9, 10 |
-| US6 (credential handling) | 5, 6, 9 |
+| US1（ワークフロー実行データの収集） | 3, 5, 9 |
+| US2（耐障害性のある収集） | 5, 6 |
+| US3（HTMLレポート） | 7, 8, 9 |
+| US4（JSONレポート） | 7, 8, 9 |
+| US5（予測可能なCLI） | 9, 10 |
+| US6（認証情報の取り扱い） | 5, 6, 9 |
 
-## Notes
+## メモ
 
-- No `infrastructure-design` artifacts exist for this unit (expected —
-  local-only CLI, no cloud infra per `unit-of-work.md`); no deployment
-  artifact steps (Dockerfile/IaC) are included.
-- Retry/backoff implemented as a small direct helper inside `Collector`
-  — no external retry library (tech-stack-decisions.md).
-- Application code goes to the workspace root (`src/`, `tests/`), never
-  under the `aidlc/` record dir.
+- このユニットには`infrastructure-design`の成果物は存在しない（想定通り
+  — ローカル専用CLIであり、`unit-of-work.md`によりクラウドインフラなし）；
+  デプロイ成果物のステップ（Dockerfile/IaC）は含まれない。
+- リトライ/バックオフは`Collector`内の小さな直接実装ヘルパーとして
+  実装 — 外部リトライライブラリなし（tech-stack-decisions.md）。
+- アプリケーションコードはワークスペースルート（`src/`、`tests/`）に
+  配置し、`aidlc/`レコードディレクトリの下には置かない。

@@ -1,15 +1,15 @@
-# Reliability Design — Unit: cli-analyzer
+# 信頼性設計 — Unit: cli-analyzer
 
-> Source: `nfr-design-questions.md` Q1 (= A). Consumes
-> `nfr-requirements/reliability-requirements.md`,
-> `functional-design/business-rules.md` (BR2, BR5, BR17).
+> ソース: `nfr-design-questions.md` Q1 (= A)。
+> `nfr-requirements/reliability-requirements.md`、
+> `functional-design/business-rules.md` (BR2, BR5, BR17) を参照。
 
-## Retry policy implementation (Q1 = A)
+## リトライポリシーの実装 (Q1 = A)
 
-`reliability-requirements.md` fixed the retry constants (500ms base, 2x
-multiplier, 8s cap — inert at the current 3-retry count per its Cap
-note — 4 total attempts). This design realizes them as a small,
-synchronous helper inside `Collector`, not a circuit-breaker:
+`reliability-requirements.md`はリトライ定数（基準500ms、倍率2倍、
+上限8秒 — 現在の3回リトライという回数では効いていない、Cap noteを参照
+— 合計4回試行）を確定した。この設計はそれらを、サーキットブレーカーではなく、
+`Collector`内部の小さな同期ヘルパーとして実現する:
 
 ```ts
 async function withRetry<T>(
@@ -30,122 +30,122 @@ async function withRetry<T>(
 }
 ```
 
-Called as `withRetry(() => octokit.request(...), { baseDelayMs: 500,
-multiplier: 2, capMs: 8000, maxRetries: 3 })` per each page-fetch call
-inside `Collector.collectRuns`. `isRetryable(err)` classifies 429/
-transient-network errors as retryable and 401/403/404 as not (BR2) —
-the non-retryable path throws immediately on the first attempt, matching
-BR2's "fail fast, no retry" rule.
+`Collector.collectRuns`内の各ページ取得呼び出しごとに、
+`withRetry(() => octokit.request(...), { baseDelayMs: 500,
+multiplier: 2, capMs: 8000, maxRetries: 3 })`として呼び出される。
+`isRetryable(err)`は429/一時的なネットワークエラーをリトライ可能、
+401/403/404をリトライ不可と分類する（BR2） — リトライ不可のパスは
+最初の試行で即座にスローし、BR2の「フェイルファスト、リトライなし」
+というルールと一致する。
 
-**No circuit breaker (Q1 declined option B):** a circuit breaker's
-open/half-open/closed state machine exists to protect a system from
-repeatedly calling a struggling *shared* dependency across many
-concurrent callers. This tool has exactly one caller (the single CLI
-invocation) making sequential calls to one API — there is no fleet of
-callers to protect the API from, and no benefit to tracking failure-rate
-state across calls within a single short-lived process invocation that
-either succeeds or exits.
+**サーキットブレーカーは使わない（Q1 選択肢Bは不採用）:** サーキット
+ブレーカーのopen/half-open/closed状態遷移は、多数の並行呼び出し元にまたがって
+不調な*共有*依存先を繰り返し呼び出すことからシステムを保護するために存在する。
+このツールは呼び出し元がただ一つ（単一のCLI起動）で、単一のAPIに対して
+逐次呼び出しを行うだけであり、APIを保護すべき呼び出し元の集団は存在せず、
+成功するか終了するかのいずれかである単一の短命なプロセス実行内で、
+呼び出しをまたいで失敗率の状態を追跡する利点もない。
 
-## Health checks
+## ヘルスチェック
 
-Not applicable — there is no long-running process to health-check
-(`services.md`'s Lifecycle: start, run one command, exit).
+該当しない — ヘルスチェック対象となる長時間実行プロセスが存在しない
+（`services.md`のLifecycle: 起動し、1コマンドを実行し、終了する）。
 
-## Failover / replication
+## フェイルオーバー / レプリケーション
 
-Not applicable — single local DuckDB file, no distributed storage, no
-replica to fail over to. `requirements.md`'s Out-of-Scope section already
-excludes multi-repository/shared-database scenarios.
+該当しない — 単一のローカルDuckDBファイルのみで、分散ストレージも
+フェイルオーバー先のレプリカも存在しない。`requirements.md`の
+対象外セクションはすでにマルチリポジトリ/共有データベースのシナリオを
+除外している。
 
-## Storage failure handling (design realization of BR17)
+## ストレージ障害の取り扱い（BR17の設計上の実現）
 
-`WorkflowRunRepository.findExistingRunIds`/`saveRuns` failures propagate
-as `Result<_, StorageError>` (per `component-methods.md`, unchanged) and
-are surfaced by `Collector` as `CollectError`'s `StorageError` variant
-(BR17, `domain-entities.md`'s extension) — no retry is attempted for
-storage failures (retry scope is API-call-only per BR2); `CliRunner`
-maps this directly to the storage-error exit code (`project.md`'s
-error-mapping convention) with a message naming the failure category
-(e.g. "database file locked or inaccessible") without leaking internal
-DuckDB error internals verbatim, consistent with `security-design.md`'s
-fixed-message-template pattern.
+`WorkflowRunRepository.findExistingRunIds`/`saveRuns`の失敗は
+`Result<_, StorageError>`として伝播し（`component-methods.md`に基づき、
+変更なし）、`Collector`によって`CollectError`の`StorageError`バリアントとして
+表面化する（BR17、`domain-entities.md`の拡張） — ストレージ障害に対する
+リトライは行わない（リトライの対象範囲はAPI呼び出しのみ、BR2に基づく）。
+`CliRunner`はこれをストレージエラーの終了コードに直接マッピングし
+（`project.md`のエラーマッピング規約）、障害カテゴリを名指ししたメッセージを
+出しつつ（例: 「データベースファイルがロックされているかアクセスできません」）、
+`security-design.md`の固定メッセージテンプレートパターンと整合するよう、
+DuckDBの内部エラー内容をそのまま漏らすことはしない。
 
-## Backup strategy
+## バックアップ戦略
 
-Not applicable at this scope — no automated backup of the local DuckDB
-file is designed; the file is user-owned and under the user's own
-backup/version-control discipline, consistent with this being a local
-developer tool rather than a service with data-durability SLAs.
+この範囲では該当しない — ローカルDuckDBファイルの自動バックアップは
+設計しない。このファイルはユーザー所有であり、ユーザー自身のバックアップ/
+バージョン管理の裁量に委ねられる。データ耐久性のSLAを持つサービスではなく、
+ローカルの開発者向けツールであることと整合している。
 
-## Review
+## レビュー
 
-**Reviewer:** aidlc-architecture-reviewer-agent
+**レビュアー:** aidlc-architecture-reviewer-agent
 
-**Verdict: READY**
+**判定: READY**
 
-Adversarial re-derivation of the `withRetry` loop (lines 15–30) against
-`reliability-requirements.md`'s fixed constants (500ms base, 2x
-multiplier, 8s cap, 3 retries = 4 total attempts):
+`reliability-requirements.md`が確定したリトライ定数（基準500ms、倍率2倍、
+上限8秒、3回リトライ = 合計4回試行）に対して、`withRetry`ループ
+（15〜30行目）を敵対的に再導出した:
 
-- **Attempt count traced by hand, no off-by-one found.** With
-  `maxRetries: 3` and `attempt` starting at 0: call 1 (`attempt=0`)
-  fails → `0 >= 3` is false → delay computed, `attempt` becomes 1. Call
-  2 (`attempt=1`) fails → `1 >= 3` false → `attempt` becomes 2. Call 3
-  (`attempt=2`) fails → `2 >= 3` false → `attempt` becomes 3. Call 4
-  (`attempt=3`) fails → `3 >= 3` is true → rethrows. That is exactly 4
-  total `fn()` calls (1 initial + 3 retries) and exactly 3 delays,
-  matching `reliability-requirements.md`'s fixed count precisely — the
-  guard condition does not off-by-one in either direction.
-- **Delay sequence verified.** `Math.min(baseDelayMs * multiplier **
-  attempt, capMs)` evaluated at the three retry points (`attempt` = 0,
-  1, 2 respectively, since `attempt` is incremented only after the delay
-  is computed) gives 500×2⁰=500ms, 500×2¹=1000ms, 500×2²=2000ms — matching
-  the 500ms/1s/2s sequence `reliability-requirements.md` specifies, and
-  all three stay under the 8s cap as that document's own "Cap note"
-  states.
-- **Non-retryable path.** `!isRetryable(err)` short-circuits the `||`
-  before the attempt-count check, so a 401/403/404 on the very first
-  call throws immediately with zero delay — matches BR2's "fail fast, no
-  retry" and the prose directly above the code sample.
+- **試行回数を手作業で追跡し、オフバイワンは見つからなかった。**
+  `maxRetries: 3`、`attempt`は0始まりとして: 1回目の呼び出し（`attempt=0`）が
+  失敗 → `0 >= 3`はfalse → 遅延を計算し、`attempt`は1になる。2回目の呼び出し
+  （`attempt=1`）が失敗 → `1 >= 3`はfalse → `attempt`は2になる。3回目の呼び出し
+  （`attempt=2`）が失敗 → `2 >= 3`はfalse → `attempt`は3になる。4回目の呼び出し
+  （`attempt=3`）が失敗 → `3 >= 3`はtrue → 再スローする。これは正確に4回の
+  `fn()`呼び出し（初回1回 + リトライ3回）と正確に3回の遅延であり、
+  `reliability-requirements.md`が確定した回数と正確に一致する — ガード条件は
+  どちらの方向にもオフバイワンになっていない。
+- **遅延シーケンスを検証した。** `Math.min(baseDelayMs * multiplier **
+  attempt, capMs)`を3回のリトライ時点（`attempt`はそれぞれ0, 1, 2 — 遅延が
+  計算された後にのみ`attempt`がインクリメントされるため）で評価すると、
+  500×2⁰=500ms、500×2¹=1000ms、500×2²=2000msとなり — これは
+  `reliability-requirements.md`が指定する500ms/1秒/2秒のシーケンスと一致し、
+  この3つはいずれも同文書の「Cap note」が述べる通り8秒の上限を下回っている。
+- **リトライ不可のパス。** `!isRetryable(err)`は試行回数チェックより前に
+  `||`を短絡評価するため、最初の呼び出しでの401/403/404は遅延ゼロで
+  即座にスローされる — これはBR2の「フェイルファスト、リトライなし」と
+  コードサンプル直上の説明文に一致する。
 
-Cross-referenced the `StorageError` claim: `domain-entities.md`'s
-`CollectError` union (`AuthError | RetryExhaustedError | UsageError |
-StorageError`) does define `StorageError` as the fourth variant, and
-this document's "Storage failure handling" section, `security-design.md`
-(line 22), and `logical-components.md`'s component table all cite it
-consistently — no dangling reference.
+`StorageError`に関する主張を相互参照した: `domain-entities.md`の
+`CollectError`共用体（`AuthError | RetryExhaustedError | UsageError |
+StorageError`）は確かに`StorageError`を4番目のバリアントとして定義しており、
+この文書の「ストレージ障害の取り扱い」セクション、`security-design.md`
+（22行目）、`logical-components.md`のコンポーネント表はいずれも一貫して
+それを引用している — 参照切れはない。
 
-Internal consistency check: `logical-components.md`'s "single failure
-domain" position (Q3 = A — the whole process is one blast radius, no
-per-component isolation) agrees with this document's treatment of both
-storage failures (propagate to `CliRunner` via `CollectError`'s
-`StorageError` variant, mapped to a storage-error exit code) and API
-failures (propagate via `AuthError`/`RetryExhaustedError` after
-`withRetry` exhausts or fails fast) — both failure classes exit the
-same single process through the same `CliRunner` boundary, with no
-component-local recovery attempted anywhere in either document.
+内部整合性チェック: `logical-components.md`の「単一障害ドメイン」という
+立場（Q3 = A — プロセス全体が一つのブラスト半径であり、コンポーネント単位の
+分離はない）は、この文書におけるストレージ障害の扱い（`CollectError`の
+`StorageError`バリアントを介して`CliRunner`に伝播し、ストレージエラーの
+終了コードにマッピングされる）とAPI障害の扱い（`withRetry`が枯渇するか
+即座に失敗した後に`AuthError`/`RetryExhaustedError`を介して伝播する）の
+両方と整合している — どちらの障害クラスも同じ単一プロセスを、同じ
+`CliRunner`境界を通じて終了させ、いずれの文書でもコンポーネントローカルな
+復旧は一切試みられていない。
 
-**Two non-blocking observations, not grounds for NOT-READY:**
+**判定をNOT-READYとするほどではない、非ブロッキングの所見が2点:**
 
-1. `performance-design.md` attributes the DuckDB embedded-engine choice
-   to "`tech-stack-decisions.md`'s (application-design) level" — but the
-   `tech-stack-decisions.md` in this unit's record tree is itself an
-   `nfr-requirements`-stage artifact (it opens "Source:
-   `nfr-requirements-questions.md` Q7"), and the DuckDB choice it
-   restates traces further back to `practices-discovery`/`team.md`, not
-   to an `application-design` artifact. The parenthetical mislabels
-   which stage/layer actually fixed the decision. Traceability nit only;
-   the substantive claim (no new performance design needed) is
-   unaffected.
-2. `nfr-design-questions.md` Q1's proposed helper signature names the
-   retry-count option `maxAttempts`; the code sample and its call site
-   in this document use `maxRetries` instead. Cosmetic naming drift
-   between the approved question text and the realized code — the
-   semantics (3 retries, 4 total attempts) are identical either way, so
-   this does not change behavior, but a developer diffing the Q&A
-   against the design could reasonably ask which name is authoritative.
+1. `performance-design.md`は、DuckDBの組み込みエンジン選択の帰属先を
+   「`tech-stack-decisions.md`の（application-designの）レイヤー」と
+   しているが — このUnitのレコードツリー内の`tech-stack-decisions.md`
+   自体は`nfr-requirements`ステージの成果物であり（冒頭に
+   「Source: `nfr-requirements-questions.md` Q7」とある）、そこで再掲されている
+   DuckDBの選択自体は`application-design`の成果物ではなく
+   `practices-discovery`/`team.md`にさらに遡る。この括弧書きは、どの
+   ステージ/レイヤーが実際にこの決定を確定したかを誤ってラベル付けしている。
+   トレーサビリティ上の些細な指摘に過ぎず、実質的な主張（新規パフォーマンス
+   設計は不要）には影響しない。
+2. `nfr-design-questions.md`のQ1で提示されたヘルパーのシグネチャ案は
+   リトライ回数のオプションを`maxAttempts`と名付けているが、この文書の
+   コードサンプルとその呼び出し箇所では代わりに`maxRetries`を使用している。
+   承認済みの質問文と実際に実装された内容との間の見た目上の命名の揺れであり —
+   意味論（3回リトライ、合計4回試行）はどちらの名前でも同一なので、
+   動作には影響しないが、開発者がQ&Aと設計を突き合わせた際に、
+   どちらの名前が正式なものかと合理的に疑問を持つ可能性はある。
 
-No invented scope beyond the three approved answers (Q1/Q2/Q3 all = A)
-was found across the five artifacts: no circuit breaker, no output
-scrubber, and no per-component failure isolation were introduced, all
-consistent with the declined options B in each question.
+承認された3つの回答（Q1/Q2/Q3すべて = A）を超えるスコープの逸脱は
+5つの成果物のいずれにも見当たらなかった: サーキットブレーカーも、
+出力スクラバーも、コンポーネント単位の障害分離も導入されておらず、
+いずれの質問でも不採用となった選択肢Bと整合している。

@@ -1,62 +1,65 @@
-# Services — GitHub Actions Workflow Run Analyzer CLI
+# サービス — GitHub Actions Workflow Run Analyzer CLI
 
-> Source: `components.md`, `application-design-questions.md`. Consumes
-> `inception/practices-discovery/team-practices.md`.
+> ソース: `components.md`、`application-design-questions.md`。参照:
+> `inception/practices-discovery/team-practices.md`。
 
-## Service topology
+## サービストポロジー
 
-This is a **single-process, single-deployable modular monolith** (Q7 = A) —
-there are no independently deployed or independently scaled "services" in
-the distributed-systems sense. The four components in `components.md`
-(CliRunner, Collector, Reporter, WorkflowRunRepository) are the closest
-equivalent to "services" this stage produces, and they are documented here
-in that role.
+これは**単一プロセス、単一デプロイのモジュラーモノリス**である
+（Q7 = A）— 分散システムの意味での独立してデプロイ/独立してスケール
+される「サービス」は存在しない。`components.md` の4つのコンポーネント
+（CliRunner、Collector、Reporter、WorkflowRunRepository）が、この
+ステージが生み出す「サービス」に最も近い等価物であり、その役割で
+ここに文書化する。
 
-## Orchestration pattern: orchestration, not choreography
+## オーケストレーションパターン: オーケストレーション、コレオグラフィではない
 
-`CliRunner` is the single orchestrator: it directly invokes `Collector` or
-`Reporter` and owns the end-to-end flow of one CLI invocation. Neither
-`Collector` nor `Reporter` invoke each other, and neither publishes events
-for the other to react to — there is no choreography, no message broker,
-and no shared event bus (Q2). The only cross-component signal beyond a
-direct call/return is the `onProgress` callback `CliRunner` passes into
-`Collector` (Q2 = B), which is still a synchronous, in-process mechanism.
+`CliRunner` は唯一のオーケストレーターである: `Collector` または
+`Reporter` を直接呼び出し、1回の CLI 起動のエンドツーエンドのフロー
+を所有する。`Collector` と `Reporter` は互いを呼び出すこともなく、
+互いが反応するためのイベントを発行することもない — コレオグラフィ
+もメッセージブローカーも共有イベントバスも存在しない（Q2）。直接の
+呼び出し/戻り値以外の唯一のコンポーネント間シグナルは、`CliRunner`
+が `Collector` に渡す `onProgress` コールバック（Q2 = B）であり、
+これも依然として同期的なインプロセスの仕組みである。
 
-## Communication contracts
+## 通信契約
 
-| From | To | Mechanism | Contract |
+| From | To | 仕組み | 契約 |
 |---|---|---|---|
-| CliRunner | Collector | direct async function call | `collectRuns(repo, { onProgress }) → Promise<Result<CollectSummary, CollectError>>` |
-| CliRunner | Reporter | direct async function call | `generateReports(repo) → Promise<Result<ReportSummary, ReportError>>` |
-| Collector | WorkflowRunRepository | direct async function call | `findExistingRunIds`, `saveRuns` |
-| Reporter | WorkflowRunRepository | direct async function call | `queryRunsByRepo` |
-| Collector | GitHub Actions API (external) | HTTPS via `@octokit` | paginated REST calls, retried per Q6 |
-| Reporter | filesystem (external) | Node `fs` writes | HTML + JSON report files |
-| WorkflowRunRepository | DuckDB file (external) | DuckDB Node binding | local embedded database, no network |
+| CliRunner | Collector | 直接の非同期関数呼び出し | `collectRuns(repo, { onProgress }) → Promise<Result<CollectSummary, CollectError>>` |
+| CliRunner | Reporter | 直接の非同期関数呼び出し | `generateReports(repo) → Promise<Result<ReportSummary, ReportError>>` |
+| Collector | WorkflowRunRepository | 直接の非同期関数呼び出し | `findExistingRunIds`、`saveRuns` |
+| Reporter | WorkflowRunRepository | 直接の非同期関数呼び出し | `queryRunsByRepo` |
+| Collector | GitHub Actions API（外部） | `@octokit` 経由の HTTPS | ページネーション付き REST 呼び出し、Q6 に従いリトライあり |
+| Reporter | ファイルシステム（外部） | Node `fs` 書き込み | HTML + JSON レポートファイル |
+| WorkflowRunRepository | DuckDB ファイル（外部） | DuckDB Node バインディング | ローカルの組み込みデータベース、ネットワークなし |
 
-All in-process calls return `Result<T, E>` (`neverthrow`, Q5) rather than
-throwing — this is the uniform "service contract" style across every
-component boundary in this system, standing in for a network API contract
-since there is no network between these components.
+すべてのインプロセス呼び出しは、スローする代わりに `Result<T, E>`
+（`neverthrow`、Q5）を返す — これはこのシステムのすべてのコンポー
+ネント境界に共通する「サービス契約」のスタイルであり、これらの
+コンポーネント間にネットワークが存在しないことを踏まえ、ネットワーク
+API 契約の代わりとなるものである。
 
-## Lifecycle and scaling characteristics
+## ライフサイクルとスケーリングの特性
 
-- **Lifecycle:** Each CLI invocation is a single, short-lived process —
-  start, run one command (`collect` or `report`), exit. No long-running
-  server process, no background workers (C2: manual invocation only).
-- **Scaling:** Not applicable in the traditional sense — there is one user
-  running one command at a time against one local DuckDB file (NFR1: small
-  scale, hundreds to a few thousand runs). No concurrent-invocation
-  handling is designed at this stage (not named in any FR/NFR); if this
-  ever matters it belongs in a later NFR Requirements/NFR Design pass, not
-  invented here.
-- **State:** All state lives in the DuckDB file that `WorkflowRunRepository`
-  owns. `CliRunner`, `Collector`, and `Reporter` are stateless between
-  invocations.
+- **ライフサイクル:** それぞれの CLI 起動は単一の短命プロセスである
+  — 開始し、1つのコマンド（`collect` または `report`）を実行し、
+  終了する。長時間稼働するサーバープロセスも、バックグラウンド
+  ワーカーもない（C2: 手動起動のみ）。
+- **スケーリング:** 従来の意味では該当しない — 1人のユーザーが一度に
+  1つのコマンドを1つのローカル DuckDB ファイルに対して実行する
+  （NFR1: 小規模、数百〜数千件の実行）。同時起動の処理はこのステージ
+  では設計されていない（どの FR/NFR にも命名されていない）。もしこれ
+  が将来問題になるなら、それは後の NFR Requirements/NFR Design の
+  パスで扱うべきであり、ここで作り出すものではない。
+- **State:** すべての状態は `WorkflowRunRepository` が所有する DuckDB
+  ファイルに存在する。`CliRunner`、`Collector`、`Reporter` は起動間
+  でステートレスである。
 
-## Cloud/infrastructure services
+## クラウド/インフラストラクチャサービス
 
-None. No AWS or other cloud service is part of this system (Q8 = A) — this
-is a local CLI tool per NFR5 and `team-practices.md`'s Deployment section.
-`aidlc-aws-platform-agent` has no service-mapping contribution to this
-artifact.
+なし。このシステムには AWS もその他のクラウドサービスも含まれない
+（Q8 = A）— これは NFR5 と `team-practices.md` の Deployment 節に
+従うローカル CLI ツールである。`aidlc-aws-platform-agent` はこの
+成果物に貢献するサービスマッピングを持たない。

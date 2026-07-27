@@ -1,41 +1,41 @@
-# Tech Stack Decisions — Unit: cli-analyzer
+# 技術スタックの決定 — Unit: cli-analyzer
 
-> Source: `nfr-requirements-questions.md` Q7 (= A). Consumes
-> `inception/practices-discovery/team-practices.md` (original stack
-> decision), `inception/requirements-analysis/requirements.md` (C3).
+> ソース: `nfr-requirements-questions.md` Q7 (= A)。
+> `inception/practices-discovery/team-practices.md`（元々のスタック決定）、
+> `inception/requirements-analysis/requirements.md` (C3) を参照。
 
-## No new stack decisions (Q7 = A)
+## 新しいスタック決定なし (Q7 = A)
 
-This stage adds no new technology to the stack already fixed by
-`practices-discovery`/`team-practices.md` (C3 in `requirements.md`).
-Restated here for this stage's completeness requirement, with rationale:
+このステージは、すでに`practices-discovery`/`team-practices.md`
+（`requirements.md`のC3）で確定しているスタックに新しい技術を
+追加しない。このステージの完全性要件のためにここで再掲し、根拠を添える:
 
-| Technology | Purpose | Rationale |
+| 技術 | 目的 | 根拠 |
 |---|---|---|
-| TypeScript / Node.js | Language/runtime | Fixed by `team-practices.md`'s Code Style section |
-| `@octokit` | GitHub Actions API client | Isolated entirely within `Collector` per the layer-mirrored source structure |
-| DuckDB Node binding | Local embedded storage | Fast to instantiate in-memory/file-backed; no server process needed, matching this tool's local-only deployment model |
-| `commander` | CLI argument parsing | Standard, well-supported Node CLI framework |
-| `chart.js` | HTML report charting | Fixed by `team-practices.md`; no server-side rendering needed — static HTML output |
-| Biome | Lint + format | Fixed by `team-practices.md`, replaces ESLint+Prettier |
-| `neverthrow` | `Result<T, E>` error propagation | Fixed by `project.md`'s Code Style entry (ADR-002) |
+| TypeScript / Node.js | 言語/ランタイム | `team-practices.md`のCode Styleセクションで確定 |
+| `@octokit` | GitHub Actions APIクライアント | レイヤーミラー構成のソース構造に従い、`Collector`内に完全に隔離 |
+| DuckDB Nodeバインディング | ローカル組み込みストレージ | インメモリ/ファイルバックエンドで高速に起動でき、サーバープロセス不要。このツールのローカル専用デプロイモデルと一致 |
+| `commander` | CLI引数パース | 標準的でよくサポートされたNode CLIフレームワーク |
+| `chart.js` | HTMLレポートのチャート描画 | `team-practices.md`で確定。サーバーサイドレンダリング不要 — 静的HTML出力 |
+| Biome | Lint + フォーマット | `team-practices.md`で確定。ESLint+Prettierを置き換える |
+| `neverthrow` | `Result<T, E>`によるエラー伝播 | `project.md`のCode Style項目（ADR-002）で確定 |
 
-## Retry/backoff: no new dependency (Q7 = A, consistent with Q1)
+## リトライ/バックオフ: 新規依存関係なし (Q7 = A、Q1と整合)
 
-The retry/backoff sequence fixed in `reliability-requirements.md` (500ms
-base, 2x multiplier, 8s cap, 3 retries) is implemented as a small,
-direct helper function within `Collector` — no external retry/backoff
-library is added as a dependency. This keeps the dependency surface
-minimal for a workshop-scope tool where the retry logic itself is only a
-few lines (compute delay, `setTimeout`/`sleep`, retry), and avoids
-introducing a library whose own retry-policy abstractions would need to
-be learned and configured for a one-off use case.
+`reliability-requirements.md`で確定したリトライ/バックオフのシーケンス
+（基準500ms、倍率2倍、上限8秒、3回リトライ）は、`Collector`内の
+小さな直接的なヘルパー関数として実装される — 外部のリトライ/バックオフ
+ライブラリは依存関係として追加しない。これにより、workshopスコープの
+ツールにおける依存関係サーフェスを最小限に保つ。リトライロジック自体は
+数行にすぎず（遅延を計算し、`setTimeout`/`sleep`し、リトライする）、
+一度限りの用途のためにそれ自体のリトライポリシー抽象化を学習・設定する
+必要のあるライブラリを導入することを避けられる。
 
-## `--verbose`/`--debug` flag: no new dependency
+## `--verbose`/`--debug`フラグ: 新規依存関係なし
 
-The new CLI flag (`reliability-requirements.md`, Q6) is implemented using
-`commander`'s existing flag-parsing capability — no new logging library
-(e.g. `pino`, `winston`) is introduced. Diagnostic output is written
-directly to `process.stderr` via `console.error`, consistent with this
-tool's "no structured logging" position (Q6's scope — the flag adds more
-detail to existing terminal output, not a new logging subsystem).
+新しいCLIフラグ（`reliability-requirements.md`、Q6）は、`commander`の
+既存のフラグパース機能を用いて実装される — 新しいロギングライブラリ
+（例: `pino`、`winston`）は導入しない。診断出力は`console.error`経由で
+`process.stderr`に直接書き込まれ、このツールの「構造化ログなし」という
+立場（Q6のスコープ — このフラグは新しいロギングサブシステムではなく、
+既存のターミナル出力により多くの詳細を追加するもの）と整合している。

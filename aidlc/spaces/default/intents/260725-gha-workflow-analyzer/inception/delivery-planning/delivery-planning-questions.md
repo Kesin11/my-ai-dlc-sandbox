@@ -1,170 +1,183 @@
-# Delivery Planning — Questions
+# Delivery Planning — 質問
 
-> Scope: workshop (Standard depth, Minimal test strategy). Single Unit of
-> Work (`cli-analyzer`, per `units-generation/unit-of-work.md`) with zero
-> inter-Unit dependency edges. `team.md`'s Walking Skeleton section already
-> affirms the first Bolt is a gated walking skeleton exercising
-> **GitHub API fetch → DuckDB store → minimal report output**; this stage
-> does not re-ask whether to run a skeleton, only how to slice the rest of
-> the single Unit into Bolts around it.
+> スコープ: workshop（Standard depth、Minimal test strategy）。単一の
+> Unit of Work（`cli-analyzer`、`units-generation/unit-of-work.md` に
+> 従う）で、ユニット間の依存エッジはゼロ。`team.md` の Walking
+> Skeleton 節はすでに、最初の Bolt が **GitHub API 取得 → DuckDB
+> 保存 → 最小限のレポート出力** を検証するゲート付きの walking
+> skeleton であることを確定している。このステージは skeleton を
+> 実行するかどうかを再度問うものではなく、単一ユニットの残りをどう
+> Bolt に分割するかのみを問う。
 
-## Strategic Questions (one answer per project)
+## 戦略的質問（プロジェクトごとに1回答）
 
-### Q1 — Bolt granularity within the single Unit
+### Q1 — 単一ユニット内での Bolt の粒度
 
-Since there is only one Unit of Work, Bolts are thin vertical slices
-through it rather than Unit bundles. How should the remaining (post-
-skeleton) work be sliced?
+Unit of Work は1つしか存在しないため、Bolt はユニットの束ではなく、
+それを貫く薄い垂直スライスである。残り（skeleton 後）の作業はどの
+ように分割すべきか？
 
-- A. Two more Bolts: (1) collection hardening — retry/backoff, pagination,
-  incremental filtering; (2) full reporting — complete HTML dashboard +
-  JSON + empty-store handling. *(Recommended — mirrors the two remaining
-  risk clusters: API robustness and report completeness.)*
-- B. One more Bolt bundling both collection-hardening and full-reporting
-  together after the skeleton.
-- C. Three more Bolts: split reporting into HTML and JSON separately.
-- D. A different split (please specify).
-- X. Other (please specify)
-
-[Answer]: A
-
-### Q2 — Sequencing heuristic
-
-Which heuristic orders the Bolts?
-
-- A. Walking-skeleton-first, then risk-first (collection robustness before
-  full reporting, since API/data correctness is the higher-risk area and
-  reporting depends on the data collection being trustworthy).
-- B. Walking-skeleton-first, then value-first (full reporting next, since
-  the HTML dashboard is the most user-visible deliverable).
-- C. WSJF-style scoring (specify weightings on risk/value/job-size).
-- D. Strict topological order only (defer to the DAG with no economic
-  re-ordering).
-- X. Other (please specify)
-
-[Answer]: B — with a resume-review clarification: this selects the
-*value-first framing* for how Bolt 3 (reporting) is described and demoed
-(its confidence hypothesis and demo emphasize user-visible value), not a
-re-ordering of Q1's fixed Bolt slices. Q1's answer A already fixes the
-literal order as (1) collection hardening, (2) full reporting — confirmed
-unchanged (see contradiction resolution below).
-
-### Q3 — Parallel vs. sequential Bolts
-
-Can Bolts run in parallel through Construction, or is this pipeline
-strictly sequential?
-
-- A. Strictly sequential — one Unit, one Bolt at a time; each Bolt builds
-  directly on the previous Bolt's code (Collector/Repository/Reporter
-  evolve incrementally in place). *(Recommended — matches the single-
-  developer, single-Unit, modular-monolith shape; no independent
-  workstreams exist to parallelize.)*
-- B. Parallel — later Bolts can start before earlier ones finish.
-- X. Other (please specify)
-
-[Answer]: A — Corrected from an initial "B" mis-selection during resume
-review: this project's 3 Bolts extend the same single-Unit codebase in
-place (Bolt 2 builds directly on Bolt 1's code, Bolt 3 on Bolt 2's), so
-strict sequential execution is confirmed to avoid merge conflicts.
-
-### Q4 — External dependencies / gated items
-
-Are there external dependencies (APIs, data availability, approvals,
-external-team hand-offs) that gate any Bolt?
-
-- A. None beyond the GitHub Actions API itself, which every Bolt already
-  depends on directly (not a scheduling gate — it's available on demand,
-  not owned by another team, and has no lead time). `external-dependency-
-  map.md` will be lightweight/empty.
-- B. Yes — GitHub API rate limits should be tracked as a soft external
-  constraint on collection-heavy Bolts.
-- C. Yes — something else (please specify: owner, lead time, which Bolt it
-  blocks, mitigation).
-- X. Other (please specify)
+- A. さらに2つの Bolt: (1) 収集の堅牢化 — リトライ/バックオフ、
+  ページネーション、増分フィルタリング; (2) 完全なレポーティング —
+  完全な HTML ダッシュボード + JSON + 空ストア処理。*（推奨 — 残る
+  2つのリスククラスター、すなわち API の堅牢性とレポートの完全性を
+  反映している。）*
+- B. skeleton の後に、収集の堅牢化と完全なレポーティングを合わせて
+  1つの Bolt にまとめる。
+- C. さらに3つの Bolt: レポーティングを HTML と JSON に分けて分割する。
+- D. 別の分割（内容を記載してください）。
+- X. その他（内容を記載してください）
 
 [Answer]: A
 
-### Q5 — Mob / team assignment
+### Q2 — シーケンシングのヒューリスティック
 
-`ideation/team-formation` did not run for this workshop-scope intent (no
-`team-formation` artifact on disk). Per this stage's fallback rule, should
-all Bolts default to `aidlc-developer-agent` (AI-only, no human team
-formed)?
+どのヒューリスティックが Bolt の順序を決めるか？
 
-- A. Yes — all Bolts executed by `aidlc-developer-agent`.
-- B. No — a human team should co-own one or more Bolts (please specify
-  which Bolt(s) and who).
-- X. Other (please specify)
+- A. Walking-skeleton を最初に、その後リスク優先（レポーティングは
+  データ収集が信頼できることに依存するため、API/データの正しさが
+  より高リスクな領域であることから、完全なレポーティングより前に
+  収集の堅牢性を行う）。
+- B. Walking-skeleton を最初に、その後価値優先（HTML ダッシュボード
+  が最もユーザーに見える成果物であるため、次に完全なレポーティング
+  を行う）。
+- C. WSJF 方式のスコアリング（リスク/価値/ジョブサイズの重み付けを
+  指定してください）。
+- D. 厳密なトポロジカル順序のみ（経済的な並び替えなしで DAG に従う）。
+- X. その他（内容を記載してください）
+
+[Answer]: B — レビュー再開時の明確化を伴う: これは Bolt 3
+（レポーティング）がどう記述・デモされるか（その confidence
+hypothesis と demo はユーザーに見える価値を強調する）についての
+*価値優先のフレーミング*を選ぶものであり、Q1 の固定された Bolt
+分割を並び替えるものではない。Q1 の回答 A はすでに文字通りの順序を
+(1) 収集の堅牢化、(2) 完全なレポーティングとして固定しており、変更
+なしで確認済み（下記の矛盾解決を参照）。
+
+### Q3 — 並列 vs. 逐次の Bolt
+
+Bolt は Construction を並列で進めることができるか、それともこの
+パイプラインは厳密に逐次的か？
+
+- A. 厳密に逐次的 — 1つのユニット、一度に1つの Bolt。各 Bolt は
+  直前の Bolt のコードの上に直接構築する（Collector/Repository/
+  Reporter がその場でインクリメンタルに進化する）。*（推奨 — 単一
+  開発者、単一ユニット、モジュラーモノリスの形状に合致する。並列化
+  できる独立したワークストリームは存在しない。）*
+- B. 並列 — 後の Bolt は前の Bolt が終わる前に開始できる。
+- X. その他（内容を記載してください）
+
+[Answer]: A — レビュー再開時に初期の「B」誤選択から修正: この
+プロジェクトの3つの Bolt は同じ単一ユニットのコードベースをその場で
+拡張する（Bolt 2 は Bolt 1 のコードの上に直接構築し、Bolt 3 は
+Bolt 2 の上に構築する）ため、マージコンフリクトを避けるために厳密な
+逐次実行が確認された。
+
+### Q4 — 外部依存/ゲートされた項目
+
+どの Bolt もゲートする外部依存（API、データの可用性、承認、外部
+チームへの引き継ぎ）は存在するか？
+
+- A. GitHub Actions API そのもの以外にはない。すでにすべての Bolt
+  がこれに直接依存している（スケジューリング上のゲートではない —
+  オンデマンドで利用可能であり、他チームが所有するものでもなく、
+  リードタイムもない）。`external-dependency-map.md` は軽量/空に
+  なる。
+- B. あり — GitHub API のレート制限は、収集を多く行う Bolt に対する
+  ソフトな外部制約として追跡すべきである。
+- C. あり — その他（内容を記載してください: 所有者、リードタイム、
+  どの Bolt をブロックするか、緩和策）。
+- X. その他（内容を記載してください）
 
 [Answer]: A
 
-## Per-Bolt Questions
+### Q5 — Mob/チームの割り当て
 
-Answered once per Bolt in the plan (Bolt 1 = walking skeleton is fixed by
-`team.md`; Bolts 2–3 follow Q1/Q2 above). Recorded directly in
-`bolt-plan.md` rather than re-listed here, since Q1–Q4 above already
-determine every per-Bolt field (bundled Units, DoD, confidence hypothesis,
-mob) for this single-Unit project — there is no per-Bolt branching left
-to ask about at Standard depth. If you'd like to override any individual
-Bolt's Definition of Done or confidence hypothesis, answer as "Other"
-above or note it in Q1/Q2's [Answer] tag.
+`ideation/team-formation` はこの workshop スコープの intent では
+実行されなかった（ディスク上に `team-formation` の成果物が存在しない）。
+このステージのフォールバックルールに従い、すべての Bolt はデフォルト
+で `aidlc-developer-agent`（AI のみ、人間のチーム編成なし）とすべき
+か？
 
-## Consolidated Summary Confirmation
+- A. はい — すべての Bolt を `aidlc-developer-agent` が実行する。
+- B. いいえ — 人間のチームが1つ以上の Bolt を共同で所有すべきである
+  （どの Bolt か、誰かを記載してください）。
+- X. その他（内容を記載してください）
 
-**Prompt:** Does this all look correct before I generate the artifact?
+[Answer]: A
 
-- Looks correct — Generate the artifact from these answers
-- Request changes — Revise one or more answers before generation
+## Bolt ごとの質問
 
-[Answer]: Request changes — "mainへのマージはしないでください。aidlc_v2をベースのブランチとして、
-派生ブランチを作成するならここから切って作業してほしい" (Do not merge to
-`main`. Use `aidlc_v2` as the base branch — any derived/Bolt branches should
-branch from `aidlc_v2`, not `main`.)
+計画中の Bolt ごとに1回回答（Bolt 1 = walking skeleton は `team.md`
+によって固定済み。Bolt 2〜3 は上記の Q1/Q2 に従う）。この単一ユニット
+プロジェクトでは、上記の Q1〜Q4 がすでに（バンドルされたユニット、
+DoD、confidence hypothesis、mob といった）Bolt ごとのすべての項目を
+決定しているため、ここで再列挙するのではなく `bolt-plan.md` に直接
+記録する — Standard depth において、これ以上尋ねるべき Bolt ごとの
+分岐は残っていない。個々の Bolt の Definition of Done や confidence
+hypothesis を上書きしたい場合は、上記の「その他」として回答するか、
+Q1/Q2 の [Answer] タグに注記してください。
 
-### Q6 — Way of Working override: base/merge branch
+## 統合サマリー確認
 
-`org.md`/`team.md`'s Way of Working section defaults Construction worktrees
-to base branch `main`, merge target `main`. The human has explicitly
-overridden this for this intent:
+**Prompt:** 成果物を生成する前に、これらすべてが正しいか確認します
+か？
 
-- **Base branch:** `aidlc_v2` (not `main`)
-- **Merge target:** `aidlc_v2` (not `main`)
-- Bolt branches still squash-merge into the merge target, one commit per
-  Bolt named by the Bolt slug, per the unmodified part of `team.md`'s Way
-  of Working section.
+- 正しい — この回答から成果物を生成する
+- 変更を要求 — 生成前に1つ以上の回答を修正する
 
-[Answer]: A — Confirmed: base branch = `aidlc_v2`, merge target = `aidlc_v2`
-for every Bolt branch in this intent's Construction phase. This
-project-level override is recorded in `bolt-plan.md` /
-`risk-and-sequencing-rationale.md` and surfaced at the §13 learnings ritual
-as a candidate correction to `project.md`'s Way of Working section (default
-`org.md`/`team.md` guidance is `main`; this repo's actual trunk for this
-initiative is `aidlc_v2`).
+[Answer]: 変更を要求 — "mainへのマージはしないでください。aidlc_v2をベースのブランチとして、
+派生ブランチを作成するならここから切って作業してほしい" (main へは
+マージしないでください。`aidlc_v2` をベースブランチとして使い、派生
+の/Bolt ブランチを作るなら `main` ではなく `aidlc_v2` から切って
+作業してほしい。)
 
-### Q7 — Contradiction resolution: Bolt order (Q1 vs. Q2)
+### Q6 — Way of Working の上書き: ベース/マージブランチ
 
-Q1=A fixed the literal Bolt order as (1) collection hardening,
-(2) full reporting. Q2=B's "value-first" heuristic, read literally,
-would put reporting before hardening — a contradiction surfaced during
-resume review.
+`org.md`/`team.md` の Way of Working 節は、Construction のワーク
+ツリーのデフォルトをベースブランチ `main`、マージ先 `main` としている。
+人間はこの intent についてこれを明示的に上書きした:
 
-- A. Bolt 2 = collection hardening, Bolt 3 = full reporting (honor Q1's
-  literal order; Q2's value-first framing applies only to how Bolt 3 is
-  described/demoed, not to re-ordering).
-- B. Bolt 2 = full reporting, Bolt 3 = collection hardening (honor Q2's
-  value-first heuristic literally; re-order relative to Q1).
-- X. Other (please specify)
+- **ベースブランチ:** `aidlc_v2`（`main` ではない）
+- **マージ先:** `aidlc_v2`（`main` ではない）
+- Bolt ブランチは、`team.md` の Way of Working 節の変更されていない
+  部分に従い、依然としてマージ先へ squash-merge され、Bolt の
+  スラッグで命名された1コミットとなる。
 
-[Answer]: A — Bolt 2 = collection hardening, Bolt 3 = full reporting.
-Confirmed via resume-review clarification.
+[Answer]: A — 確認済み: この intent の Construction フェーズにおける
+すべての Bolt ブランチについて、ベースブランチ = `aidlc_v2`、
+マージ先 = `aidlc_v2`。このプロジェクトレベルの上書きは
+`bolt-plan.md` / `risk-and-sequencing-rationale.md` に記録され、
+§13 の学習儀式において `project.md` の Way of Working 節に対する
+修正候補として提示される（`org.md`/`team.md` のデフォルトガイダンス
+は `main` だが、このイニシアチブにおけるこのリポジトリの実際の
+トランクは `aidlc_v2` である）。
 
-## Consolidated Summary Confirmation (re-confirmed)
+### Q7 — 矛盾解決: Bolt の順序（Q1 vs. Q2）
 
-**Prompt:** With the branch-base correction (Bolt branches off `aidlc_v2`,
-squash-merge into `aidlc_v2`, not `main`) applied, does everything else look
-correct before generating the artifacts?
+Q1=A は文字通りの Bolt 順序を (1) 収集の堅牢化、(2) 完全なレポー
+ティングとして固定した。Q2=B の「価値優先」ヒューリスティックを
+文字通りに読むと、レポーティングを堅牢化より前に置くことになり —
+レビュー再開時にこの矛盾が表面化した。
 
-- Looks correct — Generate the artifact from these answers
-- Request changes — Revise further before generation
+- A. Bolt 2 = 収集の堅牢化、Bolt 3 = 完全なレポーティング（Q1 の
+  文字通りの順序を尊重する。Q2 の価値優先のフレーミングは、順序の
+  並び替えではなく Bolt 3 がどう記述/デモされるかにのみ適用される）。
+- B. Bolt 2 = 完全なレポーティング、Bolt 3 = 収集の堅牢化（Q2 の
+  価値優先ヒューリスティックを文字通り尊重する。Q1 に対して並び
+  替える）。
+- X. その他（内容を記載してください）
 
-[Answer]: Looks correct — Generate the artifact from these answers
+[Answer]: A — Bolt 2 = 収集の堅牢化、Bolt 3 = 完全なレポーティング。
+レビュー再開時の明確化を経て確認済み。
+
+## 統合サマリー確認（再確認）
+
+**Prompt:** ブランチベースの修正（Bolt ブランチは `main` ではなく
+`aidlc_v2` から分岐し、`aidlc_v2` へ squash-merge する）を適用した
+上で、成果物を生成する前に他のすべてが正しいか確認しますか？
+
+- 正しい — この回答から成果物を生成する
+- 変更を要求 — 生成前にさらに修正する
+
+[Answer]: 正しい — この回答から成果物を生成する

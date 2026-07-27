@@ -1,42 +1,41 @@
-# Load Test Results — GitHub Actions Workflow Run Analyzer CLI
+# 負荷テスト結果 — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `construction/cli-analyzer/nfr-requirements/performance-requirements.md`,
-> `construction/cli-analyzer/nfr-requirements/scalability-requirements.md`,
-> `construction/cli-analyzer/nfr-design/performance-design.md`,
-> `construction/cli-analyzer/nfr-design/scalability-design.md`,
-> `operation/observability-setup/dashboards.md`.
+> `construction/cli-analyzer/nfr-requirements/performance-requirements.md`、
+> `construction/cli-analyzer/nfr-requirements/scalability-requirements.md`、
+> `construction/cli-analyzer/nfr-design/performance-design.md`、
+> `construction/cli-analyzer/nfr-design/scalability-design.md`、
+> `operation/observability-setup/dashboards.md` を参照する。
 
-## Results: none — no load test executed (Q1 = A)
+## 結果: なし — 負荷テストは実行されていない（Q1 = A）
 
-Consistent with `load-test-plan.md`: no load test was planned, so none
-was executed and no latency/throughput/error-rate numbers are recorded
-here. This document exists to make that "no results" outcome explicit
-and traceable, following the same pattern
-`operation/environment-provisioning/validation-report.md` used for its
-own "not applicable" outcome, rather than silently omitting the expected
-artifact.
+`load-test-plan.md`と整合し、負荷テストは計画されなかったため実行も
+されておらず、レイテンシ/スループット/エラー率の数値はここには記録され
+ていない。この文書は、その「結果なし」という結果を明示的かつ追跡可能に
+するために存在する。これは、想定される成果物を黙って省略するのではなく、
+`operation/environment-provisioning/validation-report.md`が自身の
+「該当なし」という結果に用いたのと同じパターンに従うものである。
 
-## Bottleneck analysis (Q2 = B: declined)
+## ボトルネック分析（Q2 = B: 却下）
 
-No informal bottleneck notes are recorded at this stage — the
-sequential-pagination and in-memory-aggregation properties are already
-documented in `performance-design.md` itself (restated there, not
-duplicated speculatively here).
+このステージでは非公式なボトルネックに関するメモは記録されない —
+逐次ページネーションとインメモリ集計という特性は、`performance-design.md`
+自体に既に文書化されている（そこで再掲されているのみで、ここで推測を
+交えて重複記載することはしない）。
 
-## Auto-scaling validation (Q3 = A: not applicable)
+## オートスケーリングの検証（Q3 = A: 該当なし）
 
-No auto-scaling validation was performed — `scalability-design.md`
-already established there is no compute layer, no auto-scaling rules,
-and no capacity threshold for this single-process CLI to validate
-against.
+オートスケーリングの検証は実施されていない — `scalability-design.md`は
+既に、この単一プロセスCLIにはコンピュートレイヤーもオートスケーリング
+ルールも、検証対象となるキャパシティ閾値も存在しないと確立している。
 
-## What was already verified, elsewhere (restated for traceability)
+## 既に別の場所で検証済みの内容（追跡可能性のために再掲）
 
-- `construction/build-and-test/build-test-results.md` — functional
-  correctness (23/23 tests), not performance.
-- `operation/deployment-execution/smoke-test-results.md` — a functional
-  smoke test of the built binary, not a load/performance test.
+- `construction/build-and-test/build-test-results.md` — 機能的正しさ
+  （23/23テスト）であり、パフォーマンスではない。
+- `operation/deployment-execution/smoke-test-results.md` — ビルドされた
+  バイナリの機能的なスモークテストであり、負荷/パフォーマンステストでは
+  ない。
 
-Neither substitutes for a load test; both are cited here only to make
-clear this stage did not silently skip verification that already
-happened elsewhere under a different name.
+いずれも負荷テストの代替にはならない。両者をここで引用しているのは、
+このステージが別の名前で既に行われた検証を黙って飛ばしたわけではない
+ことを明確にするためのみである。

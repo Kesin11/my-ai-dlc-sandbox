@@ -1,55 +1,51 @@
-# CI Pipeline Questions — GitHub Actions Workflow Run Analyzer CLI
+# CIパイプラインに関する質問 — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `construction/cli-analyzer/code-generation/code-summary.md`,
-> `construction/build-and-test/{build-and-test-summary,build-test-results}.md`.
-> No `.github/workflows/` exists yet in this repo — greenfield CI setup.
+> `construction/cli-analyzer/code-generation/code-summary.md`、
+> `construction/build-and-test/{build-and-test-summary,build-test-results}.md` を参照する。
+> このリポジトリには `.github/workflows/` はまだ存在しない — グリーンフィールドのCIセットアップ。
 
-## Q1: CI tool
+## Q1: CIツール
 
-A) GitHub Actions — the repo is hosted on GitHub already, no new
-   external CI account/service needed, and it's a natural fit for a tool
-   whose own subject matter *is* GitHub Actions data
-B) CodeBuild/CodePipeline (AWS-native)
+A) GitHub Actions — リポジトリはすでにGitHubでホストされており、新たな外部CIアカウント／サービスは不要で、
+   自身の対象データがまさにGitHub Actionsのデータであるツールにとって自然な選択
+B) CodeBuild/CodePipeline（AWSネイティブ）
 C) Jenkins
-D) No CI for now — build/test locally only
+D) 今のところCIは不要 — ローカルでのビルド／テストのみ
 
-[Answer]: D) No CI for now — build/test locally only
+[回答]: D) 今のところCIは不要 — ローカルでのビルド／テストのみ
 
-## Q2: Branch strategy the pipeline should trigger on
+## Q2: パイプラインがトリガーすべきブランチ戦略
 
-A) Follow `project.md`'s recorded override for this intent: PR/push
-   triggers against `aidlc_v2` (this intent's base/merge branch), not
-   `main` — `org.md`'s trunk-based default is superseded here per the
-   explicit human override already on record
-B) Trigger against `main` only (ignore the intent-level branch override)
-C) Trigger against both `aidlc_v2` and `main`
+A) この意図に関する `project.md` の記録された上書きに従う: `main` ではなくこの意図のベース／マージブランチである
+   `aidlc_v2` に対するPR/pushトリガー — `org.md` のトランクベースのデフォルトは、すでに記録されている明示的な
+   人間による上書きによってここでは置き換えられている
+B) `main` のみに対してトリガーする（意図レベルのブランチ上書きを無視する）
+C) `aidlc_v2` と `main` の両方に対してトリガーする
 
-[Answer]: A) Follow `project.md`'s recorded override — `aidlc_v2` (recorded
-now for when CI is set up; no CI runs yet per Q1)
+[回答]: A) `project.md` の記録された上書きに従う — `aidlc_v2`（CIが設定される時のために今記録しておく。Q1により
+現時点ではCIは実行されない）
 
-## Q3: Quality gates required before merge
+## Q3: マージ前に必要な品質ゲート
 
-A) Build (`tsc`) + typecheck (`tsc --noEmit`) + lint (`biome check`) +
-   unit tests (`vitest run`) — all four already pass locally per
-   `build-test-results.md`; wire them as one required CI job, blocking
-   on any failure (per `org.md`'s "linter failure blocks the PR" and
-   this project's Minimal test-strategy floor)
-B) Same as A, plus a coverage-percentage gate
-C) Tests only (skip lint/typecheck as separate gates)
+A) ビルド（`tsc`）＋型チェック（`tsc --noEmit`）＋リント（`biome check`）＋ユニットテスト（`vitest run`）— これら4つは
+   `build-test-results.md` によればすでにローカルですべて通過している。1つの必須CIジョブとして配線し、いずれかが
+   失敗した場合はブロックする（`org.md` の「リント失敗はPRをブロックする」と、このプロジェクトの最小テスト戦略の
+   下限に基づく）
+B) Aと同様に加えて、カバレッジ率のゲートを追加する
+C) テストのみ（リント／型チェックは別ゲートとしない）
 
-[Answer]: A) Build + typecheck + lint + unit tests — all four already pass
-locally per `build-test-results.md`; recorded as the required set for
-whenever CI is wired up, and as the manual pre-push checklist until then
+[回答]: A) ビルド＋型チェック＋リント＋ユニットテスト — これら4つは `build-test-results.md` によればすでにローカル
+ですべて通過している。CIが配線されるときの必須セットとして、またそれまでの間の手動プッシュ前チェックリストとして
+記録する
 
-## Q4: Artifact repositories
+## Q4: アーティファクトリポジトリ
 
-A) None — no package publish/distribution at this stage
-   (`team.md`'s Deployment section: local/internal use only, no
-   `npm publish`, no GitHub Releases); the CI job's only artifact is its
-   pass/fail status
-B) Publish a build artifact (e.g. `dist/` tarball) as a GitHub Actions
-   workflow artifact, without publishing to a registry
-C) Publish to npm registry
+A) なし — 本ステージではパッケージの公開／配布は行わない
+   （`team.md` のデプロイメントセクション: ローカル／社内利用のみ、`npm publish` なし、GitHub Releasesなし）。
+   CIジョブの唯一のアーティファクトは成功／失敗ステータスである
+B) ビルドアーティファクト（例: `dist/` のtarball）をレジストリに公開せずGitHub Actionsワークフローの
+   アーティファクトとして公開する
+C) npmレジストリに公開する
 
-[Answer]: A) None — no publish/distribution at this stage
-(`team.md`'s Deployment section)
+[回答]: A) なし — 本ステージでは公開／配布は行わない
+（`team.md` のデプロイメントセクション）

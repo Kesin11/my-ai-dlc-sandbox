@@ -1,93 +1,95 @@
-# Runbooks — GitHub Actions Workflow Run Analyzer CLI
+# ランブック — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `operation/observability-setup/dashboards.md`,
-> `operation/observability-setup/alarms.md`,
-> `construction/cli-analyzer/nfr-design/reliability-design.md`,
-> `construction/cli-analyzer/nfr-design/security-design.md`. This stage's
-> `deployment-architecture.md` input does not exist — `infrastructure-design`
-> self-skipped (no cloud/AWS infrastructure per
-> `application-design/services.md` Q8 = A). No SSM Automation library or
-> AWS Incident Manager integration exists for a local-only CLI; `alarms.md`
-> already established there is no paging/on-call rotation to trigger a
-> runbook. These are manual diagnostic steps a developer follows
-> themselves when a single CLI invocation exits non-zero.
+> `operation/observability-setup/dashboards.md`、
+> `operation/observability-setup/alarms.md`、
+> `construction/cli-analyzer/nfr-design/reliability-design.md`、
+> `construction/cli-analyzer/nfr-design/security-design.md` を参照。本ステー
+> ジが入力とする`deployment-architecture.md`は存在しない — `infrastructure-design`
+> は自己スキップした(`application-design/services.md`のQ8 = Aによりクラウ
+> ド/AWSインフラなし)。ローカル専用のCLIには、SSM Automationライブラリも
+> AWS Incident Managerとの連携も存在しない。`alarms.md`ではすでに、ランブ
+> ックを発動させるページング/オンコールのローテーションが存在しないことが
+> 確立されている。以下は、単発のCLI実行が非ゼロで終了した際に開発者自身が
+> 実施する手動の診断手順である。
 
-## Position: no SSM Automation library
+## 立場: SSM Automationライブラリは存在しない
 
-There is no AWS account, no SSM-managed instance, and no automation
-document to author (`environment-inventory.md`: no cloud environments).
-The five runbook entries below (Q1 = A: built directly around the
-existing `ExitCode`/`CollectError` taxonomy, no new failure modes
-invented) are plain manual steps, triggered by reading the tool's own
-exit code and stderr message (`dashboards.md`'s golden signals).
+AWSアカウントも、SSM管理対象のインスタンスも、作成すべきオートメーション
+ドキュメントも存在しない(`environment-inventory.md`: クラウド環境なし)。
+以下の5つのランブック項目(Q1 = A: 既存の`ExitCode`/`CollectError`分類体系
+に直接沿って構築し、新しい失敗モードは考案しない)は、ツール自身の終了
+コードとstderrメッセージ(`dashboards.md`のゴールデンシグナル)を読み取る
+ことで発動する、単純な手動手順である。
 
-## Runbook: `ExitCode.Usage` (1)
+## ランブック: `ExitCode.Usage` (1)
 
-- **Trigger:** invocation exited 1 with a usage-error message.
-- **Cause:** missing/malformed CLI argument (e.g. `--repo` not supplied),
-  caught by `CliRunner`'s fail-before-dispatch validation (BR15) before
-  any network or storage call was made.
-- **Recovery:** re-run with corrected arguments per the message and
-  `README.md`'s usage section. No state was touched — safe to retry
-  immediately.
+- **発動条件:** 実行が使用方法エラーのメッセージとともに終了コード1で終了
+  した。
+- **原因:** CLI引数の欠落/不正な形式(例:`--repo`が未指定)であり、
+  ネットワークやストレージへの呼び出しが行われる前に、`CliRunner`の
+  ディスパッチ前バリデーション(BR15)によって捕捉されたもの。
+- **復旧:** メッセージと`README.md`の使用方法セクションに従い、引数を修正
+  して再実行する。状態は何も変更されていないため、即座に再実行して問題
+  ない。
 
-## Runbook: `ExitCode.ApiError` (2)
+## ランブック: `ExitCode.ApiError` (2)
 
-- **Trigger:** invocation exited 2, message names an authentication or
-  API failure.
-- **Cause:** either (a) `AuthError` — `GITHUB_TOKEN`/`GH_TOKEN` missing,
-  expired, or lacking required scopes (`security-design.md`'s credential
-  handling), or (b) `RetryExhaustedError` — a transient network/429
-  error survived all 4 attempts of the built-in retry/backoff
-  (`reliability-design.md`).
-- **Recovery:**
-  1. For an auth message: verify `GITHUB_TOKEN`/`GH_TOKEN` is set and
-     has required scopes (`gh auth status` if using the `gh` credential
-     helper), then re-run.
-  2. For a retry-exhausted message: the underlying GitHub API issue was
-     likely transient (rate limit, brief outage) — wait and re-run
-     `collect`; it is idempotent (dedup on run ID via
-     `findExistingRunIds`), so re-running is always safe.
+- **発動条件:** 実行が終了コード2で終了し、メッセージが認証またはAPIの
+  失敗を示している。
+- **原因:** (a) `AuthError` — `GITHUB_TOKEN`/`GH_TOKEN`が未設定、期限切れ、
+  または必要なスコープを欠いている(`security-design.md`の認証情報の取り
+  扱い)、あるいは(b) `RetryExhaustedError` — 一時的なネットワーク/429
+  エラーが、組み込みのリトライ&バックオフの4回の試行全てを生き延びた
+  (`reliability-design.md`)。
+- **復旧:**
+  1. 認証関連のメッセージの場合: `GITHUB_TOKEN`/`GH_TOKEN`が設定されており
+     必要なスコープを持っていることを確認し(`gh`の認証情報ヘルパーを使用
+     している場合は`gh auth status`)、再実行する。
+  2. リトライ枯渇のメッセージの場合: 元となったGitHub APIの問題はおそらく
+     一時的なもの(レート制限、短時間の障害)である — しばらく待ってから
+     `collect`を再実行する。run IDによる重複排除(`findExistingRunIds`)に
+     より冪等であるため、再実行は常に安全である。
 
-## Runbook: `ExitCode.StorageError` (3)
+## ランブック: `ExitCode.StorageError` (3)
 
-- **Trigger:** invocation exited 3, message names a storage failure
-  (e.g. "database file locked or inaccessible").
-- **Cause:** the local DuckDB file is locked by another process, the
-  directory is not writable, or disk is full
-  (`reliability-design.md`'s "Storage failure handling").
-- **Recovery:** confirm no other process (including a concurrent
-  invocation of this same tool) holds the DuckDB file open, confirm
-  write permission and free disk space on the file's directory, then
-  re-run. No retry is attempted automatically for storage failures
-  (retry scope is API-call-only, per `reliability-design.md`).
+- **発動条件:** 実行が終了コード3で終了し、メッセージがストレージの失敗を
+  示している(例:「データベースファイルがロックされているか、アクセスで
+  きない」)。
+- **原因:** ローカルのDuckDBファイルが別のプロセスによってロックされてい
+  る、ディレクトリが書き込み不可、またはディスクが満杯である
+  (`reliability-design.md`の「ストレージ障害の取り扱い」)。
+- **復旧:** 他のプロセス(このツール自体の同時実行も含む)がDuckDBファイル
+  を開いたままにしていないことを確認し、ファイルのディレクトリに書き込み
+  権限と空き容量があることを確認してから再実行する。ストレージ障害に対し
+  ては自動的なリトライは行われない(リトライの対象範囲はAPI呼び出しのみ、
+  `reliability-design.md`による)。
 
-## Runbook: `ExitCode.ReportError` (4)
+## ランブック: `ExitCode.ReportError` (4)
 
-- **Trigger:** invocation exited 4 during `report`.
-- **Cause:** either the HTML or JSON report file failed to write (e.g.
-  output path not writable, disk full) — `CollectError`'s `StorageError`
-  variant is distinct from `ReportError` (verified in
-  `code-summary.md`'s Review section); this exit code is
-  report-generation-specific.
-- **Recovery:** confirm the output directory is writable and has free
-  space, then re-run `report` — it reads already-collected data from the
-  DuckDB file and does not require re-running `collect`.
+- **発動条件:** `report`実行中に終了コード4で終了した。
+- **原因:** HTMLまたはJSONのレポートファイルのいずれかの書き込みに失敗した
+  (例:出力先パスが書き込み不可、ディスクフル)— `CollectError`の
+  `StorageError`バリアントは`ReportError`とは別物である
+  (`code-summary.md`のReviewセクションで確認済み)。この終了コードはレポ
+  ート生成に固有のものである。
+- **復旧:** 出力先ディレクトリが書き込み可能で空き容量があることを確認し、
+  `report`を再実行する — これはDuckDBファイルからすでに収集済みのデータを
+  読み込むだけであり、`collect`の再実行を必要としない。
 
-## Runbook: empty store
+## ランブック: 空のストア
 
-- **Trigger:** `report` produces an "empty store" condition
-  (`EmptyStoreError` per `domain-entities.md`).
-- **Cause:** `report` was invoked before any `collect` run persisted data
-  for the target repo.
-- **Recovery:** run `collect --repo <owner/repo>` first, then `report`.
+- **発動条件:** `report`で「空のストア」状態が発生する
+  (`domain-entities.md`による`EmptyStoreError`)。
+- **原因:** 対象リポジトリに対して`collect`が一度もデータを永続化する前に
+  `report`が実行された。
+- **復旧:** まず`collect --repo <owner/repo>`を実行し、その後`report`を
+  実行する。
 
-## What this project deliberately does NOT add (Q1 = A, Q3 = A)
+## 本プロジェクトが意図的に追加しないもの (Q1 = A, Q3 = A)
 
-- No runbook entry for failure modes outside the existing
-  `ExitCode`/`CollectError` taxonomy (e.g. speculative DuckDB file
-  corruption scenarios) — Q1 resolved to keep the runbook scoped to
-  what the code actually enumerates.
-- No new automated remediation beyond the existing retry/backoff — Q3
-  resolved that the existing mechanism is sufficient; every runbook
-  entry above is a manual step a developer executes themselves.
+- 既存の`ExitCode`/`CollectError`分類体系の外にある失敗モード(例:仮説上
+  のDuckDBファイル破損シナリオ)に対するランブック項目 — Q1により、
+  ランブックはコードが実際に列挙している範囲に留めることが決定された。
+- 既存のリトライ/バックオフを超える新しい自動化された復旧手段は追加しない
+  — Q3により、既存の仕組みで十分であると決定された。上記のランブック項目
+  はいずれも、開発者自身が実行する手動手順である。

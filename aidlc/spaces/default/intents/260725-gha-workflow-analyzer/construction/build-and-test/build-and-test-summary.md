@@ -1,74 +1,37 @@
-# Build and Test Summary — GitHub Actions Workflow Run Analyzer CLI
+# ビルド＆テストサマリー — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `construction/cli-analyzer/code-generation/{code-generation-plan,code-summary}.md`.
+> `construction/cli-analyzer/code-generation/{code-generation-plan,code-summary}.md` を参照する。
 
-## Overall build status and prerequisites
+## 全体のビルド状況と前提条件
 
-**Build-ready.** Prerequisites: Node ≥18, `npm install` (see
-`build-instructions.md` for the `duckdb`/native-binding postinstall note
-on package managers that block lifecycle scripts by default). No
-external services, no environment beyond an optional `GITHUB_TOKEN` (only
-needed for `collect`, not `report` or the test suite).
+**ビルド可能。** 前提条件: Node ≥18、`npm install`（デフォルトでライフサイクルスクリプトをブロックするパッケージマネージャーでの `duckdb`／ネイティブバインディングの postinstall に関する注意事項は `build-instructions.md` を参照）。外部サービスは不要で、`GITHUB_TOKEN`（`collect` にのみ必要で、`report` やテストスイートには不要）以外の環境変数も不要。
 
-## Test type inventory
+## テスト種別の一覧
 
-Minimal test strategy (per `team.md`'s Testing Posture — single Unit,
-workshop scope, no cross-unit integration surface, no performance target,
-no dedicated security-testing surface beyond the credential-handling unit
-test already in place):
+最小限のテスト戦略（`team.md` のテスト方針に基づく — 単一Unit、workshopスコープ、Unit間の統合面なし、性能目標なし、既存の資格情報取り扱いのユニットテスト以外に専用のセキュリティテスト面なし）:
 
-| Test type | Generated | Rationale |
+| テスト種別 | 生成有無 | 根拠 |
 |---|---|---|
-| Unit tests | Yes — `unit-test-instructions.md` | Minimal strategy floor |
-| Integration tests | No | Single Unit (`cli-analyzer`); its internal layer boundaries are already exercised by the CLI-layer unit tests calling into real `Collector`/`Reporter` |
-| Performance tests | No | `performance-design.md` fixed no latency/throughput target (NFR1) |
-| Security tests | No (covered inline) | `security-design.md`'s credential-handling requirement has a dedicated unit test (`collector.test.ts`); no server/auth-boundary/injection surface exists for this local CLI |
+| ユニットテスト | あり — `unit-test-instructions.md` | 最小戦略の下限 |
+| 統合テスト | なし | 単一Unit（`cli-analyzer`）。その内部レイヤー境界は、実際の `Collector`/`Reporter` を呼び出すCLIレイヤーのユニットテストによってすでに検証されている |
+| 性能テスト | なし | `performance-design.md` はレイテンシ／スループットの目標を定めていない（NFR1） |
+| セキュリティテスト | なし（インラインでカバー） | `security-design.md` の資格情報取り扱い要件は専用のユニットテスト（`collector.test.ts`）でカバー済み。このローカルCLIにはサーバー／認証境界／インジェクション面が存在しない |
 
-## Coverage expectations per unit
+## Unitごとのカバレッジ期待値
 
-One Unit (`cli-analyzer`). 24 unit tests across its four internal layers
-(5 store / 6 collector / 6 report / 7 cli) — every FR/BR the unit
-implements has at least one asserting test, plus a happy-path test per
-component, per `unit-test-instructions.md`'s traceability table. No
-numeric line-coverage floor applies at this scope.
+Unitは1つ（`cli-analyzer`）。4つの内部レイヤーにわたる24件のユニットテスト（store 5 / collector 6 / report 6 / cli 7）— このUnitが実装するすべてのFR/BRに少なくとも1件のアサーションテストがあり、`unit-test-instructions.md` のトレーサビリティ表に従いコンポーネントごとにハッピーパステストも用意されている。このスコープでは数値的な行カバレッジ下限は適用されない。
 
-## Readiness assessment
+## レディネス評価
 
-- **Build-ready:** Yes — `npm run build` (tsc) compiles clean.
-- **Test-ready:** Yes — `npm test` (vitest) passes 23/23.
-- **Type-check clean:** Yes — `npm run typecheck` (tsc --noEmit) clean.
-- **Lint-clean:** Yes — `npm run lint` (biome) clean, after fixing a
-  pre-existing scope bug in `biome.json` (see Known Limitations).
-- **Deployment-ready:** N/A at this scope — `team.md`'s Deployment
-  section defers distribution/publish; the CLI runs locally from a
-  clone + build per `README.md`, no CI/CD pipeline wired yet (next
-  stage: CI Pipeline).
+- **ビルド可能:** はい — `npm run build`（tsc）がエラーなくコンパイルされる。
+- **テスト可能:** はい — `npm test`（vitest）が23/23で成功する。
+- **型チェッククリーン:** はい — `npm run typecheck`（tsc --noEmit）がクリーン。
+- **リントクリーン:** はい — `npm run lint`（biome）がクリーン。`biome.json` に存在していた既存のスコープバグを修正した後（既知の制限事項を参照）。
+- **デプロイ可能:** このスコープでは該当なし — `team.md` のデプロイメントセクションで配布／公開は保留されている。CLIは `README.md` の手順に従いクローン＋ビルドでローカル実行される。CI/CDパイプラインはまだ組まれていない（次のステージ: CI Pipeline）。
 
-## Known limitations or outstanding items
+## 既知の制限事項または未解決の項目
 
-- **`CliRunner --help` bug (fixed in this stage):** `--help`/`-h` was
-  misreported as the BR15 usage error (exit code 1) instead of showing
-  real help text (exit code 0) — commander's help/version output was
-  fully suppressed alongside error output. Fixed by forwarding
-  commander's `writeOut` to the runner's own stdout sink while keeping
-  `writeErr` suppressed (so BR15's single custom usage message is never
-  duplicated), and mapping the `commander.helpDisplayed`/
-  `commander.version` exit codes to `ExitCode.Success`. A regression
-  test was added (`tests/cli/cli-runner.test.ts`, 24th test) — see
-  `build-test-results.md` for detail.
-- **`biome.json` scope bug (fixed in this stage):** the shipped
-  `files.include` pattern (`"*.json"`, unanchored) matched JSON files
-  anywhere in the repository, including the `aidlc/` workspace record
-  tree (e.g. `runtime-graph.json`), causing `npm run lint` to fail on
-  framework-managed files never intended as lint targets. Narrowed to
-  `src/**/*.ts`, `tests/**/*.ts`, `package.json`, `tsconfig.json`,
-  `vitest.config.ts`. No application-code behavior changed.
-- **DuckDB schema has no migration path** (carried over from the
-  code-generation reviewer's iteration-2 low/non-blocking finding): a
-  pre-fix `.duckdb` file (missing the `started_at` column) would surface
-  as a schema-mismatch `StorageError` on the next `saveRuns`, not silent
-  corruption — acceptable at this local-only, pre-release scope; worth a
-  README note if ever revisited.
-- **OQ1/OQ2 from `requirements.md`** (re-run conclusion updates;
-  explicit DB-file-path override) remain open, as originally scoped —
-  not addressed by this stage, carried forward unchanged.
+- **`CliRunner --help` のバグ（本ステージで修正済み）:** `--help`/`-h` が本来の実際のヘルプテキスト（exit code 0）ではなく、BR15の使用方法エラー（exit code 1）として誤って報告されていた — commanderのヘルプ／バージョン出力がエラー出力とともに完全に抑制されていたため。commanderの `writeOut` をランナー自身のstdoutシンクに転送しつつ `writeErr` は抑制したままにする（BR15の単一のカスタム使用方法メッセージがcommander自身のメッセージと重複しないようにする）ことで修正し、`commander.helpDisplayed`/`commander.version` の終了コードを `ExitCode.Success` にマッピングした。回帰テストを追加（`tests/cli/cli-runner.test.ts`、24件目のテスト）— 詳細は `build-test-results.md` を参照。
+- **`biome.json` のスコープバグ（本ステージで修正済み）:** 出荷時の `files.include` パターン（`"*.json"`、アンカーなし）がリポジトリ内のあらゆる場所のJSONファイルにマッチしてしまい、`aidlc/` ワークスペースの記録ツリー（例: `runtime-graph.json`）まで含まれ、`npm run lint` がリント対象として意図されていないフレームワーク管理ファイルで失敗していた。`src/**/*.ts`、`tests/**/*.ts`、`package.json`、`tsconfig.json`、`vitest.config.ts` に絞り込んだ。アプリケーションコードの挙動は変更していない。
+- **DuckDBスキーマにマイグレーションパスがない**（code-generationレビュアーのイテレーション2での低優先度／非ブロッキングの指摘事項からの持ち越し）: 修正前の `.duckdb` ファイル（`started_at` カラムがないもの）は、次回の `saveRuns` でサイレント破損ではなくスキーマ不一致の `StorageError` として表面化する — このローカル限定・リリース前のスコープでは許容範囲であり、再検討する際にはREADMEに記載する価値がある。
+- **`requirements.md` のOQ1/OQ2**（再実行時の結論更新、明示的なDBファイルパスの上書き）は当初のスコープどおり未解決のまま — 本ステージでは対応せず、変更なく持ち越し。

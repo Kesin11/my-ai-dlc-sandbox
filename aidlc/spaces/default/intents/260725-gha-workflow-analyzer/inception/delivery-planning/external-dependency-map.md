@@ -1,36 +1,37 @@
-# External Dependency Map — GitHub Actions Workflow Run Analyzer CLI
+# 外部依存マップ — GitHub Actions Workflow Run Analyzer CLI
 
-> Source: `delivery-planning-questions.md` Q4 (= A). Consumes `bolt-plan.md`.
+> ソース: `delivery-planning-questions.md` Q4（= A）。参照: `bolt-plan.md`。
 
-## Gated Items
+## ゲートされた項目
 
-None. Per Q4 = A: the only external system this project touches is the
-GitHub Actions API itself, and every Bolt (1, 2, and 3) already depends
-on it directly as a normal build dependency — not as a scheduling gate.
-It is:
+なし。Q4 = A に従う: このプロジェクトが触れる唯一の外部システムは
+GitHub Actions API そのものであり、すべての Bolt（1、2、3）はすでに
+これに通常のビルド依存として直接依存している — スケジューリング上の
+ゲートとしてではない。これは:
 
-- **Available on demand** — no lead time, no approval process, no
-  external-team hand-off.
-- **Not owned by another team** — this is a single-developer, AI-only
-  (per `team-allocation.md`) greenfield CLI tool with no organizational
-  dependency.
-- **Credentialed via environment variable** (`GITHUB_TOKEN`/`GH_TOKEN`)
-  per `team.md`'s Mandated section — no provisioning step blocks any
-  Bolt; the developer supplies their own token locally.
+- **オンデマンドで利用可能** — リードタイムなし、承認プロセスなし、
+  外部チームへの引き継ぎなし。
+- **他チームの所有ではない** — これは単一開発者、AI のみ
+  （`team-allocation.md` に従う）のグリーンフィールド CLI ツールで
+  あり、組織的な依存はない。
+- **環境変数（`GITHUB_TOKEN`/`GH_TOKEN`）で認証情報を管理**
+  — `team.md` の Mandated 節に従う。プロビジョニングの手順が Bolt を
+  ブロックすることはない。開発者は自身のトークンをローカルで用意する。
 
-## Soft Constraint (tracked, not gating)
+## ソフト制約（追跡はするがゲートではない）
 
-GitHub API **rate limiting** (429 responses / `X-RateLimit-Remaining`) is
-a real operational constraint on Bolt 2 (Collection Hardening), which
-implements retry/backoff for it (FR1.5, NFR3). This is handled as an
-engineering requirement inside Bolt 2's Definition of Done
-(`bolt-plan.md`), not as an external dependency that blocks scheduling —
-no other team or process needs to grant access, raise a limit, or
-approve anything for Bolt 2 to proceed.
+GitHub API の**レート制限**（429 レスポンス / `X-RateLimit-Remaining`）
+は、これに対するリトライ/バックオフを実装する Bolt 2（Collection
+Hardening）にとって現実の運用上の制約である（FR1.5、NFR3）。これは
+スケジューリングをブロックする外部依存としてではなく、Bolt 2 の
+Definition of Done（`bolt-plan.md`）内のエンジニアリング要件として
+扱われる — Bolt 2 を進めるために、他のチームやプロセスがアクセスを
+許可したり、制限を引き上げたり、何かを承認したりする必要はない。
 
-## No Further Entries
+## それ以上のエントリなし
 
-This map is intentionally lightweight/empty beyond the above, consistent
-with `delivery-planning.md`'s guidance ("Lightweight or empty when fully
-AI-contained") and this project's Out of Scope boundary (no multi-repo,
-no multi-user, no distributed system — per `requirements.md`).
+このマップは、`delivery-planning.md` のガイダンス（「完全に AI で
+完結する場合は軽量または空」）と、このプロジェクトのスコープ外の
+境界（マルチリポジトリなし、マルチユーザーなし、分散システムなし
+— `requirements.md` に従う）に沿って、意図的に上記を超えて軽量/空
+のままにしている。

@@ -1,172 +1,178 @@
-# Application Design — Questions
+# Application Design — 質問
 
-> Stage: application-design (inception). Lead: aidlc-architect-agent.
-> Support: aidlc-aws-platform-agent, aidlc-design-agent. Scope: workshop
-> (Standard depth). Source context:
+> ステージ: application-design (inception)。リード: aidlc-architect-agent。
+> サポート: aidlc-aws-platform-agent, aidlc-design-agent。スコープ: workshop
+> (Standard depth)。ソースコンテキスト:
 > `inception/requirements-analysis/requirements.md`,
 > `inception/user-stories/stories.md`,
 > `inception/practices-discovery/team-practices.md`,
-> `inception/refined-mockups/` artifacts.
+> `inception/refined-mockups/` の各成果物。
 >
-> `team-practices.md` already fixes the tech stack (TypeScript/Node.js,
-> `@octokit`, DuckDB, `commander`, `chart.js`) and a **layer-mirrored source
-> structure**: Collection layer (isolates `@octokit`), Storage layer
-> (repository interface over DuckDB), Reporting layer (depends only on
-> storage), plus a CLI layer. This stage's job is largely to formalize that
-> already-affirmed structure into concrete components/services/interfaces,
-> not to re-decide it. There is no AWS/cloud infrastructure in this project
-> (local CLI only, per NFR5/`team-practices.md` Deployment) — aidlc-aws-platform-agent
-> has no service-mapping contribution to make here; that is noted explicitly
-> rather than silently skipped.
+> `team-practices.md` はすでに技術スタック（TypeScript/Node.js、
+> `@octokit`、DuckDB、`commander`、`chart.js`）と**レイヤーをミラーした
+> ソース構造**を確定している: Collection レイヤー（`@octokit` を隔離）、
+> Storage レイヤー（DuckDB 上のリポジトリインターフェース）、Reporting
+> レイヤー（Storage のみに依存）、そして CLI レイヤー。このステージの
+> 役割は、その既に確定済みの構造を具体的なコンポーネント/サービス/
+> インターフェースへと形式化することが中心であり、再決定することでは
+> ない。このプロジェクトには AWS/クラウドインフラは存在しない
+> （ローカル CLI のみ。NFR5 / `team-practices.md` の Deployment 節による）
+> ため、aidlc-aws-platform-agent がここで貢献できるサービスマッピングは
+> なく、暗黙にスキップするのではなく明示的にその旨を記載する。
 
-## Q1. Component boundaries beyond the three named layers
+## Q1. 3つの命名済みレイヤーを超えたコンポーネント境界
 
-`team-practices.md` names three layers (Collection, Storage, Reporting) plus
-a CLI entry point. Should the CLI layer itself be split into components, or
-treated as a single thin component?
+`team-practices.md` は3つのレイヤー（Collection、Storage、Reporting）に
+加えて CLI のエントリポイントを命名している。CLI レイヤー自体をさらに
+コンポーネントへ分割すべきか、それとも単一の薄いコンポーネントとして
+扱うべきか？
 
-- A. Single `CliRunner` component: parses args, dispatches to `collect` or
-     `report`, maps errors to exit codes — no further internal split.
-- B. Split into two components: `CollectCommand` and `ReportCommand`, each
-     owning its own argument parsing and orchestration, sharing a small
-     `ExitCode`/error-mapping utility.
-- X. Other (please specify)
+- A. 単一の `CliRunner` コンポーネント: 引数をパースし、`collect` または
+     `report` にディスパッチし、エラーを終了コードにマッピングする —
+     それ以上の内部分割はしない。
+- B. 2つのコンポーネントに分割: `CollectCommand` と `ReportCommand`、
+     それぞれが自身の引数パースとオーケストレーションを持ち、小さな
+     `ExitCode`/エラーマッピングユーティリティを共有する。
+- X. その他（内容を記載してください）
 
 [Answer]: A
 
-## Q2. Component communication pattern
+## Q2. コンポーネント間の通信パターン
 
-Given this is a single-process CLI (no network boundary between these
-components, no distributed system per Architecture Patterns' Decision
-Framework):
+これは単一プロセスの CLI であり（これらのコンポーネント間にネットワーク
+境界は存在せず、Architecture Patterns の Decision Framework の言う分散
+システムでもない）：
 
-- A. Direct in-process function/method calls between components (e.g. CLI
-     layer calls Collection layer's exported functions directly) — no
-     internal message bus, no event system.
-- B. Same as A, but Collection layer emits progress callbacks/events that
-     the CLI layer subscribes to (needed for the incremental-progress
-     terminal output from `refined-mockups`).
-- X. Other (please specify)
+- A. コンポーネント間の直接的なインプロセス関数/メソッド呼び出し（例:
+     CLI レイヤーが Collection レイヤーのエクスポート関数を直接呼び出す）
+     — 内部メッセージバスなし、イベントシステムなし。
+- B. A と同様だが、Collection レイヤーが進捗コールバック/イベントを発行
+     し、CLI レイヤーがそれを購読する（`refined-mockups` にある増分進捗の
+     ターミナル出力に必要）。
+- X. その他（内容を記載してください）
 
 [Answer]: B
 
-**Clarification (contradiction resolved before answering):** Option A as
-originally worded ("no internal message bus, no event system") would leave
-the Collection layer with no way to satisfy `refined-mockups`' already-
-confirmed Must-Have incremental-progress AC (US1). B does not introduce a
-message bus or distributed event system — it is still a plain in-process
-function call; the only addition is an `onProgress` callback parameter on
-the Collection layer's collect function (e.g.
-`collectRuns(repo, { onProgress })`), which the CLI layer passes in to
-drive the overwriting progress line.
+**明確化（回答前に解決された矛盾）:** 元の文言のオプション A（「内部
+メッセージバスなし、イベントシステムなし」）のままでは、Collection
+レイヤーが `refined-mockups` で既に確認済みの Must-Have である増分進捗の
+受け入れ基準（US1）を満たす手段がなくなってしまう。B はメッセージバスや
+分散イベントシステムを導入するものではない — これは依然として単純な
+インプロセス関数呼び出しであり、唯一の追加点は Collection レイヤーの
+collect 関数への `onProgress` コールバックパラメータ（例:
+`collectRuns(repo, { onProgress })`）であり、これを CLI レイヤーが渡して
+上書き型の進捗行を駆動する。
 
-## Q3. Storage layer interface shape (repository pattern per DDD)
+## Q3. Storage レイヤーのインターフェース形状（DDD によるリポジトリパターン）
 
-`team-practices.md` names `saveWorkflowRun`/`queryRunsByRepo`-style methods
-explicitly. Should the Storage layer be:
+`team-practices.md` は `saveWorkflowRun`/`queryRunsByRepo` スタイルの
+メソッドを明示的に命名している。Storage レイヤーは以下のどちらであるべきか:
 
-- A. A single `WorkflowRunRepository` interface/class with methods like
-     `saveRuns(runs)`, `findExistingRunIds(repo)`, `queryRunsByRepo(repo)` —
-     one aggregate root (WorkflowRun), one repository.
-- B. Two separate repositories: one for run metadata, one for
-     per-job/per-step timing detail, reflecting that a run has nested
-     job/step data.
-- X. Other (please specify)
-
-[Answer]: A
-
-## Q4. Incremental collection / dedup strategy (FR1.5, FR2.2)
-
-How should "only fetch runs not already present" be implemented at the
-component-interaction level?
-
-- A. Collection layer asks Storage layer for the set of already-collected
-     run IDs for the repo BEFORE calling the GitHub API, then only requests/
-     stores runs not in that set (minimizes API calls, but requires an
-     upfront ID-listing query).
-- B. Collection layer always fetches all pages from GitHub, then Storage
-     layer's save operation upserts (INSERT ... ON CONFLICT DO NOTHING) per
-     run — simpler component interaction, but doesn't reduce GitHub API
-     calls, which conflicts with wanting to fetch "only runs not already
-     present" (FR1.5's own wording implies a fetch-time filter is expected,
-     not just a storage-time dedup) — flagging as likely wrong.
-- X. Other (please specify)
+- A. 単一の `WorkflowRunRepository` インターフェース/クラスで、
+     `saveRuns(runs)`、`findExistingRunIds(repo)`、
+     `queryRunsByRepo(repo)` のようなメソッドを持つ — 1つの集約ルート
+     （WorkflowRun）、1つのリポジトリ。
+- B. 2つの別々のリポジトリ: 1つは実行メタデータ用、もう1つはジョブ/
+     ステップ単位のタイミング詳細用で、実行がネストされたジョブ/
+     ステップデータを持つことを反映する。
+- X. その他（内容を記載してください）
 
 [Answer]: A
 
-## Q5. Error handling / exit code contract ownership
+## Q4. 増分収集/重複排除戦略（FR1.5, FR2.2）
 
-`team-practices.md` and `requirements.md` (NFR3) both call for distinct exit
-codes (usage / API / storage / report-generation). Where should this
-mapping live?
+「まだ存在しない実行だけを取得する」をコンポーネント間の相互作用レベル
+でどのように実装すべきか？
 
-- A. A single shared `ExitCode` enum + error-mapping utility in the CLI
-     layer, which every component's errors flow through (each layer throws
-     typed errors — e.g. `AuthError`, `StorageError` — and only the CLI
-     layer maps types to exit codes).
-- B. Each layer directly calls `process.exit(code)` itself when it hits an
-     error — no shared mapping utility.
-- X. Other (please specify)
-
-[Answer]: X — use the `neverthrow` library: each layer returns a
-`Result<T, E>` (typed error union, e.g. `AuthError | StorageError | ...`)
-instead of throwing; the CLI layer is the sole place that unwraps the
-`Result` (via `.match()`/`.isErr()`) and maps the `Err` variant to an
-`ExitCode`. Same ownership/centralization intent as option A, but using
-Result-type propagation instead of thrown exceptions.
-
-## Q6. Retry/backoff component ownership (US2, NFR3)
-
-Where should the retry-with-exponential-backoff logic for 429/transient
-errors live?
-
-- A. Inside the Collection layer only (wraps its own `@octokit` calls) —
-     Storage and Reporting layers have no retry logic since they don't call
-     external APIs.
-- B. A separate shared `RetryPolicy` utility usable by any layer, even
-     though only Collection layer currently needs it.
-- X. Other (please specify)
+- A. Collection レイヤーは GitHub API を呼び出す前に、対象リポジトリで
+     既に収集済みの実行 ID の集合を Storage レイヤーに問い合わせ、
+     その集合に含まれない実行のみをリクエスト/保存する（GitHub API
+     呼び出しを最小化するが、事前の ID 一覧取得クエリが必要）。
+- B. Collection レイヤーは常に GitHub からすべてのページを取得し、
+     Storage レイヤーの保存処理が実行ごとに upsert（INSERT ... ON
+     CONFLICT DO NOTHING）を行う — コンポーネント間の相互作用は単純だが、
+     GitHub API 呼び出しを削減しない点が「まだ存在しない実行だけを取得
+     する」という要望（FR1.5 の文言自体が、単なる保存時の重複排除では
+     なく取得時のフィルタを想定していることを示唆している）と矛盾する
+     — おそらく誤りとしてフラグを立てる。
+- X. その他（内容を記載してください）
 
 [Answer]: A
 
-## Q7. Architectural style confirmation
+## Q5. エラーハンドリング/終了コード契約の所有者
 
-Given the layer-mirrored structure already affirmed and Architecture
-Patterns' decision framework ("start with a modular monolith unless proven
-otherwise"):
+`team-practices.md` と `requirements.md`（NFR3）はいずれも、明確に区別
+された終了コード（usage / API / storage / report-generation）を求めて
+いる。このマッピングはどこに置くべきか？
 
-- A. Modular monolith: a single deployable CLI binary/package with the
-     internal Collection/Storage/Reporting/CLI module boundaries enforced
-     by TypeScript module structure and import discipline (no runtime
-     process boundary between them).
-- X. Other (please specify)
+- A. CLI レイヤーに単一の共有 `ExitCode` enum + エラーマッピング
+     ユーティリティを置き、すべてのコンポーネントのエラーがそこを通る
+     ようにする（各レイヤーは型付きエラー — 例: `AuthError`、
+     `StorageError` — をスローし、CLI レイヤーのみが型を終了コードに
+     マッピングする）。
+- B. エラーが発生した際に各レイヤーが自ら直接 `process.exit(code)` を
+     呼び出す — 共有マッピングユーティリティなし。
+- X. その他（内容を記載してください）
+
+[Answer]: X — `neverthrow` ライブラリを使用する: 各レイヤーはスロー
+する代わりに `Result<T, E>`（型付きエラーユニオン、例:
+`AuthError | StorageError | ...`）を返す。CLI レイヤーだけが
+`Result` をアンラップし（`.match()`/`.isErr()` 経由）、`Err` バリアント
+を `ExitCode` にマッピングする唯一の場所となる。所有権/集中化の意図は
+オプション A と同じだが、例外スローの代わりに Result 型の伝播を使う。
+
+## Q6. リトライ/バックオフのコンポーネント所有権（US2, NFR3）
+
+429/一時的エラーに対する指数バックオフ付きリトライロジックはどこに
+置くべきか？
+
+- A. Collection レイヤーの内部のみ（自身の `@octokit` 呼び出しをラップ
+     する）— Storage と Reporting レイヤーは外部 API を呼び出さない
+     ためリトライロジックを持たない。
+- B. どのレイヤーからでも使える共有の `RetryPolicy` ユーティリティとして
+     分離する。現状は Collection レイヤーのみが必要としているとしても。
+- X. その他（内容を記載してください）
 
 [Answer]: A
 
-## Q8. AWS / cloud infrastructure scope for this stage
+## Q7. アーキテクチャスタイルの確認
 
-Confirming: since NFR5 and `team-practices.md`'s Deployment section fix
-this as a local-only CLI tool with no server component and no
-distribution/publish pipeline, should `aidlc-aws-platform-agent`'s
-contribution to this stage be:
+すでに確定済みのレイヤーをミラーした構造と Architecture Patterns の
+決定フレームワーク（「証明されない限りモジュラーモノリスから始める」）を
+踏まえて:
 
-- A. None — explicitly note "no cloud infrastructure applies" in the
-     design artifacts rather than inventing AWS service mappings for a
-     tool that has no cloud component.
-- X. Other (please specify — e.g. if there IS a future cloud-hosting plan
-     this stage should account for)
+- A. モジュラーモノリス: 単一のデプロイ可能な CLI バイナリ/パッケージ
+     で、内部の Collection/Storage/Reporting/CLI のモジュール境界は
+     TypeScript のモジュール構造とインポート規律によって強制される
+     （コンポーネント間にランタイムのプロセス境界はない）。
+- X. その他（内容を記載してください）
 
 [Answer]: A
 
-## Consolidated Summary Confirmation
+## Q8. このステージにおける AWS/クラウドインフラのスコープ
 
-prompt: "Does this all look correct before I generate the artifact?"
-header: Confirm
+確認: NFR5 と `team-practices.md` の Deployment 節がこれをローカル
+専用の CLI ツールとして固定し、サーバコンポーネントも配布/公開
+パイプラインも存在しないため、`aidlc-aws-platform-agent` のこの
+ステージへの貢献は以下であるべきか:
+
+- A. なし — クラウドコンポーネントを持たないツールのために AWS の
+     サービスマッピングを作り出すのではなく、設計成果物に「クラウド
+     インフラは適用されない」と明示的に記載する。
+- X. その他（内容を記載してください — 例えば、将来のクラウドホスティング
+     計画がありこのステージがそれを考慮すべき場合）
+
+[Answer]: A
+
+## 統合サマリー確認
+
+prompt: "成果物を生成する前に、これらすべてが正しいか確認しますか？"
+header: 確認
 multiSelect: false
 options:
-  - label: Looks correct
-    description: Generate the artifact from these answers
-  - label: Request changes
-    description: Revise one or more answers before generation
+  - label: 正しい
+    description: この回答から成果物を生成する
+  - label: 変更を要求
+    description: 生成前に1つ以上の回答を修正する
 
-[Answer]: Looks correct
+[Answer]: 正しい

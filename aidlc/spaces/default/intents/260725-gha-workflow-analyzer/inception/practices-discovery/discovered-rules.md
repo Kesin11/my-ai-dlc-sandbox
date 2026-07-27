@@ -1,30 +1,28 @@
 # Discovered Rules
 
-> **STATUS: AFFIRMED.** Both rules below were proposed by the
-> devsecops-agent contribution and adopted by the human at the interview
-> step (Q7: "A, B" — both selected). They apply to this intent
-> (GitHub Actions workflow run collector/analyzer, TypeScript/Node.js CLI)
-> and are non-negotiable regardless of workshop scope.
+> **STATUS: AFFIRMED.** 以下の2つのルールはdevsecops-agentの貢献によって提案され、
+> インタビューステップ(Q7: "A, B" — 両方選択)で人間によって採用された。これらは
+> このintent(GitHub Actionsワークフロー実行のコレクター/アナライザー、
+> TypeScript/Node.js CLI)に適用され、workshopスコープであっても交渉の余地はない。
 
 ## Mandated
 
-- **ALWAYS** obtain the GitHub token/PAT this tool needs to call the
-  GitHub Actions API from an environment variable (e.g.
-  `GITHUB_TOKEN`/`GH_TOKEN`) or an existing local credential helper (e.g.
-  `gh auth`) — never from a hardcoded value in source, config files, or
-  committed fixtures.
-- **ALWAYS** run dependency vulnerability scanning for the project's
-  package ecosystem. For this project's npm/TypeScript ecosystem, that
-  means Dependabot alerts enabled on the repository as the low-overhead
-  default (an `npm audit`-style CI step is an acceptable equivalent/
-  supplement, but Dependabot alerts is the baseline).
+- GitHub Actions APIを呼び出すためにこのツールが必要とするGitHubトークン/PATは、
+  環境変数(例: `GITHUB_TOKEN`/`GH_TOKEN`)または既存のローカル認証情報ヘルパー
+  (例: `gh auth`)から取得すること — ソースコード、設定ファイル、コミット済み
+  フィクスチャ内のハードコードされた値からは決して取得しないこと(ALWAYS)。
+- プロジェクトのパッケージエコシステムに対する依存関係脆弱性スキャンを
+  実行すること(ALWAYS)。このプロジェクトのnpm/TypeScriptエコシステムでは、
+  低オーバーヘッドのデフォルトとしてリポジトリでDependabot alertsを有効化することを
+  意味する(`npm audit`スタイルのCIステップは許容される同等物/補完だが、
+  Dependabot alertsが基準線である)。
 
 ## Forbidden
 
-- **NEVER** hardcode, commit, or log in plaintext (including in error
-  messages or stack traces the CLI prints) a real or real-looking GitHub
-  token/PAT — in source, config files, `.env` files, or test fixtures.
-  Test fixtures and example configs must use obviously-fake placeholder
-  tokens (e.g. `ghp_xxx_fake`).
-- **NEVER** disable or skip secret-scanning or dependency-alert features
-  on the repository once enabled, without documented rationale.
+- 実在する、または実在するかのようなGitHubトークン/PATを、ソースコード、
+  設定ファイル、`.env`ファイル、テストフィクスチャに、(CLIが出力するエラー
+  メッセージやスタックトレースを含め)平文でハードコード、コミット、または
+  ログ出力しないこと(NEVER)。テストフィクスチャとサンプル設定は明らかに偽の
+  プレースホルダートークン(例: `ghp_xxx_fake`)を使用しなければならない。
+- 一度有効化したシークレットスキャンまたは依存関係アラート機能を、文書化された
+  根拠なしにリポジトリで無効化またはスキップしないこと(NEVER)。

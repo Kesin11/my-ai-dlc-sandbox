@@ -1,39 +1,40 @@
-# Rollback Runbook — GitHub Actions Workflow Run Analyzer CLI
+# ロールバックランブック — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `deployment-strategy.md`. There is no running deployment to
-> roll back — this runbook documents the local-CLI equivalent: reverting
-> to a known-good version of the tool itself.
+> `deployment-strategy.md`を参照。ロールバック対象となる稼働中のデプロイは
+> 存在しない — 本ランブックはローカルCLIにおける等価な手順、すなわち
+> ツール自体を既知の正常なバージョンへ戻す手順を記載する。
 
-## When to use this runbook
+## このランブックを使用する場面
 
-If a locally-built version of `ghworkflow` produces incorrect output,
-crashes, or corrupts its local DuckDB store, the user reverts their own
-clone/checkout rather than any team rolling back a shared deployment.
+ローカルでビルドされた`ghworkflow`のあるバージョンが誤った出力を生成する、
+クラッシュする、あるいはローカルのDuckDBストアを破損させた場合、ユーザーは
+チームが共有デプロイをロールバックするのではなく、自分自身のクローン/
+チェックアウトを元に戻す。
 
-## Rollback procedure
+## ロールバック手順
 
-1. **Identify the last known-good commit** — `git log --oneline` on the
-   `aidlc_v2` branch (this intent's recorded base/merge branch,
-   `project.md`) to find the commit before the problematic change.
-2. **Check out that commit** (or revert the specific merge commit,
-   per standard trunk-based-development practice — `org.md`'s Way of
-   Working section: squash-merged Bolts are one commit each, so
-   reverting one Bolt's commit cleanly undoes one Bolt's worth of
-   change).
-3. **Rebuild**: `npm install && npm run build` (in case dependencies
-   changed between the good and bad commit).
-4. **Data safety**: the local DuckDB file (default
-   `.ghworkflow/data.duckdb`, per `code-summary.md`) is untouched by a
-   code rollback — `collect`'s data is additive/incremental (FR1.5), so
-   no data migration or restore step is needed when rolling back the
-   CLI binary itself. If a bad version wrote malformed data, restore the
-   DuckDB file from a backup or re-run `collect` from scratch (it will
-   re-fetch history from GitHub, since dedup is based on stored run
-   IDs, not a version marker).
+1. **最後の既知の正常なコミットを特定する** — `aidlc_v2`ブランチ(本インテントに
+   記録されたベース/マージブランチ、`project.md`参照)で`git log --oneline`を
+   実行し、問題のある変更より前のコミットを見つける。
+2. **そのコミットをチェックアウトする**(あるいは、標準的なトランクベース
+   開発の慣行に従い該当のマージコミットをrevertする — `org.md`のWay of
+   Workingセクション: squash-mergeされたBoltはそれぞれ1コミットとなるため、
+   1つのBoltのコミットをrevertすれば、そのBolt分の変更をきれいに取り消せる)。
+3. **再ビルド**: `npm install && npm run build`(正常だったコミットと問題の
+   あったコミットの間で依存関係が変わっている可能性があるため)。
+4. **データの安全性**: ローカルのDuckDBファイル(デフォルトでは
+   `.ghworkflow/data.duckdb`、`code-summary.md`参照)は、コードのロールバック
+   によっては変更されない — `collect`のデータは追加的/インクリメンタルである
+   (FR1.5)ため、CLIバイナリ自体をロールバックする際にデータマイグレーション
+   や復元のステップは不要である。もし問題のあるバージョンが不正な形式の
+   データを書き込んでいた場合は、バックアップからDuckDBファイルを復元するか、
+   `collect`を最初から再実行する(重複排除は保存済みのrun IDに基づいており、
+   バージョンマーカーに基づくものではないため、GitHubから履歴を再取得する
+   ことになる)。
 
-## What this runbook does NOT cover
+## 本ランブックが対象としないもの
 
-- Traffic-shifting / abort conditions for a blue/green or canary rollout
-  — not applicable (see `deployment-strategy.md`).
-- A hosted-environment incident response procedure — not applicable
-  (no hosted environment exists).
+- Blue/Greenあるいはカナリアロールアウトにおけるトラフィック切り替え/中止
+  条件 — 該当なし(`deployment-strategy.md`参照)。
+- ホスティング環境のインシデント対応手順 — 該当なし(ホスティング環境が
+  存在しないため)。

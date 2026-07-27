@@ -2,120 +2,125 @@
 
 ## Contribution
 
-Reviewed `personas.md`, `stories.md`, `user-stories-questions.md`, and
-`requirements-analysis/requirements.md` with a UX/persona-fidelity lens.
-Overall the single-persona decision is well-justified for this scope, and
-the acceptance criteria are appropriately concrete (Given/When/Then,
-traced to FRs/NFRs). The gaps I found are not about persona *validity*
-but about UX surface area that the stories leave undefined — enough that
-`refined-mockups` and `application-design` will have to invent
-information-architecture decisions from scratch with no story anchor.
+`personas.md`、`stories.md`、`user-stories-questions.md`、および
+`requirements-analysis/requirements.md` をUX/ペルソナ整合性の観点でレビューした。
+全体として、このスコープにおける単一ペルソナの判断は妥当であり、
+受け入れ基準も適切に具体的である(Given/When/Thenで記述され、FR/NFRに
+トレースされている)。見つかったギャップはペルソナの*妥当性*に関するものではなく、
+ストーリーが未定義のまま残しているUXの領域に関するものだ——`refined-mockups`と
+`application-design`が、ストーリー上の根拠が何もない状態で情報アーキテクチャの
+判断をゼロから考案せざるを得なくなる程度には。
 
-**Persona fidelity ("Kai")**
+**ペルソナの整合性("Kai")**
 
-The persona is coherent for a "run it, read it" developer tool: goals,
-pain points, and the "comfortable with a CLI" framing are consistent
-throughout. Two small gaps:
+このペルソナは「実行して、読む」タイプの開発者ツールとして一貫している。
+目標、痛み、そして「CLIに慣れている」という前提は全体を通じて矛盾がない。
+2点、小さなギャップがある。
 
-- No sense of *reading cadence* — does Kai check the report after every
-  incident, weekly, or only when CI "feels slow"? This matters for
-  report design (does it need a "since last time" delta view, or is a
-  point-in-time snapshot enough?). Not a blocker for this stage, but
-  worth a note forward to `refined-mockups` so the report's temporal
-  framing isn't guessed cold.
-- No mention of where Kai *runs* the tool relative to where Kai *reads*
-  the report (same machine assumed implicitly via NFR5's "local file"
-  model). Given FR3.4 ("no running server... static local files"), this
-  is a reasonable inference, but it is never stated as a persona fact —
-  it's reconstructed from an NFR. Minor, but the persona doc is the
-  right place to say it once explicitly rather than leaving it implicit.
+- *読む頻度*についての言及がない——Kaiはインシデントのたびにレポートを
+  確認するのか、週次か、それともCIが「遅いと感じた」時だけなのか?
+  これはレポート設計に影響する(「前回からの差分」ビューが必要か、
+  それとも時点スナップショットで十分か)。このステージでのブロッカーでは
+  ないが、レポートの時間軸の枠組みを`refined-mockups`が手探りで
+  決めなくて済むよう、申し送りしておく価値がある。
+- Kaiがツールを*実行する*場所とレポートを*読む*場所の関係についての
+  言及がない(NFR5の「ローカルファイル」モデルにより暗黙的に
+  同一マシンが前提とされている)。FR3.4(「サーバーを稼働させない…
+  静的なローカルファイル」)を踏まえると妥当な推論ではあるが、
+  これはペルソナの事実として一度も明示されておらず、NFRから
+  再構成されたものにすぎない。軽微だが、暗黙のままにするのではなく、
+  ペルソナ文書で一度明示的に述べるのが適切な場所だ。
 
-**US3/US4 — report viewing has no implied information architecture**
+**US3/US4——レポート閲覧に暗黙の情報アーキテクチャがない**
 
-FR3.1 lists four content buckets (duration trends, success/failure rate,
-re-run frequency, trigger-type breakdown) and US3's AC repeats the same
-list, but nothing in personas.md, stories.md, or requirements.md
-suggests an order, a primary/secondary hierarchy, or whether these are
-one scrollable page vs. tabs/sections. `chart.js` being in the fixed
-stack (C3) implies interactive charts are expected, but nothing says
-whether drill-down (e.g., click a workflow name to see its own job/step
-breakdown) is in scope for this depth, or whether the report is
-summary-only. Given FR3.1's phrasing is safely at "content, not layout"
-level for a user-stories artifact, I'm not raising this as a blocker —
-but flagging it explicitly so `refined-mockups` doesn't have to
-back-infer IA from a bulleted FR list.
+FR3.1は4つのコンテンツ区分(所要時間トレンド、成功/失敗率、
+再実行頻度、トリガー種別の内訳)を挙げており、US3のACも同じリストを
+繰り返しているが、personas.md、stories.md、requirements.mdのどこにも、
+順序、主従の階層構造、あるいはこれらが1つのスクロールページなのか
+タブ/セクション分けなのかについての示唆がない。固定スタック(C3)に
+`chart.js`が含まれていることはインタラクティブなチャートが想定されて
+いることを示唆するが、ドリルダウン(例:ワークフロー名をクリックして
+その中のジョブ/ステップ内訳を見る)がこの深さのスコープに含まれるのか、
+それともレポートはサマリーのみなのかは何も述べられていない。FR3.1の
+記述はuser-storiesアーティファクトとして「レイアウトではなくコンテンツ」
+のレベルに留まっているため、これをブロッカーとして提起はしないが、
+`refined-mockups`が箇条書きのFRリストから情報アーキテクチャを逆算せずに
+済むよう、明示的にフラグを立てておく。
 
-**First-run / discoverability gap**
+**初回利用時/発見可能性のギャップ**
 
-FR3.5 and US3's third AC cover the specific "report before any collect"
-error case well — that's good error-prevention design. But two related
-first-run moments are unaddressed by any story:
+FR3.5とUS3の3つ目のACは、「collectを一度も行わずにreportを実行した」
+という特定のエラーケースをうまくカバーしている——これは良いエラー予防
+設計だ。しかし関連する2つの初回利用時の場面がどのストーリーからも
+扱われていない。
 
-- After a successful `collect` or `report` run, nothing says the CLI
-  tells the user *where* the output landed. For a tool whose only
-  interface is a CLI producing static files (FR3.4), the terminal
-  output printing the absolute path (and ideally a `file://` URL) of
-  the generated HTML/JSON is the single most important piece of
-  feedback the tool gives — without it, "run the report command" (US3)
-  ends in the user manually hunting the filesystem for output. This is
-  a natural fit for US5 (CLI interface) as an added AC, or a new
-  micro-AC under US3/US4.
-- Nothing addresses feedback *during* a long `collect` run. NFR1 sizes
-  the target at "hundreds to a few thousand workflow runs" — a
-  paginated GitHub API walk over that volume is not instantaneous.
-  Silence during that window risks the classic "did it hang?" problem.
-  This doesn't need a progress bar at this depth, but a story/AC
-  acknowledging *some* incremental status output (e.g., periodic
-  "fetched N/estimated M runs") would prevent Functional Design from
-  treating it as out of scope by default.
+- `collect`または`report`の実行が成功した後、CLIが出力の*場所*を
+  ユーザーに伝えるという記述がない。唯一のインターフェースがCLIで、
+  静的ファイルを生成するツール(FR3.4)にとって、生成された
+  HTML/JSONの絶対パス(理想的には`file://` URLも)をターミナル出力に
+  表示することは、ツールが与えるフィードバックの中で最も重要な要素の
+  一つである——これがなければ、「reportコマンドを実行する」(US3)は、
+  ユーザーが手作業でファイルシステムを探し回って終わってしまう。
+  これはUS5(CLIインターフェース)へのAC追加、あるいはUS3/US4配下の
+  新たな小さなACとして自然に収まる。
+- 長時間の`collect`実行*中*のフィードバックについても、何も言及が
+  ない。NFR1は対象規模を「数百から数千のワークフロー実行」としており
+  ——この規模に対するページネーションされたGitHub APIの走査は瞬時には
+  終わらない。その間の無反応は典型的な「フリーズしたのでは?」問題を
+  引き起こすリスクがある。この深さでプログレスバーまでは不要だが、
+  何らかの段階的なステータス出力(例:定期的な「N件/推定M件を取得済み」)
+  を認めるストーリー/ACがあれば、Functional Designがデフォルトで
+  スコープ外として扱ってしまうことを防げる。
 
-**Is a CLI-only interface jarring for a diagnostic report?**
+**診断レポートにCLIのみのインターフェースは唐突ではないか?**
 
-No — given the persona is explicitly the same person running the
-collector and reading the report (Q1 = A), and NFR5/FR3.4 commit to a
-no-server, static-file model, a CLI is the right-sized interface here.
-I don't think this warrants a design objection. The friction isn't
-"CLI as the front door" — it's the two discoverability gaps above (path
-of output, progress during collection) that would make the CLI-first
-experience feel abrupt in practice.
+いいえ——ペルソナがコレクターの実行とレポートの閲覧を明示的に同一人物
+としており(Q1 = A)、NFR5/FR3.4がサーバーを持たない静的ファイルモデルに
+コミットしていることを踏まえると、CLIはここでの適切な規模のインター
+フェースである。これをデザイン上の異議として提起するべきとは思わない。
+摩擦の原因は「入口としてのCLI」ではなく、上記の2つの発見可能性の
+ギャップ(出力パス、収集中の進捗)であり、これらがCLIファーストの
+体験を実際には唐突に感じさせるのだ。
 
 ## Positions
 
-AGREE: Single-persona decision (Q1 = A, `personas.md`) is appropriate —
-the "runs collect" and "reads report" roles are genuinely the same
-person for this scope, and splitting them would have added stories
-without adding testable value.
+AGREE: 単一ペルソナの判断(Q1 = A、`personas.md`)は妥当である——
+「collectを実行する」役割と「reportを読む」役割は、このスコープでは
+実際に同一人物であり、分割してもテスト可能な価値を追加することなく
+ストーリーが増えるだけだったはずだ。
 
-AGREE: US3's empty-DB handling (FR3.5) is good error-prevention design —
-it fails clearly and instructively rather than producing a broken or
-empty artifact, consistent with "error prevention over error messages."
+AGREE: US3の空DBハンドリング(FR3.5)は良いエラー予防設計である——
+壊れた、あるいは空のアーティファクトを生成するのではなく、明確かつ
+分かりやすく失敗するという点で、「エラーメッセージよりエラー予防」の
+原則と一致している。
 
-OBJECT (minor, non-blocking): US5 should carry an explicit AC that
-successful `collect`/`report` runs print the output location(s) (DB
-file path; generated report file path(s)) to stdout. Without it, the
-"predictable CLI interface" story is complete for scripting/exit-code
-purposes but incomplete for the interactive human-in-the-loop use case
-that personas.md itself describes ("reads its output"). Rationale:
-"users do not read, they scan" — a user should never have to search the
-filesystem to find what the tool just produced.
+OBJECT(軽微、非ブロッキング): US5には、`collect`/`report`の実行が
+成功した際に出力場所(DBファイルパス、生成されたレポートファイルの
+パス)をstdoutに出力するという明示的なACを追加すべきである。これが
+なければ、「予測可能なCLIインターフェース」というストーリーは
+スクリプティング/終了コードの目的では完結しているが、personas.md
+自体が説明している対話的な人間参加型のユースケース(「その出力を
+読む」)としては不完全なままである。根拠:「ユーザーは読まず、
+スキャンする」——ユーザーがツールの生成物を見つけるためにファイル
+システムを探す必要は決してあってはならない。
 
-OBJECT (minor, non-blocking): US1 (or US2) should acknowledge some form
-of incremental progress feedback for large collection runs, given
-NFR1's stated scale (hundreds to a few thousand runs). Silence during a
-multi-request paginated fetch is a "worst case" (slow connection) this
-stage's guardrails ask us to design for. Suggest adding a light AC
-("periodic status output during collection") rather than leaving it
-unaddressed until Construction, where it's easy to skip as a
-non-functional afterthought.
+OBJECT(軽微、非ブロッキング): US1(またはUS2)は、NFR1が述べる
+規模(数百から数千の実行)を踏まえ、大規模な収集実行に対する何らかの
+段階的な進捗フィードバックを認めるべきである。複数リクエストにわたる
+ページネーションされた取得中の無反応は、このステージのガードレールが
+設計対象とするよう求める「最悪ケース」(低速な接続)である。この点を
+Constructionまで未対応のまま放置すると、非機能的な後付け事項として
+見過ごされやすいため、軽量なAC(「収集中の定期的なステータス出力」)
+の追加を提案する。
 
-OBJECT (minor, non-blocking): Neither `personas.md` nor `stories.md`
-states an intended information architecture or ordering for the HTML
-report's four content areas (FR3.1), nor whether drill-down
-(workflow → job → step) is in scope at this depth or deferred. FR3.1's
-list is a reasonable content inventory but not yet a UX spec. Recommend
-carrying this forward explicitly as an open item into `refined-mockups`
-rather than letting it be silently decided there without a traceable
-origin — same traceability principle the phase guardrails already
-apply to requirements.
+OBJECT(軽微、非ブロッキング): `personas.md`も`stories.md`も、
+HTMLレポートの4つのコンテンツ領域(FR3.1)について、意図した情報
+アーキテクチャや順序、あるいはドリルダウン(ワークフロー→ジョブ→
+ステップ)がこの深さのスコープに含まれるのか、先送りされるのかを
+述べていない。FR3.1のリストは妥当なコンテンツ一覧ではあるが、まだ
+UX仕様ではない。フェーズのガードレールが要件に対してすでに適用して
+いるのと同じトレーサビリティの原則に基づき、これを追跡可能な出典
+なしに`refined-mockups`で暗黙のうちに決定させるのではなく、未解決
+項目として明示的に引き継ぐことを推奨する。
 
-None further.
+これ以上はなし。

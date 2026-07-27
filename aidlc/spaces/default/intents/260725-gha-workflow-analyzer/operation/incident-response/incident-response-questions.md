@@ -1,85 +1,86 @@
-# Incident Response Questions — GitHub Actions Workflow Run Analyzer CLI
+# インシデント対応に関する質問 — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `operation/observability-setup/dashboards.md`,
-> `operation/observability-setup/alarms.md`,
-> `construction/cli-analyzer/nfr-design/reliability-design.md`,
-> `construction/cli-analyzer/nfr-design/security-design.md`. This stage's
-> `deployment-architecture.md` input does not exist: `infrastructure-design`
-> (3.4) self-skipped this intent (`application-design/services.md` Q8 = A
-> — no cloud/AWS infrastructure applies), and `alarms.md` already
-> documented "no SNS routing, no on-call paging" for this local,
-> single-invocation CLI. This stage's usual AWS Incident Manager/SSM
-> Automation/AWS Backup framing does not fit a tool with no running
-> service, no on-call team, and no persistent production data store
-> beyond a user-owned local file. The questions below adapt "incident
-> response" to what actually exists: a failed CLI invocation a single
-> developer needs to diagnose and recover from.
+> `operation/observability-setup/dashboards.md`、
+> `operation/observability-setup/alarms.md`、
+> `construction/cli-analyzer/nfr-design/reliability-design.md`、
+> `construction/cli-analyzer/nfr-design/security-design.md` を参照。本ステー
+> ジが通常入力とする`deployment-architecture.md`は存在しない:
+> `infrastructure-design`(3.4)は本intentにおいて自己スキップしており
+> (`application-design/services.md`のQ8 = A — クラウド/AWSインフラは該当
+> しない)、`alarms.md`もこのローカルかつ単発実行のCLIについて「SNSルー
+> ティングなし、オンコールのページングなし」とすでに文書化している。本
+> ステージが通常前提とするAWS Incident Manager/SSM Automation/AWS Backup
+> という枠組みは、稼働中のサービスも、オンコールチームも、ユーザー所有の
+> ローカルファイル以外の永続的な本番データストアも持たないツールには当て
+> はまらない。以下の質問は、「インシデント対応」を実態に合わせて再構成した
+> ものである: 単独の開発者が診断・復旧しなければならない、失敗したCLI実行
+> である。
 
-## Q1: What are the realistic "failure modes" for this tool, given it has no running service to fail?
+## Q1: 稼働中のサービスが存在せず失敗しようがないこのツールにとって、現実的な「失敗モード」とは何か?
 
-`code-summary.md`'s `ExitCode` enum and `domain-entities.md`'s
-`CollectError` union already enumerate the complete failure surface:
-auth failure, retry-exhausted (transient API failure), usage error,
-storage error, report-generation error. Should the runbook be built
-around this existing taxonomy, or should something broader be
-considered?
+`code-summary.md`の`ExitCode` enumと`domain-entities.md`の`CollectError`
+unionは、すでに完全な失敗パターンを列挙している: 認証失敗、リトライ枯渇
+(一時的なAPI障害)、使用方法エラー、ストレージエラー、レポート生成エラー。
+ランブックはこの既存の分類体系を軸に構築すべきか、それともより広い範囲を
+検討すべきか?
 
-A) Build the runbook directly around the existing `ExitCode`/`CollectError`
-   taxonomy — one short diagnostic entry per failure category, no new
-   failure modes invented
-B) Broaden scope to include failure modes outside this taxonomy (e.g.
-   corrupted DuckDB file from an interrupted write, disk full) — specify
-   which
+A) ランブックを既存の`ExitCode`/`CollectError`分類体系に直接沿って構築
+   する — 失敗カテゴリごとに短い診断項目を1つずつ設け、新しい失敗モードは
+   一切考案しない
+B) この分類体系の外にある失敗モード(例:書き込み中断によるDuckDBファイル
+   の破損、ディスクフル)も対象範囲に含める — どれを含めるか具体的に指定
 
-X. Other (please specify)
+X. その他(具体的に指定してください)
 
-[Answer]: A) Build the runbook directly around the existing `ExitCode`/`CollectError` taxonomy — one short diagnostic entry per failure category, no new failure modes invented
+[回答]: A) ランブックを既存の`ExitCode`/`CollectError`分類体系に直接沿って構築する — 失敗カテゴリごとに短い診断項目を1つずつ設け、新しい失敗モードは一切考案しない
 
-## Q2: Is an on-call rotation / escalation matrix meaningful here?
+## Q2: オンコールのローテーション/エスカレーションマトリクスはここで意味を持つか?
 
-`alarms.md` already established there is no paging and no on-call
-rotation for this local developer CLI. Should `escalation-matrix.md`
-still be produced in some reduced form, or explicitly marked N/A?
+`alarms.md`ではすでに、このローカル開発者向けCLIにはページングもオンコール
+のローテーションも存在しないことが確立されている。それでも
+`escalation-matrix.md`を何らかの縮小した形で作成すべきか、それとも明示的に
+対象外とマークすべきか?
 
-A) Explicitly N/A — document why (single-developer local tool, no team
-   to escalate within) rather than fabricating roles/contacts that don't
-   exist
-B) Produce a minimal escalation note anyway (e.g. "who maintains this
-   repo" — a single named point of contact for reporting a bug)
+A) 明示的に対象外とする — 存在しないロール/連絡先を捏造するのではなく、
+   その理由(単独開発者向けのローカルツールであり、エスカレーション先の
+   チームが存在しない)を文書化する
+B) それでも最小限のエスカレーション注記を作成する(例:「本リポジトリの
+   保守担当者」— バグ報告のための単一の指名された連絡先)
 
-X. Other (please specify)
+X. その他(具体的に指定してください)
 
-[Answer]: A) Explicitly N/A — document why (single-developer local tool, no team to escalate within) rather than fabricating roles/contacts that don't exist
+[回答]: A) 明示的に対象外とする — 存在しないロール/連絡先を捏造するのではなく、その理由(単独開発者向けのローカルツールであり、エスカレーション先のチームが存在しない)を文書化する
 
-## Q3: What "automated remediation" already exists, and is more needed?
+## Q3: すでに存在する「自動化された復旧」は何か、さらに必要なものはあるか?
 
-`reliability-design.md` already implements retry-with-backoff (500ms
-base, 2x multiplier, 8s cap, 3 retries) for transient API failures — the
-tool's only automated remediation. Anything else worth adding as
-automation (vs. manual runbook steps a developer follows by hand)?
+`reliability-design.md`ではすでに、一時的なAPI障害に対するリトライ&バック
+オフ(基準500ms、倍率2倍、上限8秒、3回リトライ)を実装しており、これが本
+ツール唯一の自動化された復旧手段である。それ以外に、(開発者が手動で実行
+するランブックの手順としてではなく)自動化として追加する価値のあるものは
+あるか?
 
-A) The existing retry/backoff is the complete automated remediation;
-   everything else in the runbook is a manual diagnostic/recovery step a
-   developer follows themselves
-B) Add a specific new automated remediation (specify what)
+A) 既存のリトライ/バックオフが自動化された復旧の全てである。ランブックの
+   それ以外の内容は、開発者自身が実行する手動の診断/復旧手順である
+B) 特定の新しい自動化された復旧手段を追加する(具体的に指定)
 
-X. Other (please specify)
+X. その他(具体的に指定してください)
 
-[Answer]: A) The existing retry/backoff is the complete automated remediation; everything else in the runbook is a manual diagnostic/recovery step a developer follows themselves
+[回答]: A) 既存のリトライ/バックオフが自動化された復旧の全てである。ランブックのそれ以外の内容は、開発者自身が実行する手動の診断/復旧手順である
 
-## Q4: Are RTO/RPO targets meaningful for a local, user-owned DuckDB file?
+## Q4: ローカルかつユーザー所有のDuckDBファイルにとって、RTO/RPO目標は意味を持つか?
 
-`reliability-design.md` already declined a backup strategy for the local
-DuckDB file ("under the user's own backup/version-control discipline").
-Should this stage still define a Recovery Time/Point Objective, or defer
-entirely to the user's own file-management practice?
+`reliability-design.md`ではすでに、ローカルのDuckDBファイルに対するバック
+アップ戦略を見送っている(「ユーザー自身のバックアップ/バージョン管理の
+裁量に委ねる」)。本ステージでもRecovery Time/Point Objectiveを定義すべき
+か、それとも完全にユーザー自身のファイル管理の慣行に委ねるべきか?
 
-A) No RTO/RPO — defer entirely to the end user's own backup practice for
-   their local `.duckdb` file, consistent with `reliability-design.md`
-B) Define an informal recommendation (e.g. "re-run `collect` from
-   scratch is an acceptable recovery path since GitHub retains the source
-   data") without a formal RTO/RPO number
+A) RTO/RPOなし — `reliability-design.md`と整合的に、自分のローカルの
+   `.duckdb`ファイルに対するバックアップ実践は完全にエンドユーザー自身に
+   委ねる
+B) 正式なRTO/RPO数値なしで、非公式な推奨事項を定義する(例:「元のデータ
+   はGitHubが保持しているため、`collect`をゼロから再実行することは許容
+   可能な復旧手段である」)
 
-X. Other (please specify)
+X. その他(具体的に指定してください)
 
-[Answer]: A) No RTO/RPO — defer entirely to the end user's own backup practice for their local `.duckdb` file, consistent with `reliability-design.md`
+[回答]: A) RTO/RPOなし — `reliability-design.md`と整合的に、自分のローカルの`.duckdb`ファイルに対するバックアップ実践は完全にエンドユーザー自身に委ねる

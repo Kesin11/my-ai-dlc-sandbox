@@ -1,18 +1,20 @@
-# Environment Provisioning Questions — GitHub Actions Workflow Run Analyzer CLI
+# 環境プロビジョニングに関する質問 — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `operation/deployment-pipeline/cd-config.md`.
-> `deployment-architecture.md`/`infrastructure-services.md` are absent —
-> `infrastructure-design` (3.4) self-skipped this intent
-> (`application-design/services.md` Q8 = A: no cloud/AWS infrastructure
-> applies). `cd-config.md` confirms no CD pipeline was set up either.
+> `operation/deployment-pipeline/cd-config.md`を参照。
+> `deployment-architecture.md`/`infrastructure-services.md`は存在しない —
+> `infrastructure-design`(3.4)は本インテントを自己スキップした
+> (`application-design/services.md`のQ8 = A: クラウド/AWSインフラは
+> 適用されない)。`cd-config.md`にてCDパイプラインも構築されていないことが
+> 確認済みである。
 
-## Q1: Is there any AWS environment to provision or validate for this project?
+## Q1: 本プロジェクトにプロビジョニングまたは検証すべきAWS環境は存在するか?
 
-A) No — this is a local-only CLI tool with no cloud infrastructure of
-   any kind (no VPC, no compute, no managed database, no Secrets
-   Manager). The "environment" is the end user's own machine.
-B) Yes — provision/validate AWS environment(s) per an infrastructure
-   design that exists elsewhere
+A) いいえ — これはいかなる種類のクラウドインフラ(VPCなし、コンピュート
+   なし、マネージドデータベースなし、Secrets Managerなし)も持たない、
+   ローカル専用のCLIツールである。「環境」とはエンドユーザー自身のマシンの
+   ことである。
+B) はい — 他所に存在するインフラ設計に従い、AWS環境をプロビジョニング/
+   検証する
 
-[Answer]: A) No — no cloud infrastructure exists for this local-only
-CLI; nothing to provision or validate
+[回答]: A) いいえ — このローカル専用CLIにはクラウドインフラは存在しない。
+プロビジョニングまたは検証すべきものはない

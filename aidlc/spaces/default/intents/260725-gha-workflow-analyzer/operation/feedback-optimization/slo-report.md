@@ -1,26 +1,25 @@
-# SLO Report — GitHub Actions Workflow Run Analyzer CLI
+# SLOレポート — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `operation/observability-setup/dashboards.md`,
-> `operation/observability-setup/alarms.md`,
-> `operation/observability-setup/slo-config.md`,
-> `operation/deployment-execution/deployment-log.md`,
-> `operation/performance-validation/load-test-results.md`,
-> `operation/incident-response/incident-plan.md`.
+> `operation/observability-setup/dashboards.md`、
+> `operation/observability-setup/alarms.md`、
+> `operation/observability-setup/slo-config.md`、
+> `operation/deployment-execution/deployment-log.md`、
+> `operation/performance-validation/load-test-results.md`、
+> `operation/incident-response/incident-plan.md` を参照。
 
-## Position: no SLO to report against (Q1 = A)
+## 立場: 報告対象となるSLOは存在しない (Q1 = A)
 
-`slo-config.md` already defined no SLO/SLI for this tool. There is no
-error budget, no burn rate, and no compliance percentage to compute or
-report — `dashboards.md`'s golden signals (exit code, progress
-callback) remain the tool's only observability data, and
-`load-test-results.md` confirms no measured latency/throughput baseline
-exists yet either. This document exists to make that "nothing to
-report" outcome explicit rather than silently omitting the expected
-artifact.
+`slo-config.md`ではすでに、本ツールに関してSLO/SLIを一切定義していない。
+計算・報告すべきエラーバジェットも、バーンレートも、遵守率も存在しない —
+`dashboards.md`のゴールデンシグナル(終了コード、進捗コールバック)が本ツール
+唯一の可観測性データのままであり、`load-test-results.md`も、測定済みの
+レイテンシ/スループットのベースラインがまだ存在しないことを確認している。
+本ドキュメントは、この「報告すべきものが何もない」という結論を、想定される
+成果物を黙って省略するのではなく、明示的にするために存在する。
 
-## What would change this
+## これが変わる条件
 
-Per `performance-requirements.md`'s deferral (restated in
-`feedback-loop.md`): once a real performance target is set from actual
-usage data, an SLO could meaningfully be defined at that point, and this
-report would then have content.
+`performance-requirements.md`の先送り(`feedback-loop.md`で再掲)に従うと:
+実際の利用データから確定的なパフォーマンス目標が設定された時点で、SLOを
+意味のある形で定義できるようになり、本レポートにもその時点で内容が生じる
+ことになる。

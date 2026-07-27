@@ -2,108 +2,116 @@
 
 ## Contribution
 
-Reviewed US1–US6, the dependency graph, and the MoSCoW summary against
-`requirements.md` for implementability and sizing at Standard
-depth / Minimal test strategy.
+US1〜US6、依存関係グラフ、およびMoSCoWサマリーを、Standard深度/
+Minimalテスト戦略における実装可能性とサイジングの観点で
+`requirements.md`と照らし合わせてレビューした。
 
-### Story sizing (INVEST)
+### ストーリーのサイジング(INVEST)
 
-- **US1** is the largest story by acceptance-criteria count (auth, fetch,
-  persist, incremental dedup, fail-fast on bad token) but it is still a
-  single vertical slice — CLI arg → Octokit call → DuckDB row — and each AC
-  maps to one FR (FR1.1–1.5). It is implementable as written; I would not
-  split it further at this depth. If it were split, the natural cut is
-  "collect happy path" vs. "incremental dedup," but that adds ceremony
-  without changing what has to be built together (the DuckDB
-  upsert-by-run-id logic is one migration either way).
-- **US2, US3, US4, US6** are appropriately small — each is a single
-  behavior with 2–3 GWT criteria, independently testable with a mocked
-  GitHub API or a real embedded DuckDB per `team-practices.md`'s Minimal
-  test strategy. No sizing concerns.
-- **US5** is correctly scoped as "CLI interface" but its acceptance
-  criteria are thinner than the others (3 generic GWTs — argument
-  acceptance, command separation, exit codes) and don't specify the exit
-  code *values* or *ranges* per category. That's fine for user-stories
-  depth (exact codes are an Application/Functional Design decision), but
-  flag it so that design stage doesn't drop the "distinct exit code per
-  failure category" requirement.
+- **US1**は受け入れ基準の数で見て最大のストーリーだが(認証、取得、
+  永続化、増分重複排除、不正トークン時のフェイルファスト)、それでも
+  単一の垂直スライスであり——CLI引数→Octokit呼び出し→DuckDBの行——
+  各ACが1つのFR(FR1.1〜1.5)に対応している。記述されている通りに
+  実装可能であり、この深さでこれ以上分割すべきとは思わない。
+  分割するとすれば自然な切り口は「collectのハッピーパス」対
+  「増分重複排除」だが、それは構築すべきものを変えることなく
+  儀式を追加するだけである(DuckDBのrun-idによるupsertロジックは
+  どちらにせよ1つのマイグレーションだ)。
+- **US2、US3、US4、US6**は適切に小さく——それぞれが2〜3個のGWT
+  基準を持つ単一の振る舞いであり、`team-practices.md`のMinimal
+  テスト戦略に従い、モックされたGitHub APIまたは実際の組み込み
+  DuckDBで独立してテスト可能である。サイジングに懸念はない。
+- **US5**は「CLIインターフェース」として正しくスコープされているが、
+  その受け入れ基準は他より薄く(引数受理、コマンド分離、終了コードの
+  3つの汎用的なGWT)、失敗カテゴリごとの終了コードの*値*や*範囲*を
+  specifyしていない。これはuser-stories深度としては問題ないが
+  (正確なコードはApplication/Functional Designの決定事項である)、
+  設計ステージが「失敗カテゴリごとに異なる終了コード」という要件を
+  取りこぼさないようフラグを立てておく。
 
-### Acceptance criteria concreteness
+### 受け入れ基準の具体性
 
-- US1, US3, US6: concrete enough to implement and test directly — each GWT
-  names an observable input/output (env var present/absent, DuckDB rows,
-  no network call, log redaction).
-- US2: the retry/backoff AC inherits the same gap already flagged in
-  `requirements.md`'s review (retry *count* = 3 is concrete, but base
-  delay/multiplier/cap for "exponential backoff" are not specified
-  anywhere in this story or its source FR). This is a pre-existing,
-  acknowledged deferral to NFR Requirements/NFR Design (per C5), not a new
-  gap introduced by this story — but as written, a developer cannot yet
-  write a precise timing assertion for the backoff curve, only for the
-  retry count and the fail-fast set. No action needed at this stage;
-  confirming it will not silently stay unresolved into Construction.
-- US4: "the same underlying metrics as the HTML report" is concrete enough
-  given US3 already enumerates the four metrics; no separate re-listing
-  needed.
+- US1、US3、US6: 直接実装・テスト可能なほど具体的である——各GWTが
+  観測可能な入出力を名指ししている(環境変数の有無、DuckDBの行、
+  APIコールなし、ログのredaction)。
+- US2: リトライ/バックオフのACは、`requirements.md`のレビューで
+  すでに指摘されているのと同じギャップを引き継いでいる(リトライ
+  *回数*=3は具体的だが、「指数バックオフ」の基準遅延/倍率/上限は
+  このストーリーにもその出典FRにも specify されていない)。これは
+  このストーリーが新たに導入したギャップではなく、NFR
+  Requirements/NFR Designへの既存の、認識済みの先送りである(C5に
+  従う)——しかし記述されている通りでは、開発者はまだリトライ回数と
+  フェイルファストの対象集合についてしか正確なタイミングのアサー
+  ションを書けず、バックオフ曲線については書けない。このステージ
+  では対応不要だが、Constructionまで暗黙のまま持ち越されないことを
+  確認しておく。
+- US4: 「HTMLレポートと同じ基礎メトリクス」という記述は、US3が
+  すでに4つのメトリクスを列挙しているため、別途再列挙する必要は
+  なく十分具体的である。
 
-### Dependency graph accuracy
+### 依存関係グラフの正確性
 
-- **Missing edge: US5 → US1 (and US5 → US3).** US1's acceptance criteria
-  say "when I run the collect command" and US3's say "when I run the
-  report command" — both presuppose the CLI commands US5 defines already
-  exist. The dependency summary lists US5 as "foundational, alongside
-  US1" with no arrow into US1, which understates the relationship: in
-  implementation order, at minimum a CLI skeleton (command names, arg
-  parsing) has to exist before US1's or US3's acceptance criteria are
-  literally executable, even though the deeper collection/report logic
-  can be developed test-first against a library API in parallel. I'd
-  either draw US5 → {US1, US3} or add a note that "foundational, alongside"
-  means "must land no later than," not "fully independent." This doesn't
-  block sizing or splitting, just sequencing/Bolt-planning at Delivery
-  Planning.
-- **US6 "Dependencies: None (cross-cutting; applies to US1)"** is
-  internally a bit contradictory — if it applies to US1, it is not fully
-  independent of US1's implementation (the token-read path in US1 must
-  satisfy US6's redaction/no-persistence AC). This is fine as a
-  cross-cutting story that ships alongside US1 rather than before/after
-  it, but the graph's "None" wording could mislead a delivery-planning
-  pass into scheduling US6 in a Bolt disconnected from US1's code. Worth
-  a one-line clarification when this feeds Delivery Planning.
-- All other edges (US2→US1, US3→US1, US4→US3) are accurate: each really
-  does require the upstream store/report data model to exist first.
+- **欠落しているエッジ: US5 → US1(およびUS5 → US3)。** US1の
+  受け入れ基準は「collectコマンドを実行したとき」と述べ、US3の
+  それは「reportコマンドを実行したとき」と述べている——どちらも
+  US5が定義するCLIコマンドがすでに存在することを前提としている。
+  依存関係サマリーではUS5を「US1と並んで基盤的」としているが
+  US1へのエッジはなく、これは関係性を過小評価している。実装順序
+  としては、少なくともCLIの骨格(コマンド名、引数パース)がUS1や
+  US3の受け入れ基準が文字通り実行可能になる前に存在している必要が
+  あるが、より深い収集/レポートロジック自体はライブラリAPIに対して
+  テストファーストで並行開発できる。US5 → {US1, US3}のエッジを
+  引くか、「基盤的、並行して」が「独立している」ではなく「遅くとも
+  これより前に着地しなければならない」という意味であることを注記
+  すべきだ。これはサイジングや分割をブロックするものではなく、
+  Delivery Planningでのシーケンシング/Bolt計画の問題である。
+- **US6の「依存関係:なし(横断的;US1に適用)」**は内部的にやや
+  矛盾している——US1に適用されるのであれば、US1の実装から完全に
+  独立してはいない(US1のトークン読み取りパスはUS6のredaction/
+  非永続化のACを満たす必要がある)。これはUS1の前後ではなく並行して
+  出荷される横断的ストーリーとしては問題ないが、グラフの「なし」
+  という表現は、Delivery Planningがこのパスを読んだ際にUS6をUS1の
+  コードと切り離されたBoltにスケジューリングするよう誤解させかね
+  ない。これがDelivery Planningに引き継がれる際に一言明確化する
+  価値がある。
+- その他すべてのエッジ(US2→US1、US3→US1、US4→US3)は正確である。
+  それぞれが本当に上流のストア/レポートデータモデルの存在を前提と
+  している。
 
-### Coverage check against requirements.md
+### requirements.mdに対するカバレッジ確認
 
-- All Must Have FRs (FR1–FR4) and the security Mandated rule are traced
-  by at least one story; I did not find an FR without a home.
-- OQ2 (DB file path configurability) is correctly left out of the
-  stories and deferred — FR4.1 only requires accepting owner/repo, not a
-  DB path, so no story is missing here; this is a Functional/Application
-  Design decision as the requirements doc already notes.
-- No story explicitly covers "first collect run against a repo with zero
-  existing runs" (i.e., store-creation path) as distinct from "incremental
-  collect on a populated store" — US1's first AC implies it but doesn't
-  state it as its own Given. Minor; low risk of being missed in
-  implementation since it's simply the empty-DB case of the same upsert
-  logic, but I'd add one clause to US1's AC1 ("including when the store is
-  being created for the first time") so a developer doesn't have to infer
-  it.
+- Must HaveのすべてのFR(FR1〜FR4)とセキュリティのMandatedルールは、
+  少なくとも1つのストーリーによってトレースされている。対応先の
+  ないFRは見つからなかった。
+- OQ2(DBファイルパスの設定可能性)は正しくストーリーから除外され、
+  先送りされている——FR4.1はowner/repoの受理のみを要求しており
+  DBパスは要求していないため、ここに欠落しているストーリーはない。
+  requirements.md自体がすでに注記している通り、これはFunctional/
+  Application Designの決定事項である。
+- 「既存の実行が0件のリポジトリに対する初回collect実行」(すなわち
+  ストア作成パス)を、「populatedなストアに対する増分collect」とは
+  別個に明示的にカバーするストーリーがない——US1の最初のACはそれを
+  暗示しているが、独立したGivenとしては述べていない。軽微であり、
+  同じupsertロジックの単なる空DBケースにすぎないため実装で見落と
+  される可能性は低いが、開発者が推測しなくて済むよう、US1のAC1に
+  「ストアが初めて作成される場合も含む」という一文を追加することを
+  推奨する。
 
 ## Positions
 
-AGREE: Overall story set is implementable as-is for a Standard-depth /
-Minimal-test-strategy workshop project; no story needs to be split before
-Delivery Planning, and acceptance criteria are concrete enough to write
-tests against (US2's backoff numeric gap is a pre-existing, acknowledged
-deferral, not new).
+AGREE: Standard深度/Minimalテスト戦略のワークショッププロジェクト
+として、ストーリー全体は現状のまま実装可能である。Delivery Planning
+前にどのストーリーも分割の必要はなく、受け入れ基準はテストを書くのに
+十分具体的である(US2のバックオフの数値ギャップは既存の、認識済みの
+先送りであり、新規のものではない)。
 
-OBJECT: The dependency graph should show US5 as a prerequisite (not merely
-"alongside") for US1 and US3, since both stories' acceptance criteria are
-phrased in terms of invoking commands that US5 defines. Recommend
-Delivery Planning sequence a minimal CLI skeleton before or in the same
-Bolt as US1/US3's core logic, rather than treating US5 as parallel and
-disconnected.
+OBJECT: 依存関係グラフは、US5をUS1およびUS3に対する前提条件として
+(単なる「並行」ではなく)示すべきである。両ストーリーの受け入れ
+基準が、US5が定義するコマンドの呼び出しという観点で記述されている
+ためだ。Delivery Planningでは、US5を並行かつ独立したものとして
+扱うのではなく、US1/US3の中核ロジックより前か同じBolt内で最小限の
+CLI骨格をシーケンシングすることを推奨する。
 
-OBJECT: US1's first acceptance criterion should explicitly cover the
-empty-store / first-run case (store creation), not leave it implicit —
-low effort to add, removes an inference gap for whoever implements it.
+OBJECT: US1の最初の受け入れ基準は、空ストア/初回実行のケース
+(ストア作成)を暗黙のままにせず、明示的にカバーすべきである——
+追加は低コストであり、実装者にとっての推論ギャップを取り除ける。

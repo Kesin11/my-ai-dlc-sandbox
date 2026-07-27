@@ -1,154 +1,160 @@
-# Domain Entities — Unit: cli-analyzer
+# ドメインエンティティ — Unit: cli-analyzer
 
-> Source: `functional-design-questions.md` (7 questions, answered and
-> confirmed). Consumes `application-design/component-methods.md`'s
-> `WorkflowRun`/`JobTiming`/`StepTiming` types (extended here per Q1),
-> `requirements.md`, `inception/units-generation/unit-of-work.md` (fixes
-> this Unit's internal build order — `WorkflowRunRepository` before
-> `Collector`/`Reporter` before `CliRunner` — which these entities are
-> designed to satisfy: `WorkflowRun` is owned by `WorkflowRunRepository`
-> and consumed read-only by the other two).
+> ソース: `functional-design-questions.md`（7つの質問、回答・確認済み）。
+> `application-design/component-methods.md`の`WorkflowRun`/`JobTiming`/
+> `StepTiming`型（ここではQ1に基づき拡張）、`requirements.md`、
+> `inception/units-generation/unit-of-work.md`（このUnitの内部ビルド順序
+> — `WorkflowRunRepository`が`Collector`/`Reporter`より前、それが
+> `CliRunner`より前 — を固定しており、これらのエンティティはそれを
+> 満たすように設計されている: `WorkflowRun`は`WorkflowRunRepository`に
+> よって所有され、他の2つからは読み取り専用で利用される）を利用する。
 
-## WorkflowRun (extended)
+## WorkflowRun（拡張）
 
 ```ts
 type WorkflowRun = {
   id: number
-  workflowName: string        // NEW — added per Q1, not in application-design's type
+  workflowName: string        // NEW — Q1に基づき追加、application-designの型にはなし
   trigger: 'push' | 'pull_request' | 'schedule' | 'other'
   conclusion: 'success' | 'failure' | 'cancelled'
   durationMs: number
   reRunCount: number
   jobs: JobTiming[]
-  startedAt: string           // NEW — added per reviewer finding 1, ISO-8601 timestamp
+  startedAt: string           // NEW — レビュアー指摘1に基づき追加、ISO-8601タイムスタンプ
 }
 ```
 
-**Extension rationale (Q1):** `application-design/component-methods.md`
-fixed `WorkflowRun` without a workflow-name field, since Application
-Design's Reporter contract only required repo-level aggregates. Q1's
-per-workflow-name duration trend requires distinguishing runs by which
-workflow file produced them. `workflowName` is collected by `Collector`
-directly from the GitHub Actions API response (every run payload already
-includes the workflow name) — no new API call, no new collection
-mechanism, just one more field persisted by `WorkflowRunRepository` and
-returned by `queryRunsByRepo`. This does not change any method signature
-in `component-methods.md` — only the `WorkflowRun` type's shape.
+**拡張の根拠（Q1）:** `application-design/component-methods.md`は
+`WorkflowRun`をワークフロー名フィールドなしで固定していた。Application
+DesignのReporterの契約はリポジトリレベルの集計のみを要求していたためで
+ある。Q1のワークフロー名ごとの所要時間トレンドには、どのワークフロー
+ファイルがそのrunを生成したかによってrunを区別することが必要である。
+`workflowName`は`Collector`によってGitHub Actions APIのレスポンスから
+直接収集される（すべてのrunのペイロードにはすでにワークフロー名が
+含まれている） — 新しいAPI呼び出しはなく、新しい収集メカニズムもない、
+単に`WorkflowRunRepository`によって永続化され`queryRunsByRepo`によって
+返される1つの追加フィールドである。これは`component-methods.md`の
+いかなるメソッドシグネチャも変更しない — `WorkflowRun`型の形状のみが
+変わる。
 
-**Extension rationale (`startedAt`, reviewer finding 1):** BR13 requires
-`computeDurationTrend` to group by `(date, workflowName)` pairs, but the
-original `WorkflowRun` shape carried no timestamp — `Collector` was
-already parsing `run_started_at`/`updated_at` to compute `durationMs`,
-then discarding the parsed value. `startedAt` (ISO-8601 string, the
-run-start instant) is persisted by `WorkflowRunRepository` (a new
-`started_at VARCHAR NOT NULL` schema column) and returned by
-`queryRunsByRepo`, following the same type-shape-extension precedent as
-`workflowName` (Q1) and `StorageError` (BR17) — no method signature in
-`component-methods.md` changes. `computeDurationTrend` now derives its
-`date` grouping key as `startedAt`'s calendar-date portion
-(`YYYY-MM-DD`), so runs of the same workflow on the same day are
-genuinely averaged together instead of degenerating to one run per
-group under the previous `run-<id>` synthetic key.
+**拡張の根拠（`startedAt`、レビュアー指摘1）:** BR13は
+`computeDurationTrend`が`(date, workflowName)`ペアでグルーピングする
+ことを要求しているが、元の`WorkflowRun`の形状にはタイムスタンプが
+含まれていなかった — `Collector`はすでに`run_started_at`/`updated_at`
+をパースして`durationMs`を計算していたが、パース済みの値を破棄して
+いた。`startedAt`（ISO-8601文字列、run開始の瞬間）は
+`WorkflowRunRepository`によって永続化され（新しい`started_at VARCHAR
+NOT NULL`スキーマカラム）、`queryRunsByRepo`によって返される。これは
+`workflowName`（Q1）や`StorageError`（BR17）と同じ型形状拡張の前例に
+倣ったものであり — `component-methods.md`のいかなるメソッドシグネチャ
+も変更しない。`computeDurationTrend`は今や`date`グルーピングキーを
+`startedAt`のカレンダー日付部分（`YYYY-MM-DD`）から導出するため、同じ
+ワークフローの同じ日のrunは、以前の`run-<id>`合成キーの下でグループ
+ごとに1件のrunに退化するのではなく、本当に一緒に平均化される。
 
-**Identity:** `id` (GitHub's run ID) is the entity's identity — globally
-unique across all of GitHub (Q7), so `findExistingRunIds`/`saveRuns`
-require no compound key.
+**識別子:** `id`（GitHubのrun ID）がこのエンティティの識別子である —
+GitHub全体でグローバルに一意（Q7）であるため、`findExistingRunIds`/
+`saveRuns`は複合キーを必要としない。
 
-**Lifecycle (Q6):** Terminal classification only. A `WorkflowRun` is
-never observed by this tool before it has finished — `conclusion` is
-fixed at collection time and never re-evaluated or transitioned by this
-tool. There is no `queued`/`in_progress` state to model. (OQ1 in
-`requirements.md` — whether a later re-run should update an
-already-stored run's conclusion — remains open; this entity's lifecycle
-model does not resolve it, since re-collection would be a full
-replace-not-transition operation if OQ1 is ever answered "yes.")
+**ライフサイクル（Q6）:** 終端分類のみ。このツールはrunが終了する前に
+それを観測することは決してない — `conclusion`は収集時点で固定され、
+このツールによって再評価されたり遷移されたりすることはない。
+`queued`/`in_progress`状態をモデル化する必要はない。（`requirements.md`
+のOQ1 — 後の再実行が既に保存済みのrunの`conclusion`を更新すべきか —
+は未解決のままである；このエンティティのライフサイクルモデルはこれを
+解決しない。OQ1が「はい」と回答された場合、再収集は遷移ではなく完全な
+置換操作となるためである。）
 
-**Invariants:**
-- `durationMs >= 0` for every run and every nested `JobTiming`/
-  `StepTiming`.
-- `reRunCount >= 0`; `0` means the run's first execution succeeded or
-  failed without any re-run.
-- `jobs` may be an empty array (a run that failed before any job started)
-  — `business-rules.md` documents how aggregates handle this.
+**不変条件:**
+- すべてのrunおよびすべてのネストされた`JobTiming`/`StepTiming`に
+  ついて`durationMs >= 0`。
+- `reRunCount >= 0`；`0`はrunの最初の実行が再実行なしに成功または
+  失敗したことを意味する。
+- `jobs`は空配列でありうる（どのジョブも開始する前に失敗したrun）
+  — 集計がこれをどう扱うかは`business-rules.md`に記載。
 
-## JobTiming / StepTiming (unchanged from application-design)
+## JobTiming / StepTiming（application-designから変更なし）
 
 ```ts
 type JobTiming = { name: string; durationMs: number; steps: StepTiming[] }
 type StepTiming = { name: string; durationMs: number }
 ```
 
-No new invariants beyond `durationMs >= 0`. These are pure nested value
-objects with no independent identity or lifecycle — they exist only as
-children of a `WorkflowRun`.
+`durationMs >= 0`以外に新たな不変条件はない。これらは独立した識別子や
+ライフサイクルを持たない純粋なネストされた値オブジェクトである —
+`WorkflowRun`の子としてのみ存在する。
 
-## RepoRef (unchanged from application-design)
+## RepoRef（application-designから変更なし）
 
 ```ts
 type RepoRef = { owner: string; repo: string }
 ```
 
-Identity for the DuckDB store's scope, per Q7 — one logical dataset per
-`(owner, repo)` pair, though `id` alone (not a compound key) is sufficient
-for run-level deduplication.
+Q7に基づくDuckDBストアのスコープの識別子 — `(owner, repo)`ペアごとに
+1つの論理データセットであるが、run単位の重複排除には`id`単独
+（複合キーではなく）で十分である。
 
-## CollectError (extended)
+## CollectError（拡張）
 
 ```ts
 type CollectError = AuthError | RetryExhaustedError | UsageError | StorageError
 ```
 
-**Extension rationale (reviewer finding 1):** `component-methods.md` fixes
-`Collector.collectRuns`'s error union as exactly `AuthError |
-RetryExhaustedError | UsageError` (no storage variant), yet `collectRuns`
-internally calls `WorkflowRunRepository.findExistingRunIds` and
-`saveRuns`, both of which return `Result<_, StorageError>`
-(`component-methods.md` lines 103, 109). Functional Design surfaces this
-as a real gap in the fixed contract and closes it the same way the
-`workflowName` extension was handled (Q1): adding `StorageError` as a
-fourth `CollectError` member is a type-shape addition, not a change to
-`collectRuns`'s signature (still `Promise<Result<CollectSummary,
-CollectError>>`) or to any other component's contract. `Collector`
-propagates a `StorageError` from either repository call directly as
-`CollectError`'s `StorageError` variant — no translation/remapping to
-`AuthError`/`RetryExhaustedError` is attempted, since a storage failure
-is not an API-auth or retry-exhaustion condition and conflating them
-would mislead `CliRunner`'s exit-code mapping. See `business-rules.md`
-BR17 and `business-logic-model.md`'s Workflow 1 for the corrected flow.
+**拡張の根拠（レビュアー指摘1）:** `component-methods.md`は
+`Collector.collectRuns`のエラーユニオンを正確に`AuthError |
+RetryExhaustedError | UsageError`（ストレージのバリアントなし）に
+固定しているが、`collectRuns`は内部で`WorkflowRunRepository.
+findExistingRunIds`と`saveRuns`を呼び出しており、両方とも
+`Result<_, StorageError>`を返す（`component-methods.md`の103、109行）。
+Functional Designはこれを固定契約における現実のギャップとして表面化し、
+`workflowName`拡張（Q1）が扱われたのと同じ方法でこれを閉じる:
+`StorageError`を4番目の`CollectError`メンバーとして追加することは
+型形状の追加であり、`collectRuns`のシグネチャ（依然として
+`Promise<Result<CollectSummary, CollectError>>`）や他のいかなる
+コンポーネントの契約の変更でもない。`Collector`はどちらのリポジトリ
+呼び出しからの`StorageError`も`CollectError`の`StorageError`
+バリアントとしてそのまま伝播する — `AuthError`/`RetryExhaustedError`
+への変換/再マッピングは一切試みられない。ストレージ障害はAPI認証
+条件でもリトライ枯渇条件でもなく、それらを混同すると`CliRunner`の
+終了コードマッピングを誤らせるためである。修正済みのフローについては
+`business-rules.md`のBR17と`business-logic-model.md`のワークフロー1を
+参照。
 
-## ReportError (new — extends `Reporter.generateReports`'s error union)
+## ReportError（新規 — `Reporter.generateReports`のエラーユニオンを拡張）
 
 ```ts
 type ReportError = EmptyStoreError | UsageError | StorageError
 ```
 
-**Extension rationale (reviewer finding 2):** `component-methods.md` fixes
-`Reporter.generateReports`'s error union as exactly `EmptyStoreError |
-UsageError` (no storage variant), yet `generateReports` internally calls
-`WorkflowRunRepository.queryRunsByRepo`, which returns `Result<_,
-StorageError>`. The original implementation relabeled a genuine
-`queryRunsByRepo` storage failure as `EmptyStoreError` with a different
-message — same `kind` used for the real zero-rows case (BR7), different
-meaning. Functional Design closes this the same way the `CollectError`
-gap was closed (BR17): adding `StorageError` as a third `ReportError`
-member is a type-shape addition, not a change to `generateReports`'s
-signature (still `Promise<Result<ReportOutcome, ReportError>>`).
-`Reporter` now propagates a `StorageError` from `queryRunsByRepo`
-directly — no relabeling — and `CliRunner.printReportOuterError` maps it
-to `ExitCode.StorageError`, distinct from the `ReportError` exit code used
-for HTML/JSON write failures.
+**拡張の根拠（レビュアー指摘2）:** `component-methods.md`は
+`Reporter.generateReports`のエラーユニオンを正確に`EmptyStoreError |
+UsageError`（ストレージのバリアントなし）に固定しているが、
+`generateReports`は内部で`WorkflowRunRepository.queryRunsByRepo`を
+呼び出しており、これは`Result<_, StorageError>`を返す。元の実装は
+真の`queryRunsByRepo`ストレージ障害を、異なるメッセージを伴う
+`EmptyStoreError`にラベル変更していた — 実際のゼロ行ケース（BR7）に
+使われるのと同じ`kind`だが、意味は異なる。Functional Designは
+`CollectError`のギャップが閉じられたのと同じ方法（BR17）でこれを
+閉じる: `StorageError`を3番目の`ReportError`メンバーとして追加する
+ことは型形状の追加であり、`generateReports`のシグネチャ（依然として
+`Promise<Result<ReportOutcome, ReportError>>`）の変更ではない。
+`Reporter`は今や`queryRunsByRepo`からの`StorageError`をそのまま
+伝播する — ラベル変更なし — そして`CliRunner.printReportOuterError`
+はこれを`ExitCode.StorageError`にマッピングし、HTML/JSON書き込み
+失敗に使われる`ReportError`の終了コードとは区別する。
 
-## Aggregation entities (new — computed, not persisted)
+## 集計エンティティ（新規 — 計算されるものであり永続化はされない）
 
-These exist only in-memory during `Reporter.generateReports`, never
-written to DuckDB — they are views over `WorkflowRun[]`, not additional
-domain entities with independent lifecycle:
+これらは`Reporter.generateReports`の実行中にのみメモリ上に存在し、
+DuckDBに書き込まれることはない — これらは`WorkflowRun[]`に対する
+ビューであって、独立したライフサイクルを持つ追加のドメインエンティティ
+ではない:
 
 ```ts
 type DailyDurationPoint = { date: string; workflowName: string; meanDurationMs: number }
 type ConclusionBreakdown = { successPct: number; failurePct: number; cancelledPct: number }
-type ReRunFrequency = { reRunRatePct: number }  // Q3=A only: fraction of runs with reRunCount > 0
+type ReRunFrequency = { reRunRatePct: number }  // Q3=Aのみ: reRunCount > 0のrunの割合
 type TriggerBreakdown = { push: number; pull_request: number; schedule: number; other: number }
 ```
 
-See `business-logic-model.md` for the exact computation of each.
+それぞれの正確な計算方法は`business-logic-model.md`を参照。

@@ -4,8 +4,8 @@ Project: GitHub Actions ワークフロー実行データ収集・分析 CLI ツ
 (TypeScript/Node.js, DuckDB保存, HTML/JSONレポート生成)
 Scope: workshop (Standard depth, Minimal test strategy)
 
-Answer using the `[Answer]:` tags below. Every question ends with an
-"Other" escape option.
+以下の `[Answer]:` タグを使って回答してください。すべての質問には
+「Other」という逃げ道の選択肢が用意されています。
 
 ---
 
@@ -16,7 +16,7 @@ Answer using the `[Answer]:` tags below. Every question ends with an
 A. 単一リポジトリのワークフロー実行データ(リポジトリ名を指定して実行)
 B. 複数リポジトリ(Organization配下の全リポジトリ、または指定リストの複数リポジトリ)
 C. 単一リポジトリから開始し、後で複数リポジトリに拡張できる設計にする
-X. Other (please specify)
+X. その他(具体的に記載してください)
 
 [Answer]: A
 
@@ -30,7 +30,7 @@ A. ワークフロー実行時間(全体・ジョブ単位・ステップ単位)
 B. 成功/失敗率、再実行(re-run)回数
 C. 実行トリガー種別(push, pull_request, schedule等)ごとの傾向
 D. コスト(billable minutes、ランナー種別ごとの使用時間)
-X. Other (please specify)
+X. その他(具体的に記載してください)
 
 [Answer]: A, B, C
 
@@ -43,7 +43,7 @@ CLIツールはどのように実行されますか?
 A. 手動実行のみ(ユーザーがコマンドを叩いた時にその時点までのデータを収集)
 B. GitHub Actions自身のスケジュール実行(cron)で定期収集し、DuckDBに蓄積
 C. 両方をサポート(手動でも定期実行でもOK)
-X. Other (please specify)
+X. その他(具体的に記載してください)
 
 [Answer]: A
 
@@ -56,7 +56,7 @@ HTML/JSONレポートは誰が何のために見ますか?
 A. 開発チーム自身がCI/CDのボトルネックや失敗傾向を把握するため
 B. マネジメント層向けにCI/CDの健全性を可視化するため
 C. 両方(開発チームは詳細分析、レポートのサマリーはマネジメント層にも共有)
-X. Other (please specify)
+X. その他(具体的に記載してください)
 
 [Answer]: A
 
@@ -70,7 +70,7 @@ GitHub APIへのアクセスはどのように認証しますか?(practices-disc
 A. Personal Access Token (PAT) を環境変数(`GITHUB_TOKEN`等)で渡す
 B. `gh auth` (GitHub CLIの既存認証)を利用する
 C. 両方をサポート(環境変数があれば優先、なければ`gh auth`にフォールバック)
-X. Other (please specify)
+X. その他(具体的に記載してください)
 
 [Answer]: A
 
@@ -83,7 +83,7 @@ DuckDBに既存データがある状態で再実行した場合、どう扱い�
 A. 差分のみ追加(既に取得済みのワークフロー実行はスキップ、新規分のみ追加)
 B. 常に全件洗い替え(指定期間を毎回すべて再取得して上書き)
 C. 全件保持し追加のみ(重複チェックなし、シンプルにappendのみ)
-X. Other (please specify)
+X. その他(具体的に記載してください)
 
 [Answer]: A
 
@@ -97,7 +97,7 @@ A. 小規模(数百〜数千件のワークフロー実行、個人/小チーム
    パフォーマンスは特に気にしない)
 B. 中規模(数万件規模、レポート生成に多少時間がかかっても許容)
 C. 特に規模の想定はなく、後続ステージ(NFR Requirements等)で詳細化する
-X. Other (please specify)
+X. その他(具体的に記載してください)
 
 [Answer]: A
 
@@ -113,7 +113,7 @@ A. Webサーバー/ダッシュボードのホスティング(生成物はロー
 B. GitHub Actions以外のCI(CircleCI, Jenkins等)の対応
 C. マルチユーザー向けの認証・権限管理機能
 D. 特に対象外はない、全て今回スコープに含める
-X. Other (please specify)
+X. その他(具体的に記載してください)
 
 [Answer]: A, B, C
 
@@ -130,9 +130,9 @@ X. Other (please specify)
 - Q7 規模: 小規模(数百〜数千件、パフォーマンス非重視)
 - Q8 対象外: Webサーバー/ダッシュボードホスティング、GitHub Actions以外のCI対応、マルチユーザー認証・権限管理
 
-prompt: "Does this all look correct before I generate the requirements artifact?"
+prompt: "requirements成果物を生成する前に、この内容で問題ないでしょうか?"
 options:
-  - Looks correct: Generate the artifact from these answers
-  - Request changes: Revise one or more answers before generation
+  - Looks correct: この回答内容から成果物を生成する
+  - Request changes: 生成前に1つ以上の回答を修正する
 
 [Answer]: Looks correct

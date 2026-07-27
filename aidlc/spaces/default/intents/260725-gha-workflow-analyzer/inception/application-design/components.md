@@ -1,174 +1,188 @@
-# Components — GitHub Actions Workflow Run Analyzer CLI
+# コンポーネント — GitHub Actions Workflow Run Analyzer CLI
 
-> Source: `application-design-questions.md` (8 questions, answered and
-> confirmed via "Looks correct"). Consumes
-> `inception/requirements-analysis/requirements.md`,
-> `inception/user-stories/stories.md`,
-> `inception/practices-discovery/team-practices.md`. Formalizes
-> `team-practices.md`'s already-affirmed layer-mirrored source structure
-> (Collection / Storage / Reporting / CLI) into concrete components.
+> ソース: `application-design-questions.md`（8個の質問、回答済みかつ
+> 「正しい」で確認済み）。参照:
+> `inception/requirements-analysis/requirements.md`、
+> `inception/user-stories/stories.md`、
+> `inception/practices-discovery/team-practices.md`。
+> `team-practices.md` が既に確定済みの、レイヤーをミラーしたソース
+> 構造（Collection / Storage / Reporting / CLI）を具体的なコンポーネント
+> へ形式化する。
 
-Architectural style: **modular monolith** (Q7 = A) — a single deployable
-CLI package with module boundaries enforced by TypeScript import discipline,
-no runtime process boundary between components (per Architecture Patterns'
-decision framework: "start with a modular monolith unless proven
-otherwise" — this project has one developer-facing binary and no
-independent-scaling or independent-deployment need).
+アーキテクチャスタイル: **モジュラーモノリス**（Q7 = A）— 単一の
+デプロイ可能な CLI パッケージであり、モジュール境界は TypeScript の
+インポート規律によって強制される。コンポーネント間にランタイムの
+プロセス境界はない（Architecture Patterns の決定フレームワーク
+「証明されない限りモジュラーモノリスから始める」に従う — この
+プロジェクトは開発者向けの単一バイナリであり、独立したスケーリング
+や独立したデプロイの必要性はない）。
 
-No cloud/AWS infrastructure applies to this component set (Q8 = A) — this
-is a local-only CLI tool per NFR5 and `team-practices.md`'s Deployment
-section; `aidlc-aws-platform-agent` has no service-mapping contribution to
-make here.
+このコンポーネント群にクラウド/AWS インフラは適用されない（Q8 = A）
+— これは NFR5 と `team-practices.md` の Deployment 節に従う
+ローカル専用の CLI ツールである。`aidlc-aws-platform-agent` はここで
+貢献できるサービスマッピングを持たない。
 
-## Component: CliRunner
+## コンポーネント: CliRunner
 
-**Purpose:** Single CLI entry point (Q1 = A — no further split into
-per-command components). Parses arguments via `commander`, dispatches to
-the Collector or Reporter, and is the sole place that unwraps a `Result`
-and maps its `Err` variant to a process exit code (Q5).
+**目的:** 単一の CLI エントリポイント（Q1 = A — コマンドごとの
+コンポーネントへのさらなる分割はしない）。`commander` 経由で引数を
+パースし、Collector または Reporter へディスパッチし、`Result` を
+アンラップしてその `Err` バリアントをプロセス終了コードにマッピング
+する唯一の場所である（Q5）。
 
-**Responsibilities:**
-- Argument parsing and validation (repo owner/repo, required per FR4.1) —
-  fails with the usage-error exit code before any Collector/Reporter call
-  if arguments are missing/malformed (US5 AC4).
-- Dispatches exactly one operation per invocation: `collect` or `report`
-  (FR4.2, US5 AC2) — no combined/interactive mode.
-- Subscribes to the Collector's `onProgress` callback and renders the
-  single overwriting terminal progress line (per `refined-mockups`'
-  `CollectResultLine` component, Q2 = B).
-- Unwraps the `Result<T, E>` returned by the Collector/Reporter and maps
-  the `Err` variant to one of the exit codes named in `team-practices.md`'s
-  error-mapping convention (usage / API / storage / report-generation)
-  (Q5, NFR3).
-- Never logs or echoes the `GITHUB_TOKEN` value in any error path (US6
-  AC2).
+**責務:**
+- 引数のパースとバリデーション（リポジトリの owner/repo、FR4.1 に
+  より必須）— 引数が欠けている/不正な場合、Collector/Reporter を
+  呼び出す前に usage-error の終了コードで失敗する（US5 AC4）。
+- 1回の呼び出しにつき正確に1つの操作をディスパッチする: `collect`
+  または `report`（FR4.2、US5 AC2）— 結合/対話モードなし。
+- Collector の `onProgress` コールバックを購読し、単一の上書き型
+  ターミナル進捗行を描画する（`refined-mockups` の
+  `CollectResultLine` コンポーネントに従う、Q2 = B）。
+- Collector/Reporter が返す `Result<T, E>` をアンラップし、`Err`
+  バリアントを `team-practices.md` のエラーマッピング規約
+  （usage / API / storage / report-generation）で命名された終了
+  コードの1つにマッピングする（Q5、NFR3）。
+- どのエラーパスでも `GITHUB_TOKEN` の値をログ出力・echo することは
+  決してない（US6 AC2）。
 
-**Interface (public API surface):** see `component-methods.md`.
+**インターフェース（公開 API 表面）:** `component-methods.md` 参照。
 
-**Boundary:** Owns nothing persistent. Does not talk to GitHub or DuckDB
-directly — always through Collector/Reporter.
+**境界:** 永続的なものは何も所有しない。GitHub や DuckDB とは決して
+直接やり取りしない — 常に Collector/Reporter を経由する。
 
-## Component: Collector
+## コンポーネント: Collector
 
-**Purpose:** Collection layer (isolates all `@octokit` usage per
-`team-practices.md`'s Code Style — "nothing outside this layer imports the
-API client directly"). Fetches GitHub Actions workflow run data and hands
-it to Storage for persistence.
+**目的:** Collection レイヤー（`team-practices.md` の Code Style —
+「このレイヤーの外は誰も API クライアントを直接インポートしない」
+に従い、すべての `@octokit` 使用を隔離する）。GitHub Actions の
+ワークフロー実行データを取得し、永続化のために Storage へ渡す。
 
-**Responsibilities:**
-- Authenticates to the GitHub API using the token from `GITHUB_TOKEN`
-  (FR1.2, US6 AC1) — never accepts a token via CLI argument or config file.
-- Asks Storage for the set of already-collected run IDs for the target
-  repo BEFORE paginating GitHub (Q4 = A), then only requests/persists runs
-  not already present (FR1.5, US1 AC2) — including the correct behavior
-  when that set is empty (first-ever collection, US1 AC4).
-- Paginates through all available GitHub API pages rather than stopping at
-  the first page (US1 AC5, NFR1's scale target).
-- Invokes an `onProgress` callback after each page is processed, reporting
-  a running count and page number (Q2 = B; satisfies US1's incremental-
-  progress AC without introducing an event bus).
-- Retries up to 3 times with exponential backoff on 429/transient network
-  errors; fails immediately (no retry) on 401/403/404 (Q6 = A; US2 AC1/AC2,
-  NFR3). Retry/backoff logic is scoped to this component only — Storage and
-  Reporter have no retry logic since they make no external API calls.
-- Collects, per run: overall duration, per-job duration, per-step
-  duration, conclusion, re-run count, trigger type (FR1.4).
-- Returns a `Result<CollectSummary, CollectError>` (Q5) rather than
-  throwing; `CollectError` is a typed union covering auth failure,
-  exhausted retries, and non-transient API errors.
+**責務:**
+- `GITHUB_TOKEN` から取得したトークンを使って GitHub API に認証する
+  （FR1.2、US6 AC1）— CLI 引数や設定ファイル経由でトークンを受け付ける
+  ことは決してない。
+- GitHub をページネーションする前に、対象リポジトリについて既に
+  収集済みの実行 ID の集合を Storage に問い合わせ（Q4 = A）、その後
+  まだ存在しない実行のみをリクエスト/永続化する（FR1.5、US1 AC2）
+  — その集合が空である場合（初回収集、US1 AC4）の正しい振る舞いも
+  含む。
+- 最初のページで止まるのではなく、利用可能なすべての GitHub API
+  ページをページネーションする（US1 AC5、NFR1 の規模目標）。
+- 各ページ処理後に `onProgress` コールバックを呼び出し、実行中の
+  カウントとページ番号を報告する（Q2 = B。イベントバスを導入する
+  ことなく US1 の増分進捗 AC を満たす）。
+- 429/一時的なネットワークエラーには指数バックオフで最大3回リトライ
+  し、401/403/404 では即座に（リトライなしで）失敗する（Q6 = A、
+  US2 AC1/AC2、NFR3）。リトライ/バックオフのロジックはこのコンポーネ
+  ントのみに限定される — Storage と Reporter は外部 API を呼び出さ
+  ないためリトライロジックを持たない。
+- 実行ごとに次を収集する: 全体の所要時間、ジョブ単位の所要時間、
+  ステップ単位の所要時間、結論（conclusion）、再実行回数、トリガー
+  種別（FR1.4）。
+- スローする代わりに `Result<CollectSummary, CollectError>`（Q5）
+  を返す。`CollectError` は認証失敗、リトライ枯渇、非一時的な API
+  エラーをカバーする型付きユニオンである。
 
-**Boundary:** The only component that imports `@octokit`. Talks to Storage
-via the `WorkflowRunRepository` interface, never writes to DuckDB directly.
+**境界:** `@octokit` をインポートする唯一のコンポーネント。Storage
+とは `WorkflowRunRepository` インターフェース経由でやり取りし、
+DuckDB に直接書き込むことはない。
 
-## Component: Reporter
+## コンポーネント: Reporter
 
-**Purpose:** Reporting layer (depends only on Storage's query interface,
-never on Collector — per `team-practices.md`: "reports can be regenerated
-from already-collected data without re-hitting the GitHub API"). Generates
-the HTML and JSON reports.
+**目的:** Reporting レイヤー（Storage のクエリインターフェースのみに
+依存し、Collector には決して依存しない — `team-practices.md` の
+「レポートは GitHub API を再度叩くことなく、既に収集済みのデータから
+再生成できる」に従う）。HTML および JSON のレポートを生成する。
 
-**Responsibilities:**
-- Reads already-collected data from Storage only — makes no GitHub API
-  call during report generation (FR2.3, FR3.3).
-- If the store has zero rows for the target repo, returns an
-  `EmptyStoreError` (via `Result`) rather than generating a report (FR3.5,
-  US3 AC3) — `CliRunner` renders this as the "run collect first" message.
-- Generates the HTML report using `chart.js`: dashboard-grid layout (2x2
-  metric grid + runs table), matching `refined-mockups`' `ReportDashboard`
-  and `RunsTable` components exactly (Q1 in `refined-mockups-questions.md`
-  = D).
-- Generates the JSON report as a pretty-printed file with `runs` /
-  `summary` / `generatedAt` top-level fields (US4 AC3, Q7 of
-  `refined-mockups-questions.md` = A).
-- Generates both formats independently — a write failure in one format
-  does not silently skip the other (FR3.3/NFR3, US4 AC2). Returned as a
-  `ReportOutcome` carrying one independent `Result` per format (see
-  `component-methods.md`), since a single top-level `Result<T,E>` cannot
-  express a partial HTML-succeeded/JSON-failed outcome.
-- Handles the zero-success/all-cancelled boundary case without dividing by
-  zero (US3's zero-data-boundary AC).
-- Normalizes any non-deterministic content (row ordering; `generatedAt` is
-  the only intentionally-variable field) so repeated runs against the same
-  data are otherwise byte-identical (US3 AC4, per `team-practices.md`'s
-  snapshot-test strategy).
+**責務:**
+- Storage からのみ既に収集済みのデータを読み取る — レポート生成中に
+  GitHub API を呼び出すことはない（FR2.3、FR3.3）。
+- 対象リポジトリのストアが0行であれば、レポートを生成する代わりに
+  `EmptyStoreError` を（`Result` 経由で）返す（FR3.5、US3 AC3）—
+  `CliRunner` はこれを「まず collect を実行してください」という
+  メッセージとして描画する。
+- `chart.js` を使って HTML レポートを生成する: ダッシュボードグリッド
+  レイアウト（2x2 のメトリクスグリッド + 実行一覧テーブル）で、
+  `refined-mockups` の `ReportDashboard` と `RunsTable` コンポーネント
+  に正確に一致させる（`refined-mockups-questions.md` の Q1 = D）。
+- `runs` / `summary` / `generatedAt` のトップレベルフィールドを持つ
+  整形済みの JSON レポートを生成する（US4 AC3、
+  `refined-mockups-questions.md` の Q7 = A）。
+- 両方のフォーマットを独立して生成する — 一方のフォーマットの書き込み
+  失敗が他方を黙ってスキップさせることはない（FR3.3/NFR3、US4 AC2）。
+  `ReportOutcome` として返され、フォーマットごとに独立した `Result`
+  を1つずつ持つ（`component-methods.md` 参照）。これは単一のトップ
+  レベル `Result<T,E>` では HTML 成功/JSON 失敗という部分的な結果を
+  表現できないためである。
+- ゼロ除算を起こすことなく、成功件数ゼロ/全キャンセルという境界
+  ケースを処理する（US3 のゼロデータ境界 AC）。
+- 非決定的な内容（行の並び順。`generatedAt` のみが意図的に可変な
+  フィールド）を正規化し、同じデータに対する繰り返し実行がそれ以外の
+  点でバイト同一になるようにする（US3 AC4、`team-practices.md` の
+  スナップショットテスト戦略に従う）。
 
-**Boundary:** Never imports `@octokit`. Talks to Storage via the same
-`WorkflowRunRepository` interface Collector uses.
+**境界:** `@octokit` をインポートすることは決してない。Collector が
+使用するのと同じ `WorkflowRunRepository` インターフェース経由で
+Storage とやり取りする。
 
-## Component: WorkflowRunRepository (Storage layer)
+## コンポーネント: WorkflowRunRepository（Storage レイヤー）
 
-**Purpose:** Storage layer — isolates all SQL and DuckDB connection
-handling behind a repository-style interface (per `team-practices.md`:
-"exposes a repository-style interface ... rather than leaking raw SQL or
-connection objects").
+**目的:** Storage レイヤー — すべての SQL と DuckDB の接続処理を
+リポジトリスタイルのインターフェースの背後に隔離する
+（`team-practices.md` の「生の SQL や接続オブジェクトを漏らすのでは
+なく...リポジトリスタイルのインターフェースを公開する」に従う）。
 
-**Responsibilities:**
-- Persists collected workflow runs (including nested per-job/per-step
-  timing data) to a local DuckDB file (FR2.1).
-- Provides a stable identity per run (GitHub's run ID) to support
-  incremental collection (FR2.2).
-- Exposes `findExistingRunIds` (used by Collector for Q4's pre-fetch dedup
-  check) and `queryRunsByRepo` (used by Reporter).
-- Wraps multi-row writes in a transaction (per `team-practices.md`'s
-  DuckDB error-handling guidance) and surfaces disk-full/permission/
-  schema-mismatch errors distinctly from ordinary constraint violations,
-  as a `Result<T, StorageError>` (Q5) rather than throwing.
+**責務:**
+- 収集されたワークフロー実行（ネストされたジョブ単位/ステップ単位の
+  タイミングデータを含む）をローカルの DuckDB ファイルに永続化する
+  （FR2.1）。
+- 実行ごとに安定した識別子（GitHub の実行 ID）を提供し、増分収集を
+  サポートする（FR2.2）。
+- `findExistingRunIds`（Collector が Q4 の事前取得重複排除チェックに
+  使用）と `queryRunsByRepo`（Reporter が使用）を公開する。
+- 複数行の書き込みをトランザクションでラップし（`team-practices.md`
+  の DuckDB エラーハンドリングガイダンスに従う）、ディスクフル/
+  権限/スキーマ不整合のエラーを通常の制約違反とは区別して、スロー
+  する代わりに `Result<T, StorageError>`（Q5）として表面化させる。
 
-**Boundary:** The only component that imports the DuckDB Node binding or
-writes SQL. A single `WorkflowRunRepository` (Q3 = A) — not split into
-separate run/job-step repositories, since every query in this system is
-run-level (FR3.1's aggregates) and a run's nested job/step data has no
-independent query path that would justify a second repository.
+**境界:** DuckDB の Node バインディングをインポートし SQL を書く
+唯一のコンポーネント。単一の `WorkflowRunRepository`（Q3 = A）—
+run/job-step の別々のリポジトリには分割されていない。このシステム
+のすべてのクエリは実行レベルであり（FR3.1 の集計値）、実行のネスト
+されたジョブ/ステップデータには2つ目のリポジトリを正当化するような
+独立したクエリパスが存在しないためである。
 
-## Review
+## レビュー
 
-**Reviewer:** aidlc-architecture-reviewer-agent
+**レビュアー:** aidlc-architecture-reviewer-agent
 
-**Verdict: READY**
+**判定: READY**
 
-Iteration 1 returned NOT-READY: `component-methods.md`'s
-`Reporter.generateReports()` referenced a non-existent "Reviewer note" and
-its flat `ReportError` union couldn't express a partial HTML-succeeded/
-JSON-failed outcome, since a single `Result<T,E>` is binary success/
-failure — this would have left US4 AC2's "the other format's generation is
-not silently skipped" requirement unimplementable as specified. Also, all
-six ADRs in `decisions.md` were missing the adr-template's mandated `Date`
-and `References` sections.
+イテレーション1は NOT-READY を返した: `component-methods.md` の
+`Reporter.generateReports()` が存在しない「Reviewer note」を参照
+しており、フラットな `ReportError` ユニオンは HTML 成功/JSON 失敗
+という部分的な結果を表現できなかった（`Result<T,E>` は二値の成功/
+失敗であるため）— これは US4 AC2 の「他方のフォーマットの生成が
+黙って省略されない」という要件を、仕様上実装不可能なままにしていた。
+また、`decisions.md` の6つの ADR すべてに、adr-template で必須と
+されている `Date` と `References` の節が欠けていた。
 
-Fixed by replacing the flat return type with `Result<ReportOutcome,
-EmptyStoreError | UsageError>`, where `ReportOutcome` carries one
-independent `Result` per output format — the outer `Result` only covers
-the two abort-before-any-write cases. `CliRunner.handleReport` now
-inspects both formats' results independently. Added `Date` and
-`References` sections to all six ADRs.
+フラットな戻り値の型を `Result<ReportOutcome, EmptyStoreError |
+UsageError>` に置き換えることで修正した。ここで `ReportOutcome` は
+出力フォーマットごとに独立した `Result` を1つずつ持ち、外側の
+`Result` は書き込み前に中断する2つのケースのみをカバーする。
+`CliRunner.handleReport` は現在、両方のフォーマットの結果を独立して
+検査する。6つの ADR すべてに `Date` と `References` の節を追加した。
 
-Iteration 2 re-verified the fix is referenced consistently across
-`component-methods.md` and this file with no stale `ReportError`/
-`ReportSummary` references remaining, confirmed `component-dependency.md`
-needed no change (it was already format-agnostic about the report flow),
-and confirmed all six ADRs now carry well-formed `Date`/`References`
-sections. No invented scope was found beyond `requirements.md`/
-`stories.md`, the dependency graph is acyclic and consistent with the
-prose, and the `onProgress` progress-reporting fix (ADR-005) was verified
-consistent against `refined-mockups`' `CollectResultLine` component. No
-follow-up required before Units Generation.
+イテレーション2は、`component-methods.md` と本ファイルの間で修正が
+一貫して参照されており、古い `ReportError`/`ReportSummary` の参照が
+残っていないことを再検証した。`component-dependency.md` は変更不要
+であることも確認した（レポートフローについては元々フォーマットに
+依存しない記述だったため）。6つの ADR すべてが整った `Date`/
+`References` の節を持つことも確認した。`requirements.md`/
+`stories.md` を超えるスコープの捏造は見つからず、依存関係グラフは
+非巡回で本文の記述と整合しており、`onProgress` の進捗報告の修正
+（ADR-005）は `refined-mockups` の `CollectResultLine` コンポーネント
+との整合性が検証された。Units Generation の前にフォローアップは
+不要。

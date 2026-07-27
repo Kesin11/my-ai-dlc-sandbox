@@ -1,14 +1,14 @@
 <!-- INVARIANT: examples are single-line HTML comments so a fresh template parses to total=0 (MEMORY_EMPTY). Do NOT un-comment or split across lines. t100 guards this. -->
-> This file is maintained by the orchestrator during stage execution. Add observations at the gate ritual, not by editing here directly.
+> このファイルはステージ実行中にオーケストレーターによって管理されます。観察事項はゲート儀式の際に追加してください。ここを直接編集しないでください。
 
-## Interpretations
-<!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
+## Interpretations(解釈)
+<!-- example: 2026-05-29T10:14:32Z — GraphQLではなくRESTを選択。利用側チームはCRUDのみ必要なため。サブスクリプションが必要になった場合は再検討 -->
 
-## Deviations
-<!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
+## Deviations(逸脱事項)
+<!-- example: 2026-05-29T10:14:32Z — ステージの説明が提案していたオプションのキャッシュ層をスキップ。データセットが十分小さく、追加するとかえってリスクになるため -->
 
-## Tradeoffs
-<!-- example: 2026-05-29T10:14:32Z — picked TDD over BDD this run; the team is unit-first and the domain is well-understood -->
+## Tradeoffs(トレードオフ)
+<!-- example: 2026-05-29T10:14:32Z — 今回はBDDではなくTDDを選択。チームはユニットテスト志向で、ドメインもよく理解されているため -->
 
-## Open questions
-<!-- example: 2026-05-29T10:14:32Z — confirm the retention window with compliance before the next stage hardens the schema -->
+## Open questions(未解決の質問)
+<!-- example: 2026-05-29T10:14:32Z — 次のステージがスキーマを固定する前に、保持期間についてコンプライアンス部門に確認すること -->

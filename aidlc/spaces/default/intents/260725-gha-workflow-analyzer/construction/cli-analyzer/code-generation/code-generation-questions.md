@@ -1,14 +1,14 @@
-# Code Generation Questions — Unit: cli-analyzer
+# コード生成に関する質問 — Unit: cli-analyzer
 
-## Q1: Plan Approval
+## Q1: 計画の承認
 
-The code generation plan (`code-generation-plan.md`) covers 12 steps:
-project setup → domain types → storage layer (+tests) → collection layer
-(+tests) → reporting layer (+tests) → CLI layer (+tests) → test config →
-documentation, following the fixed internal build order
-(`WorkflowRunRepository` → `Collector`/`Reporter` → `CliRunner`).
+コード生成計画（`code-generation-plan.md`）は12ステップをカバーしている:
+プロジェクト設定 → ドメイン型 → ストレージ層（+テスト） → コレクション層
+（+テスト） → レポーティング層（+テスト） → CLI層（+テスト） → テスト設定 →
+ドキュメント、固定の内部ビルド順序に従う
+（`WorkflowRunRepository` → `Collector`/`Reporter` → `CliRunner`）。
 
-A) Approve Plan — proceed to code generation
-B) Request Changes — revise the plan
+A) 計画を承認 — コード生成に進む
+B) 変更を要求 — 計画を修正する
 
-[Answer]: A) Approve Plan
+[回答]: A) 計画を承認

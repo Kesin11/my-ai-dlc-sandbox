@@ -1,62 +1,43 @@
-# Build Instructions — GitHub Actions Workflow Run Analyzer CLI (`ghworkflow`)
+# ビルド手順 — GitHub Actions Workflow Run Analyzer CLI（`ghworkflow`）
 
-> Source: `construction/cli-analyzer/code-generation/{code-generation-plan,code-summary}.md`.
-> Consumes the code-generation stage's Step 1 project setup and Step 12
-> documentation outputs.
+> ソース: `construction/cli-analyzer/code-generation/{code-generation-plan,code-summary}.md`。
+> code-generationステージのStep 1のプロジェクトセットアップとStep 12のドキュメント成果物を参照する。
 
-## Dependency installation
+## 依存パッケージのインストール
 
 ```bash
 npm install
 ```
 
-Installs runtime deps (`@octokit/rest`, `duckdb`, `commander`, `chart.js`,
-`neverthrow`) and dev deps (`typescript`, `@biomejs/biome`, `vitest`,
-`@types/node`, `msw`). `duckdb` has a native-binding postinstall step;
-`package.json`'s `trustedDependencies` covers `@biomejs/biome` only — if
-your package manager blocks lifecycle scripts by default (e.g. Bun), also
-trust `duckdb`, `esbuild`, and `msw` explicitly (`bun pm trust duckdb
-esbuild msw`) so their postinstall steps (native binding build/download,
-MSW service-worker init) complete.
+ランタイム依存（`@octokit/rest`、`duckdb`、`commander`、`chart.js`、`neverthrow`）と開発時依存（`typescript`、`@biomejs/biome`、`vitest`、`@types/node`、`msw`）をインストールする。`duckdb` にはネイティブバインディングのpostinstallステップがある。`package.json` の `trustedDependencies` は `@biomejs/biome` のみをカバーしているため、デフォルトでライフサイクルスクリプトをブロックするパッケージマネージャー（例: Bun）を使用している場合は、`duckdb`、`esbuild`、`msw` も明示的に信頼する必要がある（`bun pm trust duckdb esbuild msw`）。これによりpostinstallステップ（ネイティブバインディングのビルド／ダウンロード、MSWサービスワーカーの初期化）が完了する。
 
-## Environment setup
+## 環境設定
 
-- **`GITHUB_TOKEN`** (or `GH_TOKEN` fallback) — a GitHub Personal Access
-  Token with Actions read access, required for `collect` (never required
-  for `report`, which only reads local DuckDB data). See `.env.example`
-  at the workspace root; do not commit a real token.
-- No other environment variables, config files, or local services
-  (databases, queues) are required — DuckDB is embedded/file-backed, no
-  server process to start.
+- **`GITHUB_TOKEN`**（または `GH_TOKEN` フォールバック）— Actions read権限を持つGitHub Personal Access Tokenで、`collect` に必要（ローカルのDuckDBデータのみを読む `report` には不要）。ワークスペースルートの `.env.example` を参照。実際のトークンをコミットしないこと。
+- その他の環境変数、設定ファイル、ローカルサービス（データベース、キューなど）は不要 — DuckDBは組み込み／ファイルバックエンドであり、起動すべきサーバープロセスはない。
 
-## Build commands
+## ビルドコマンド
 
 ```bash
-npm run build       # tsc -p tsconfig.json — compiles src/ to dist/
-npm run typecheck   # tsc --noEmit — type-check only, no output
+npm run build       # tsc -p tsconfig.json — src/ を dist/ にコンパイル
+npm run typecheck   # tsc --noEmit — 型チェックのみ、出力なし
 ```
 
-`npm run build` is required before `npm start` / running `dist/cli/index.js`
-directly; `vitest` (tests) runs directly against TypeScript sources and
-does not require a prior build.
+`npm run build` は `npm start` の実行や `dist/cli/index.js` の直接実行の前に必要。`vitest`（テスト）はTypeScriptソースに対して直接実行され、事前のビルドは不要。
 
-## Build verification
+## ビルド検証
 
 ```bash
 node dist/cli/index.js --help
 ```
 
-Confirms the compiled bin entry loads and commander registers the
-`collect`/`report` subcommands without a runtime import error (this is
-also where the `duckdb`/`chart.js` `createRequire` runtime-loading
-pattern, documented in `code-summary.md`'s implementation decisions,
-would surface any packaging issue not caught by `tsc`/`vitest` alone).
+コンパイルされたbinエントリが読み込まれ、commanderが `collect`/`report` サブコマンドをランタイムのimportエラーなしに登録することを確認する（これは、`code-summary.md` の実装決定に文書化されている `duckdb`/`chart.js` の `createRequire` ランタイムロードパターンについて、`tsc`/`vitest` だけでは捕捉できないパッケージング上の問題が表面化する箇所でもある）。
 
-## Troubleshooting
+## トラブルシューティング
 
-| Symptom | Likely cause |
+| 症状 | 想定される原因 |
 |---|---|
-| `npm install` hangs or a native module fails to load | `duckdb`'s postinstall (native binding) was blocked — see the `trustedDependencies` note above |
-| `node dist/cli/index.js` throws a `require is not defined` / ESM import error | Build wasn't run after a source change — re-run `npm run build` |
-| `tsc --noEmit` passes but `vitest run` fails on `duckdb`/`chart.js` imports | Confirm Node ≥18 (`engines` field) — older Node's `createRequire`/ESM interop differs |
-| Lint (`npm run lint`) flags unrelated files under `aidlc/` | Fixed in this stage — `biome.json`'s `include` was scoped from a bare `*.json` (repo-wide) to `src/**/*.ts`, `tests/**/*.ts`, and the root config files only |
+| `npm install` がハングする、またはネイティブモジュールの読み込みに失敗する | `duckdb` のpostinstall（ネイティブバインディング）がブロックされた — 上記の `trustedDependencies` の注意事項を参照 |
+| `node dist/cli/index.js` が `require is not defined` / ESM importエラーをスローする | ソース変更後にビルドが実行されていない — `npm run build` を再実行する |
+| `tsc --noEmit` は通るが `vitest run` が `duckdb`/`chart.js` のimportで失敗する | Node ≥18（`engines` フィールド）であることを確認する — 古いNodeでは `createRequire`/ESM相互運用が異なる |
+| リント（`npm run lint`）が `aidlc/` 配下の無関係なファイルを検出する | 本ステージで修正済み — `biome.json` の `include` を、リポジトリ全体にマッチする素の `*.json` から `src/**/*.ts`、`tests/**/*.ts`、ルートの設定ファイルのみに絞り込んだ |

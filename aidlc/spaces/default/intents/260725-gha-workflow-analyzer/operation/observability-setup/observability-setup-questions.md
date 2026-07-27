@@ -1,91 +1,91 @@
-# Observability Setup Questions — GitHub Actions Workflow Run Analyzer CLI
+# 可観測性設定に関する質問 — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `construction/cli-analyzer/nfr-design/{performance-design,security-design,reliability-design}.md`,
-> `operation/deployment-execution/deployment-log.md`. `infrastructure-design`
-> (3.4) self-skipped this intent (`application-design/services.md` Q8 = A:
-> no cloud/AWS infrastructure applies), so `monitoring-design.md` and
-> `infrastructure-services.md` do not exist to consume — there is no
-> CloudWatch namespace, no hosted environment, and no long-running process
-> to instrument. This stage's usual CloudWatch-dashboards/alarms/X-Ray
-> framing does not fit a local, on-demand, single-invocation CLI
-> (`reliability-design.md`: "no long-running process to health-check";
-> `environment-inventory.md`: "no cloud environments"). The questions below
-> adapt "observability" to what actually exists: process exit codes,
-> stderr/stdout output, and the fact this tool is expected to run as a
-> step inside GitHub Actions itself (`project.md`'s error-mapping
-> convention note).
+> `construction/cli-analyzer/nfr-design/{performance-design,security-design,reliability-design}.md`、
+> `operation/deployment-execution/deployment-log.md` を参照する。
+> `infrastructure-design`（3.4）はこのインテントで自己スキップされた
+> （`application-design/services.md` Q8 = A: クラウド/AWSインフラは適用
+> されない）ため、`monitoring-design.md`と`infrastructure-services.md`は
+> 参照対象として存在しない — CloudWatch名前空間もホスティング環境も、
+> 計装対象となる長時間稼働プロセスも存在しない。このステージが通常想定
+> するCloudWatchダッシュボード/アラーム/X-Rayという枠組みは、ローカルで
+> オンデマンドかつ単発呼び出しのCLIには合致しない
+> （`reliability-design.md`: 「ヘルスチェック対象となる長時間稼働プロセス
+> がない」；`environment-inventory.md`: 「クラウド環境なし」）。以下の質問
+> は「可観測性」を実際に存在するもの — プロセスの終了コード、stderr/stdout
+> 出力、そしてこのツールがGitHub Actions自体の内部でステップとして実行
+> されることが想定されている事実（`project.md`のエラーマッピング規約の
+> 注記）— に適応させたものである。
 
-## Q1: What should count as this tool's "golden signals" given it has no server to monitor?
+## Q1: 監視対象となるサーバーが存在しないこのツールにおいて、何を「ゴールデンシグナル」とすべきか？
 
-`code-summary.md` already implements a fixed `ExitCode` enum
-(`Success=0, Usage=1, ApiError=2, StorageError=3, ReportError=4`) as the
-tool's sole machine-readable signal, plus an `onProgress` callback
-(`page`, `runningCount`) surfaced during `collect`. Is that the complete
-signal set to formalize as this stage's "golden signals," or should
-anything be added?
+`code-summary.md`は既に固定の`ExitCode`列挙型
+（`Success=0, Usage=1, ApiError=2, StorageError=3, ReportError=4`）を
+このツールの唯一の機械可読シグナルとして実装しており、加えて`collect`実行中
+に表出される`onProgress`コールバック（`page`、`runningCount`）がある。
+これがこのステージの「ゴールデンシグナル」として形式化する完全なシグナル
+セットか、それとも何か追加すべきか？
 
-A) The existing exit-code taxonomy + progress callback is sufficient —
-   this stage documents them as the golden signals; no new instrumentation
-B) Add a `--verbose`/`--debug` CLI flag that prints structured
-   per-page/per-query timing to stderr, for troubleshooting slow runs
-C) Add structured JSON logging (one JSON line per event) to stdout/stderr
-   for machine parsing by whatever CI system invokes this tool
+A) 既存の終了コード分類 + 進捗コールバックで十分 — このステージはこれらを
+   ゴールデンシグナルとして文書化する。新たな計装は行わない
+B) 遅い実行をトラブルシュートするために、ページ単位/クエリ単位の構造化
+   タイミングをstderrに出力する`--verbose`/`--debug`CLIフラグを追加する
+C) このツールを呼び出すCIシステムによる機械的な解析のために、stdout/stderr
+   への構造化JSONロギング（1イベント1JSON行）を追加する
 
-X. Other (please specify)
+X. その他（内容を明記）
 
-[Answer]: A) The existing exit-code taxonomy + progress callback is sufficient — this stage documents them as the golden signals; no new instrumentation
+[回答]: A) 既存の終了コード分類 + 進捗コールバックで十分 — このステージはこれらをゴールデンシグナルとして文書化する。新たな計装は行わない
 
-## Q2: Are any SLOs/SLIs meaningful for a single-invocation local CLI?
+## Q2: 単発呼び出しのローカルCLIにおいて、意味のあるSLO/SLIは存在するか？
 
-`reliability-design.md` and `performance-design.md` both already declined
-uptime/latency SLAs as inapplicable (no server, no fixed throughput
-target per `performance-requirements.md` Q2 = A). Should this stage still
-define an informal operational target (e.g. "collect completes within N
-seconds for M runs") for documentation purposes, or leave it undefined?
+`reliability-design.md`と`performance-design.md`はいずれも既に、
+稼働率/レイテンシSLAを適用不可として却下している（`performance-requirements.md`
+Q2 = Aによる固定スループット目標なし）。それでもこのステージは、文書化目的で
+非公式な運用目標（例:「Mランに対してN秒以内でcollectが完了する」）を定義
+すべきか、それとも未定義のままにすべきか？
 
-A) No SLO/SLI — nothing to define; document that explicitly and move on
-B) Define one informal, non-enforced target in this stage's output for
-   future reference (not wired into any alerting, since there is nothing
-   to alert)
+A) SLO/SLIなし — 定義すべきものはない。その旨を明示的に文書化して先に進む
+B) このステージの出力に、将来の参考のための非公式かつ非強制の目標を1つ定義
+   する（アラート対象は何も存在しないため、いかなるアラートにも組み込まれない）
 
-X. Other (please specify)
+X. その他（内容を明記）
 
-[Answer]: A) No SLO/SLI — nothing to define; document that explicitly and move on
+[回答]: A) SLO/SLIなし — 定義すべきものはない。その旨を明示的に文書化して先に進む
 
-## Q3: What satisfies "dashboards" and "log queries" for this tool?
+## Q3: このツールにおいて「ダッシュボード」と「ログクエリ」を満たすものは何か？
 
-There is no CloudWatch (or other) dashboard to build, and no centralized
-log aggregation system — GitHub Actions itself captures stdout/stderr per
-step run, and the tool's own `report` command already generates an HTML
-file (`html-report.ts`) as its primary output.
+構築すべきCloudWatch（またはその他の）ダッシュボードは存在せず、集約型の
+ログ集約システムも存在しない — GitHub Actions自体がステップごとに
+stdout/stderrをキャプチャしており、このツール自身の`report`コマンドは
+既にHTMLファイル（`html-report.ts`）を主要な出力として生成している。
 
-A) The generated HTML report IS the closest equivalent to a "dashboard";
-   the GitHub Actions run log IS the closest equivalent to a "log query"
-   surface — document both as such, with no new artifacts built
-B) Something more is needed (specify what)
+A) 生成されるHTMLレポートが「ダッシュボード」に最も近い等価物であり、
+   GitHub Actionsの実行ログが「ログクエリ」の表面として最も近い等価物
+   である — 新たな成果物を構築せず、両者をそのように文書化する
+B) 何かもっと必要である（内容を明記）
 
-X. Other (please specify)
+X. その他（内容を明記）
 
-[Answer]: X) Discussed — DuckDB ships a built-in "DuckDB UI"
-(`duckdb <file> -ui`, or `CALL start_ui();` from any DuckDB session),
-a local web-based SQL notebook that opens against the stored `.duckdb`
-file for ad-hoc querying. Resolution: document BOTH the HTML report
-(fixed-aggregate dashboard equivalent) AND the DuckDB UI (ad-hoc
-log-query equivalent against the raw stored data) in `log-queries.md`.
-No new artifact is built — this documents existing tool capabilities
-(the project's own DuckDB dependency) already available to any user
-with the stored `.duckdb` file.
+[回答]: X) 議論の結果 — DuckDBには組み込みの「DuckDB UI」
+（`duckdb <file> -ui`、または任意のDuckDBセッションからの`CALL start_ui();`）
+が付属しており、これは保存された`.duckdb`ファイルに対して開くローカルの
+Webベースのアドホッククエリ用SQLノートブックである。解決策: HTMLレポート
+（固定集計のダッシュボード等価物）とDuckDB UI（保存された生データに対する
+アドホックログクエリ等価物）の両方を`log-queries.md`に文書化する。新たな
+成果物は構築しない — これは既存のツール機能（保存された`.duckdb`ファイル
+を持つあらゆるユーザーが既に利用可能な、プロジェクト自身のDuckDB依存関係）
+を文書化するものである。
 
-## Q4: Is distributed tracing (X-Ray or equivalent) needed anywhere in this tool?
+## Q4: このツールのどこかに分散トレーシング（X-Rayまたは同等のもの）は必要か？
 
-The only outbound calls are sequential `@octokit` requests from a single
-process (`logical-components.md` Q3 = A: single failure domain, no
-per-component isolation); there is no distributed system to trace across.
+外部への呼び出しは単一プロセスからの逐次的な`@octokit`リクエストのみであり
+（`logical-components.md` Q3 = A: コンポーネント単位の分離のない単一障害
+ドメイン）、トレース対象となる分散システムは存在しない。
 
-A) No — document that tracing is not applicable; no instrumentation added
-B) Yes — add request-id correlation across the collect→store→report path
-   for future debugging value
+A) 不要 — トレーシングは適用対象外であるとその旨を文書化する。計装は追加しない
+B) 必要 — 将来のデバッグの価値のために、collect→store→reportの経路全体に
+   リクエストID相関を追加する
 
-X. Other (please specify)
+X. その他（内容を明記）
 
-[Answer]: A) No — document that tracing is not applicable; no instrumentation added
+[回答]: A) 不要 — トレーシングは適用対象外であるとその旨を文書化する。計装は追加しない

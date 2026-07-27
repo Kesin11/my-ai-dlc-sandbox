@@ -1,14 +1,15 @@
-# Deployment Strategy — GitHub Actions Workflow Run Analyzer CLI
+# デプロイ戦略 — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `construction/ci-pipeline/ci-config.md`, `deployment-pipeline-questions.md` Q1.
+> `construction/ci-pipeline/ci-config.md`、`deployment-pipeline-questions.md`のQ1を参照。
 
-## Strategy: local install, no deployment target
+## 戦略: ローカルインストール、デプロイ先なし
 
-There is no blue/green, canary, or rolling-deployment strategy to define
-— those strategies exist to manage risk when shifting live traffic
-between running server instances, and this tool has no running server
-instance (`team.md`'s Deployment section; `application-design/services.md`
-Q8 = A). The "deployment" for this tool is:
+Blue/Green、カナリア、ローリングデプロイといった戦略を定義する必要はない
+— これらの戦略は、稼働中のサーバーインスタンス間でライブトラフィックを
+切り替える際のリスクを管理するために存在するものであり、本ツールには
+稼働中のサーバーインスタンスが存在しない(`team.md`のDeploymentセクション、
+`application-design/services.md`のQ8 = A)。本ツールにおける「デプロイ」とは
+以下の手順である:
 
 ```
 git clone <repo>
@@ -18,26 +19,25 @@ node dist/cli/index.js collect --repo owner/repo
 node dist/cli/index.js report --repo owner/repo
 ```
 
-documented in full in `README.md` (produced during `code-generation`'s
-Step 12).
+これは`README.md`(`code-generation`のStep 12で生成)に全文が記載されている。
 
-## Environment promotion
+## 環境昇格
 
-No dev → staging → prod promotion matrix applies — there is exactly one
-"environment": the user's own local machine. `org.md`'s Deployment
-section note that staging/production environment tiers are needed only
-"if our project requires multiple environments" does not apply here.
+dev → staging → prodという昇格マトリクスは適用されない — 「環境」は
+ユーザー自身のローカルマシンただ1つである。`org.md`のDeploymentセクションの
+「複数環境を必要とするプロジェクトの場合のみ」staging/production環境層が
+必要になるという注記は、ここでは適用されない。
 
-## Approval workflow for production
+## 本番環境向けの承認フロー
 
-N/A — no production environment exists. Merges to the branch this
-intent targets (`aidlc_v2`, per `project.md`'s recorded override) are
-gated by the quality checks in `construction/ci-pipeline/quality-gates.md`,
-run manually until/unless a CI pipeline is added — that is the only
-"promotion gate" this project has today.
+該当なし — 本番環境は存在しない。本インテントが対象とするブランチ
+(`project.md`に記録された上書きにより`aidlc_v2`)へのマージは、
+`construction/ci-pipeline/quality-gates.md`の品質チェックによってゲート
+されており、CIパイプラインが追加されるまでは手動で実行される — これが
+現時点で本プロジェクトが持つ唯一の「昇格ゲート」である。
 
-## Feature flags
+## フィーチャーフラグ
 
-Not applicable. No feature-flag service (CloudWatch Evidently, AppConfig,
-or similar) is warranted for a single-binary local CLI with no live
-user base to gradually roll a change out to.
+該当なし。ライブのユーザーベースを持たず、単一バイナリのローカルCLIに
+対して段階的に変更をロールアウトするための機能フラグサービス
+(CloudWatch EvidentlyやAppConfigなど)は必要とされない。

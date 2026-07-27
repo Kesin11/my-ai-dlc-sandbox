@@ -1,40 +1,39 @@
-# Alarms — GitHub Actions Workflow Run Analyzer CLI
+# アラーム — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `construction/cli-analyzer/nfr-design/performance-design.md`,
-> `construction/cli-analyzer/nfr-design/security-design.md`,
-> `construction/cli-analyzer/nfr-design/reliability-design.md`.
-> `monitoring-design.md`/`infrastructure-services.md` do not exist —
-> `infrastructure-design` self-skipped (no cloud/AWS infrastructure per
-> `application-design/services.md` Q8 = A).
+> `construction/cli-analyzer/nfr-design/performance-design.md`、
+> `construction/cli-analyzer/nfr-design/security-design.md`、
+> `construction/cli-analyzer/nfr-design/reliability-design.md` を参照する。
+> `monitoring-design.md`/`infrastructure-services.md` は存在しない —
+> `infrastructure-design` は自己スキップされた（`application-design/services.md`
+> のQ8 = Aにより、クラウド/AWSインフラは対象外）。
 
-## Position: no CloudWatch alarms, no SNS routing, no on-call paging
+## 立場: CloudWatchアラームなし、SNSルーティングなし、オンコール呼び出しなし
 
-Alarms exist to page a human when a **running** service degrades.
-There is no running service here: the tool starts, does one `collect`
-or `report` invocation, and exits (`reliability-design.md`'s
-Lifecycle). Nothing is "up" between invocations to alarm on, and there
-is no on-call rotation for a local developer CLI.
+アラームは、**稼働中の**サービスが劣化した際に人間を呼び出すために存在する。
+このツールには稼働中のサービスが存在しない。ツールは起動して1回の
+`collect`または`report`呼び出しを行い、終了する
+（`reliability-design.md`のLifecycle参照）。呼び出しの合間に「稼働中」の
+状態がなくアラーム対象にできず、ローカル開発者向けCLIにはオンコール
+ローテーションも存在しない。
 
-## What replaces alerting for this tool
+## このツールにおいてアラートに代わるもの
 
-The tool's own exit code (see `dashboards.md`'s golden-signals table) IS
-the alerting mechanism, scoped to a single invocation rather than a
-fleet:
+このツール自身の終了コード（`dashboards.md`のゴールデンシグナル表を参照）が、
+フリート全体ではなく単一の呼び出し単位でスコープされたアラート機構そのものである:
 
-- A non-zero exit code (`Usage=1`, `ApiError=2`, `StorageError=3`,
-  `ReportError=4`) is itself the "alert" — surfaced synchronously to
-  whatever invoked the tool (a developer's shell, or a CI job step).
-- If this tool is invoked as a step inside a GitHub Actions workflow
-  (the deployment target `deployment-log.md` documents), a non-zero
-  exit code fails that step natively — GitHub Actions' own job-failure
-  notification (email/Slack integration, if the invoking workflow has
-  one configured) is the equivalent of an alarm notification. That
-  routing belongs to the invoking workflow's own configuration, not to
-  this tool.
-- `security-design.md`'s fixed-message-template pattern ensures a
-  failure's error message names the failure category without leaking
-  credentials — so whatever surfaces the "alarm" (a CI log, a terminal)
-  is safe to look at directly.
+- 非ゼロの終了コード（`Usage=1`、`ApiError=2`、`StorageError=3`、
+  `ReportError=4`）自体が「アラート」であり、このツールを呼び出した対象
+  （開発者のシェル、あるいはCIジョブのステップ）に対して同期的に表出される。
+- このツールがGitHub Actionsワークフロー内のステップとして呼び出される場合
+  （`deployment-log.md`が文書化するデプロイ対象）、非ゼロの終了コードは
+  そのステップをネイティブに失敗させる — GitHub Actions自体のジョブ失敗通知
+  （呼び出し元ワークフローにEメール/Slack連携が設定されていればそれ）が
+  アラーム通知の等価物となる。そのルーティングは呼び出し元ワークフロー自身の
+  設定に属するものであり、このツールの責務ではない。
+- `security-design.md`の固定メッセージテンプレートパターンにより、失敗の
+  エラーメッセージは資格情報を漏らすことなく失敗カテゴリを名指しする
+  ようになっている — そのため「アラーム」を表出するもの（CIログ、
+  ターミナル）はそのまま直接見ても安全である。
 
-No SLO-derived burn-rate alerting exists, consistent with `slo-config.md`
-(Q2 = A: no SLO/SLI defined for this tool).
+`slo-config.md`と整合し（Q2 = A: このツールにSLO/SLIは定義されていない）、
+SLO由来のバーンレートアラートも存在しない。

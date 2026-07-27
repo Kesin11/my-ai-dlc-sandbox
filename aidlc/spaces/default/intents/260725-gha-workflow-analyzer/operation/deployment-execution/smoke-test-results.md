@@ -1,11 +1,11 @@
-# Smoke Test Results — GitHub Actions Workflow Run Analyzer CLI
+# スモークテスト結果 — GitHub Actions Workflow Run Analyzer CLI
 
-> Executed against the freshly built `dist/cli/index.js` (see
-> `deployment-log.md`), invoked from a clean directory outside the repo
-> (`/tmp/ghworkflow-smoke`) to simulate a real end-user install — not
-> `npm test`'s unit tests, which run against TypeScript sources directly.
+> ビルド直後の`dist/cli/index.js`に対して実行(`deployment-log.md`参照)。
+> 実際のエンドユーザーによるインストールを模擬するため、リポジトリ外のクリーンな
+> ディレクトリ(`/tmp/ghworkflow-smoke`)から呼び出している — TypeScriptの
+> ソースに対して直接実行される`npm test`のユニットテストとは異なる。
 
-## Test 1: `--help` — exit 0, real help text
+## テスト1: `--help` — 終了コード0、実際のヘルプテキスト
 
 ```
 $ node dist/cli/index.js --help
@@ -21,10 +21,10 @@ Commands:
 $ echo $?
 0
 ```
-PASS. Confirms the `build-and-test` stage's `--help` fix survives an
-independent fresh build.
+PASS。`build-and-test`ステージでの`--help`修正が、独立した新規ビルドでも
+維持されていることを確認した。
 
-## Test 2: `collect` with no `--repo` — usage error, exit 1
+## テスト2: `--repo`未指定での`collect` — usageエラー、終了コード1
 
 ```
 $ node dist/cli/index.js collect
@@ -33,10 +33,10 @@ Usage: ghworkflow collect --repo <owner/repo>
 $ echo $?
 1
 ```
-PASS. Matches `mockups.md`'s usage-error state verbatim (BR15: fails
-before any Collector/Reporter call).
+PASS。`mockups.md`のusageエラー状態と文言まで一致(BR15: Collector/Reporter
+呼び出し前に失敗する)。
 
-## Test 3: `report` against an empty store — exit 4 (report-error)
+## テスト3: 空のストアに対する`report` — 終了コード4(reportエラー)
 
 ```
 $ node dist/cli/index.js report --repo owner/repo
@@ -44,10 +44,10 @@ Error: no collected data found for owner/repo. Run `ghworkflow collect --repo ow
 $ echo $?
 4
 ```
-PASS. Matches `mockups.md`'s empty-store state text verbatim (FR3.5);
-exit code `ReportError` (4) per `exit-code.ts`'s convention.
+PASS。`mockups.md`の空ストア状態の文言と一致(FR3.5)。終了コードは
+`exit-code.ts`の規約に従い`ReportError`(4)。
 
-## Test 4: `collect` against an unreachable API endpoint — retry-then-fail, exit 2
+## テスト4: 到達不能なAPIエンドポイントに対する`collect` — リトライ後に失敗、終了コード2
 
 ```
 $ GITHUB_TOKEN=ghp_xxx_fake node dist/cli/index.js collect --repo octo/does-not-exist-xyz
@@ -58,24 +58,23 @@ Error: GitHub API request failed after repeated retries. Please try again later.
 $ echo $?
 2
 ```
-PASS — and a genuinely useful end-to-end signal beyond the unit tests'
-mocked HTTP layer: this sandbox has no outbound network access to the
-real GitHub API, so every request failed at the transport level. The
-retry loop correctly waited the exact documented delays (500ms → 1s →
-2s, per `reliability-requirements.md`'s base-500ms/2x-multiplier
-sequence) before giving up at the fixed 4-total-attempt count and
-returning `RetryExhaustedError` → `ExitCode.ApiError` (2). The fake
-token (`ghp_xxx_fake`, per `project.md`'s Forbidden-section convention)
-never appeared in any output line.
+PASS — かつ、ユニットテストのモック化されたHTTP層を超えて得られた、本当に
+有用なエンドツーエンドのシグナルである。このサンドボックス環境には実際の
+GitHub APIへのアウトバウンドネットワークアクセスが存在しないため、すべての
+リクエストがトランスポート層で失敗した。リトライループは(`reliability-requirements.md`
+の基準500ms・2倍係数の系列に従い)500ms → 1s → 2sという正確な文書化された
+遅延で待機した後、固定の合計4回試行の上限で諦め、`RetryExhaustedError` →
+`ExitCode.ApiError`(2)を返した。偽トークン(`ghp_xxx_fake`、`project.md`の
+Forbiddenセクションの規約に準拠)はいずれの出力行にも一切現れなかった。
 
-## Summary
+## サマリー
 
-| Test | Expected | Actual | Result |
+| テスト | 期待結果 | 実際の結果 | 判定 |
 |---|---|---|---|
-| `--help` | help text, exit 0 | help text, exit 0 | PASS |
-| `collect` (no `--repo`) | usage error, exit 1 | usage error, exit 1 | PASS |
-| `report` (empty store) | empty-store message, exit 4 | empty-store message, exit 4 | PASS |
-| `collect` (network failure) | 3 retries at 500ms/1s/2s, exit 2, no token leak | exactly matched | PASS |
+| `--help` | ヘルプテキスト、終了コード0 | ヘルプテキスト、終了コード0 | PASS |
+| `collect`(`--repo`なし) | usageエラー、終了コード1 | usageエラー、終了コード1 | PASS |
+| `report`(空ストア) | 空ストアメッセージ、終了コード4 | 空ストアメッセージ、終了コード4 | PASS |
+| `collect`(ネットワーク障害) | 500ms/1s/2sの3回リトライ、終了コード2、トークン漏洩なし | 完全に一致 | PASS |
 
-4/4 smoke tests passed against the built artifact, independent of the
-`build-and-test` stage's own unit-test run.
+ビルド済み成果物に対して、`build-and-test`ステージ自体のユニットテスト実行とは
+独立に、4/4件のスモークテストが合格した。

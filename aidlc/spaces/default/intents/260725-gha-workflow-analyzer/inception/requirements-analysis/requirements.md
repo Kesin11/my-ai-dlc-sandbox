@@ -1,176 +1,186 @@
 # Requirements — GitHub Actions Workflow Run Analyzer CLI
 
-> Source: `intent-birth` project description +
+> Source: `intent-birth` プロジェクト説明 +
 > `practices-discovery/team-practices.md` +
-> `requirements-analysis-questions.md` (8 questions, all answered and
-> confirmed via "Looks correct"). Scope: workshop (Standard depth, Minimal
-> test strategy).
+> `requirements-analysis-questions.md`(8問すべて回答済み、"Looks correct"で
+> 確認済み)。Scope: workshop(Standard depth, Minimal test strategy)。
 
 ## Intent Analysis
 
-The user wants a command-line tool that helps a development team understand
-their own CI/CD health on GitHub Actions: how long workflows take, how often
-they fail or need re-runs, and how usage breaks down by trigger type. The
-underlying goal is diagnostic — surfacing bottlenecks and failure trends the
-team can act on — not building a hosted dashboard product. The tool stores
-collected data in DuckDB so repeated manual runs accumulate history locally,
-and produces both a human-readable HTML report and a machine-readable JSON
-report from that accumulated data.
+ユーザーが求めているのは、開発チームが自分たちのGitHub Actions上のCI/CDの
+健全性を把握できるようにするコマンドラインツールである。具体的には、
+ワークフローの所要時間、失敗や再実行の頻度、トリガー種別ごとの利用状況の
+内訳を可視化する。根本的な目的は診断的なもの — チームが対処できる
+ボトルネックや失敗傾向を表面化させることであり、ホスティング型の
+ダッシュボード製品を構築することではない。ツールは収集したデータをDuckDBに
+保存し、手動実行を繰り返すことでローカルに履歴が蓄積される仕組みとし、
+その蓄積データから人間が読めるHTMLレポートと機械可読なJSONレポートの
+両方を生成する。
 
 ## Functional Requirements
 
-### FR1 — Data Collection
-- FR1.1: The CLI MUST collect GitHub Actions workflow run data for a single,
-  user-specified repository (owner/repo) per invocation.
-- FR1.2: The CLI MUST authenticate to the GitHub API using a Personal Access
-  Token supplied via an environment variable (e.g. `GITHUB_TOKEN`), per the
-  Mandated credential-handling rule in `discovered-rules.md` — never
-  hardcoded.
-- FR1.3: The CLI MUST be invoked manually by the user (on-demand); no
-  scheduled/cron execution is required for this scope.
-- FR1.4: For each workflow run, the CLI MUST collect: overall run duration,
-  per-job duration, per-step duration, run conclusion (success/failure/
-  cancelled), re-run count, and trigger event type (push, pull_request,
-  schedule, etc.).
-- FR1.5: On each invocation, the CLI MUST fetch only workflow runs not
-  already present in the local DuckDB store (incremental collection) —
-  already-collected runs are skipped, not re-fetched or overwritten.
+### FR1 — データ収集
+- FR1.1: CLIは、1回の実行につき単一のユーザー指定リポジトリ(owner/repo)を
+  対象としたGitHub Actionsワークフロー実行データを収集しなければならない
+  (MUST)。
+- FR1.2: CLIは、環境変数経由で渡されるPersonal Access Token(例:
+  `GITHUB_TOKEN`)を用いてGitHub APIに認証しなければならない(MUST)。これは
+  `discovered-rules.md`のMandatedな認証情報取り扱いルールに従うものであり、
+  ハードコードは決して行わない。
+- FR1.3: CLIはユーザーによる手動実行(オンデマンド)でなければならない
+  (MUST)。このスコープではスケジュール/cron実行は不要である。
+- FR1.4: 各ワークフロー実行について、CLIは以下を収集しなければならない
+  (MUST): 全体の実行時間、ジョブ単位の実行時間、ステップ単位の実行時間、
+  実行結果(成功/失敗/キャンセル)、再実行回数、トリガーイベント種別
+  (push, pull_request, schedule等)。
+- FR1.5: 実行のたびに、CLIはローカルのDuckDBストアにまだ存在しない
+  ワークフロー実行のみを取得しなければならない(差分収集)(MUST) —
+  収集済みの実行はスキップされ、再取得も上書きもされない。
 
-### FR2 — Data Storage
-- FR2.1: Collected data MUST be persisted to a local DuckDB database file.
-- FR2.2: The storage schema MUST support incremental append (FR1.5) with a
-  stable identity per workflow run (e.g. GitHub's run ID) to detect
-  already-collected runs.
-- FR2.3: Report generation (FR3.1, FR3.2) MUST succeed by reading only from
-  the DuckDB store — no GitHub API call may occur during report generation
-  (this is the observable, testable form of the storage/reporting layer
-  separation; the internal repository-interface shape is an Application
-  Design concern, not a requirement).
+### FR2 — データ保存
+- FR2.1: 収集したデータはローカルのDuckDBデータベースファイルに
+  永続化されなければならない(MUST)。
+- FR2.2: ストレージのスキーマは、収集済みの実行を検出するための
+  ワークフロー実行ごとの安定した識別子(例: GitHubの実行ID)を用いて、
+  差分追加(FR1.5)をサポートしなければならない(MUST)。
+- FR2.3: レポート生成(FR3.1、FR3.2)は、DuckDBストアからの読み取りのみで
+  成功しなければならない(MUST) — レポート生成中にGitHub API呼び出しが
+  発生してはならない(これはストレージ層とレポーティング層の分離を
+  観測可能かつテスト可能な形で表現したものであり、内部のリポジトリ
+  インターフェースの形状自体はApplication Designの関心事であって
+  要件ではない)。
 
-### FR3 — Report Generation
-- FR3.1: The CLI MUST generate an HTML report summarizing: run duration
-  trends, success/failure rate, re-run frequency, and a breakdown by trigger
-  type.
-- FR3.2: The CLI MUST generate a JSON report containing the same underlying
-  data in a machine-readable form, suitable for further processing outside
-  the tool.
-- FR3.3: Both report formats MUST be generated from already-collected DuckDB
-  data — report generation must not require a fresh GitHub API call.
-- FR3.4: Report generation MUST be usable by the development team without
-  requiring a running server — output is static local files.
-- FR3.5: If `report` is run before any data has been collected for the
-  target repository (empty DuckDB store), the CLI MUST exit with a clear,
-  non-crashing message instructing the user to run `collect` first, rather
-  than producing an empty or malformed report.
+### FR3 — レポート生成
+- FR3.1: CLIは、実行時間の傾向、成功/失敗率、再実行の頻度、トリガー種別
+  ごとの内訳をまとめたHTMLレポートを生成しなければならない(MUST)。
+- FR3.2: CLIは、同じ基礎データを機械可読な形式でまとめたJSONレポートを
+  生成しなければならない(MUST)。これはツール外部でのさらなる処理に
+  適した形式とする。
+- FR3.3: 両方のレポート形式は、すでに収集済みのDuckDBデータから生成
+  されなければならない(MUST) — レポート生成は新規のGitHub API呼び出しを
+  必要としてはならない。
+- FR3.4: レポート生成は、サーバーを稼働させることなく開発チームが利用
+  できなければならない(MUST) — 出力は静的なローカルファイルとする。
+- FR3.5: 対象リポジトリについてまだデータが収集されていない状態
+  (空のDuckDBストア)で`report`が実行された場合、CLIは空のレポートや
+  壊れたレポートを生成するのではなく、まず`collect`を実行するよう
+  ユーザーに指示する、クラッシュしない明確なメッセージを出して終了
+  しなければならない(MUST)。
 
-### FR4 — CLI Interface
-- FR4.1: The CLI MUST accept the target repository (owner/repo) as an
-  argument or option.
-- FR4.2: The CLI MUST provide distinct commands or flags for "collect" and
-  "report" operations (exact command shape is an Application Design
-  decision, not fixed here).
+### FR4 — CLIインターフェース
+- FR4.1: CLIは対象リポジトリ(owner/repo)を引数またはオプションとして
+  受け付けなければならない(MUST)。
+- FR4.2: CLIは「collect」操作と「report」操作それぞれに対応する明確な
+  コマンドまたはフラグを提供しなければならない(MUST)(具体的な
+  コマンドの形はここでは固定せず、Application Designの決定事項とする)。
 
 ## Non-Functional Requirements
 
-- NFR1 (Scale): The tool targets a small-scale usage profile — hundreds to a
-  few thousand workflow runs for a single repository, individual or
-  small-team use. No specific latency or throughput target is required at
-  this depth; if performance issues emerge they are addressed in a later
-  stage (NFR Requirements), not here.
-- NFR2 (Security): GitHub credentials MUST be sourced from environment
-  variables only (Mandated, per `discovered-rules.md`). Dependency
-  vulnerability scanning MUST be enabled (Mandated). No hardcoded secrets
-  anywhere in source, config, or test fixtures.
-- NFR3 (Reliability): Per `team-practices.md`'s error-handling guidance —
-  GitHub API rate-limiting (HTTP 429) and transient network failures MUST
-  be retried up to 3 times with exponential backoff before failing; auth
-  failures (401/403) and not-found (404) MUST fail fast (no retry) with a
-  clear message; DuckDB write failures MUST NOT silently corrupt state
-  (surface an actionable error); a failure generating one report format
-  MUST NOT silently discard the other (both are attempted independently).
-  The exact retry/backoff constants above are a starting bound for this
-  requirement's testability — later NFR Requirements/NFR Design stages may
-  refine them, per C5.
-- NFR4 (Testability): Consistent with the affirmed Minimal test strategy —
-  GitHub API interactions are tested via HTTP-level mocking (no live API
-  calls in CI); DuckDB storage is tested against a real embedded database;
-  report generation is tested via snapshot tests that normalize
-  non-deterministic content (timestamps, ordering).
-- NFR5 (Portability): The tool runs as a local CLI with no server component
-  and no distribution/publish pipeline at this stage (per
-  practices-discovery's Deployment decision, its interview Q5 — not this
-  stage's own Q5, which covers GitHub auth) — install via clone + build +
-  run locally, documented in README.
+- NFR1(スケール): 本ツールは小規模な利用プロファイルを対象とする —
+  単一リポジトリで数百〜数千件のワークフロー実行、個人または小チームでの
+  利用を想定する。このレベルの深さでは特定のレイテンシやスループットの
+  目標は求めない。パフォーマンス上の問題が発生した場合は、後続の
+  ステージ(NFR Requirements)で対処する。
+- NFR2(セキュリティ): GitHubの認証情報は環境変数のみから取得しなければ
+  ならない(Mandated、`discovered-rules.md`に基づく)。依存関係の脆弱性
+  スキャンを有効化しなければならない(Mandated)。ソースコード、設定、
+  テストフィクスチャのいずれにもハードコードされたシークレットが
+  存在してはならない。
+- NFR3(信頼性): `team-practices.md`のエラーハンドリング方針に基づき —
+  GitHub APIのレートリミット(HTTP 429)および一時的なネットワーク障害は、
+  失敗と判定する前に指数バックオフを用いて最大3回まで再試行しなければ
+  ならない(MUST)。認証エラー(401/403)および未検出(404)は、明確な
+  メッセージとともに即座に(再試行なしで)失敗しなければならない
+  (MUST)。DuckDBへの書き込み失敗は状態をサイレントに破損させては
+  ならない(MUST)(対処可能なエラーとして表面化させる)。一方の
+  レポート形式の生成に失敗しても、もう一方をサイレントに諦めては
+  ならない(MUST)(両方とも独立して試行される)。上記の再試行/
+  バックオフの具体的な定数は、この要件のテスト可能性を担保するための
+  当面の下限値であり、後続のNFR Requirements/NFR Designステージで
+  精緻化される可能性がある(C5参照)。
+- NFR4(テスト容易性): 採択されたMinimal test strategyに沿い —
+  GitHub APIとのやり取りはHTTPレベルのモックでテストする(CIでの
+  実APIコールは行わない)。DuckDBストレージは実際の組み込み
+  データベースに対してテストする。レポート生成は、非決定的な内容
+  (タイムスタンプ、順序等)を正規化したスナップショットテストで
+  テストする。
+- NFR5(可搬性): 本ツールは、この段階ではサーバーコンポーネントや
+  配布/公開パイプラインを持たない、ローカルCLIとして動作する
+  (practices-discoveryのDeploymentに関する決定、そのインタビューのQ5に
+  基づく — このステージ自体のQ5ではない。こちらのQ5はGitHub認証を
+  扱っている)。インストールはクローン + ビルド + ローカル実行によって
+  行い、READMEに記載する。
 
 ## Constraints
 
-- C1: Single repository only — no organization-wide or multi-repository
-  collection in this scope (Q1).
-- C2: Manual invocation only — no scheduled/cron collection in this scope
-  (Q3).
-- C3: Language/stack is fixed by `practices-discovery`: TypeScript/Node.js
-  with `@octokit`, a DuckDB Node binding, `commander`, and `chart.js`.
-- C4: No distribution/publish pipeline — local/internal use only for now
-  (Q5 of practices-discovery interview / Deployment section of
-  `team-practices.md`).
-- C5: Workshop scope caps this stage's depth at Standard with a Minimal test
-  strategy — comprehensive edge-case and NFR analysis is deferred to later
-  Inception/Construction stages (NFR Requirements, NFR Design).
+- C1: 単一リポジトリのみ — このスコープではOrganization全体や複数
+  リポジトリの収集は行わない(Q1)。
+- C2: 手動実行のみ — このスコープではスケジュール/cron収集は行わない
+  (Q3)。
+- C3: 言語/スタックは`practices-discovery`により固定されている:
+  `@octokit`、DuckDBのNodeバインディング、`commander`、`chart.js`を
+  用いたTypeScript/Node.js。
+- C4: 配布/公開パイプラインなし — 現時点ではローカル/社内利用のみ
+  (practices-discoveryインタビューのQ5 / `team-practices.md`の
+  Deploymentセクション)。
+- C5: workshopスコープにより、このステージの深さはStandardかつ
+  Minimal test strategyに制限される — 網羅的なエッジケース分析やNFR
+  分析は、後続のInception/Constructionステージ(NFR Requirements、
+  NFR Design)に先送りする。
 
 ## Assumptions
 
-- A1: The user running the CLI has (or can obtain) a GitHub PAT with
-  sufficient scope to read Actions workflow run data for the target
-  repository. *(Rationale: no alternate auth path is in scope per Q5.)*
-- A2: "Incremental" (FR1.5) is sufficient for the team's needs — there is no
-  requirement to detect or backfill changes to a workflow run's data after
-  it was first collected (e.g. a re-run that changes an already-stored
-  run's conclusion). *(Flagged as an Open Question below — worth
-  confirming before Functional Design.)*
-- A3: A single DuckDB file per repository (or per tool invocation directory)
-  is an acceptable storage model; no requirement for a shared/remote
-  database was raised.
+- A1: CLIを実行するユーザーは、対象リポジトリのActionsワークフロー
+  実行データを読み取るのに十分なスコープを持つGitHub PATを保有している
+  (または取得できる)。*(根拠: Q5により代替の認証経路はスコープ外)*
+- A2: 「差分(Incremental)」(FR1.5)で当該チームのニーズには十分である
+  — ワークフロー実行のデータが最初に収集された後に変化した場合(例:
+  再実行によって既に保存済みの実行の結果が変わる場合)、それを検出
+  したり遡って補完したりする要件はない。*(以下のOpen Questionとして
+  フラグ済み — Functional Design前に確認する価値がある)*
+- A3: リポジトリごと(またはツール実行ディレクトリごと)に単一の
+  DuckDBファイルを持つことは許容できるストレージモデルである。
+  共有/リモートデータベースの要件は提起されていない。
 
 ## Out of Scope
 
-- Web server or hosted dashboard — only static local HTML/JSON output files
-  (Q8).
-- Support for CI systems other than GitHub Actions (CircleCI, Jenkins, etc.)
-  (Q8).
-- Multi-user authentication or authorization/permission management (Q8).
-- Multi-repository or organization-wide collection (deferred; Q1 selected
-  single-repo only for this scope).
-- Scheduled/automatic collection (deferred; Q3 selected manual-only).
-- Package publication / distribution (deferred per practices-discovery
-  Deployment decision).
+- Webサーバーやホスティング型ダッシュボード — 静的なローカルHTML/JSON
+  出力ファイルのみ(Q8)。
+- GitHub Actions以外のCIシステム(CircleCI, Jenkins等)への対応(Q8)。
+- マルチユーザー向けの認証や認可/権限管理(Q8)。
+- 複数リポジトリまたはOrganization全体の収集(先送り。Q1でこのスコープ
+  は単一リポジトリのみと選択済み)。
+- スケジュール/自動収集(先送り。Q3で手動のみと選択済み)。
+- パッケージの公開/配布(practices-discoveryのDeploymentに関する決定
+  により先送り)。
 
 ## Open Questions
 
-- OQ1: If a workflow run's data changes after initial collection (e.g. a
-  manual re-run of an existing run updates its conclusion or duration),
-  should the incremental collector (FR1.5) detect and update the stored
-  record, or is "collect once, never revisit" acceptable? Assumption A2
-  currently takes the latter position; confirm before Application Design
-  if this matters for the target team's workflow.
-- OQ2: Is a single DuckDB file sufficient, or should the tool support
-  pointing at a specific DB file path (e.g. for keeping multiple
-  repositories' data separate on disk)? Likely resolved naturally in
-  Application Design / Functional Design given FR4.1.
+- OQ1: ワークフロー実行のデータが初回収集後に変化した場合(例: 既存の
+  実行を手動で再実行し、その結果や所要時間が更新される場合)、差分
+  コレクター(FR1.5)はそれを検出して保存済みレコードを更新すべきか、
+  それとも「一度収集したら二度と見直さない」で許容されるか?
+  Assumption A2は現時点で後者の立場を取っている。対象チームの
+  ワークフローにとって重要であれば、Application Design前に確認する。
+- OQ2: 単一のDuckDBファイルで十分か、それともツールが特定のDBファイル
+  パスを指定できるようにすべきか(例: 複数リポジトリのデータをディスク上で
+  分離しておくため)? FR4.1を踏まえると、Application Design /
+  Functional Designの中で自然に解決される可能性が高い。
 
 ## Revision Notes (addressing first review cycle)
 
-Per `aidlc-product-lead-agent`'s NOT-READY verdict (iteration 1), the
-following fixes were applied:
+`aidlc-product-lead-agent`によるNOT-READY判定(iteration 1)を受けて、
+以下の修正を適用した。
 
-1. FR2.3 rewritten from an internal-architecture constraint into an
-   observable, testable requirement (no GitHub API call during report
-   generation).
-2. NFR3 given a concrete, testable bound (retry up to 3 times with
-   exponential backoff; explicit no-retry for auth/not-found).
-3. NFR5's citation corrected to unambiguously point to
-   practices-discovery's Q5 (Deployment), not this stage's own Q5
-   (GitHub auth).
-4. FR3.5 added to cover the empty-database first-run report scenario.
+1. FR2.3を、内部アーキテクチャに関する制約から、観測可能かつテスト
+   可能な要件(レポート生成中にGitHub API呼び出しが発生しない)へと
+   書き換えた。
+2. NFR3に具体的でテスト可能な数値的な下限(指数バックオフで最大3回
+   再試行、認証/未検出エラーは明示的にリトライなし)を与えた。
+3. NFR5の引用を、このステージ自身のQ5(GitHub認証)ではなく、
+   practices-discoveryのQ5(Deployment)を明確に指すよう修正した。
+4. 空のデータベースでの初回実行時のレポート生成シナリオをカバーする
+   ため、FR3.5を追加した。
 
 ## Review
 
@@ -178,54 +188,58 @@ following fixes were applied:
 
 **Verdict: READY**
 
-All four iteration-1 fixes were checked against the actual requirement
-text (not just the revision notes) and against source documents
-(`practices-discovery-questions.md`, `requirements-analysis-questions.md`).
+iteration 1の4つの修正すべてについて、リビジョンノートの記述だけで
+なく実際の要件本文、および参照元ドキュメント
+(`practices-discovery-questions.md`、`requirements-analysis-questions.md`)
+と突き合わせて確認した。
 
-1. **FR2.3 (was: untestable architecture statement) — RESOLVED.** The
-   rewritten text ("Report generation … MUST succeed by reading only
-   from the DuckDB store — no GitHub API call may occur during report
-   generation") is observable: QA can run `report` with network access
-   blocked/mocked-to-fail and assert it still succeeds. The
-   implementation-detail caveat ("internal repository-interface shape
-   is an Application Design concern") is correctly pushed out of the
-   requirement itself.
-2. **NFR3 (was: vague reliability language) — RESOLVED, with a caveat.**
-   Retry count (3), the fail-fast set (401/403/404, no retry), and the
-   two "must not silently fail" clauses (DuckDB write, per-format
-   report generation) are all concrete and independently testable.
-   However, "exponential backoff" itself still has no numeric bound
-   (no base delay, multiplier, or cap) — only the retry *count* is
-   concrete. The requirement text acknowledges this directly ("the
-   exact retry/backoff constants above are a starting bound … later
-   NFR Requirements/NFR Design stages may refine them, per C5"), so
-   this is a deliberately scoped deferral, not a gap — acceptable for
-   a workshop-scope Standard-depth stage. Not a blocker, but flag for
-   the NFR Requirements stage: it must pick actual delay values before
-   Construction, or QA cannot write a real timing assertion.
-3. **NFR5 citation — RESOLVED and verified correct.** Cross-checked
-   against `practices-discovery-questions.md`: Q5 there is Deployment
-   ("配布方法"), answered C ("ローカル/社内利用のみ"). Cross-checked
-   against this stage's own `requirements-analysis-questions.md`: its
-   Q5 is GitHub auth ("認証・GitHub APIアクセス"). The disambiguating
-   citation ("practices-discovery's … Q5 (Deployment), not this
-   stage's own Q5, which covers GitHub auth") is accurate on both
-   ends.
-4. **FR3.5 (empty-DB first-run scenario) — RESOLVED.** Testable:
-   run `report` with no prior `collect`, assert a clean non-zero-ish
-   exit with a specific instructional message and no malformed/empty
-   report file written. Consistent with FR3.3/FR3.4 and doesn't
-   contradict any other FR.
+1. **FR2.3(旧: テスト不可能なアーキテクチャに関する記述) —
+   RESOLVED。** 書き換え後のテキスト(「レポート生成は…DuckDBストアから
+   の読み取りのみで成功しなければならない — レポート生成中にGitHub API
+   呼び出しが発生してはならない」)は観測可能である。QAはネットワーク
+   アクセスをブロック/モックで失敗させた状態で`report`を実行し、
+   それでも成功することをアサートできる。実装詳細に関する注記
+   (「内部のリポジトリインターフェースの形状はApplication Designの
+   関心事」)も、要件本体から適切に切り離されている。
+2. **NFR3(旧: 曖昧な信頼性に関する記述) — RESOLVED、ただし留保あり。**
+   再試行回数(3回)、即座に失敗させる対象(401/403/404、リトライ
+   なし)、および2つの「サイレントに失敗させてはならない」という条項
+   (DuckDB書き込み、レポート形式ごとの生成)は、いずれも具体的かつ
+   独立してテスト可能である。ただし、「指数バックオフ」自体には
+   数値的な下限(基本遅延、乗数、上限)がまだなく、再試行「回数」のみが
+   具体的である。要件テキストはこの点を明示的に認めており(「上記の
+   再試行/バックオフの具体的な定数は、この要件のテスト可能性を担保
+   するための当面の下限値であり、後続のNFR Requirements/NFR Design
+   ステージで精緻化される可能性がある。C5参照」)、これは意図的に
+   スコープを絞った先送りであってギャップではない — workshopスコープ・
+   Standard深さのステージとしては許容できる。ブロッカーではないが、
+   NFR Requirementsステージへのフラグとして: Construction前に実際の
+   遅延値を決めなければ、QAは実際のタイミングに関するアサーションを
+   書けない。
+3. **NFR5の引用 — RESOLVED、正しいことを検証済み。**
+   `practices-discovery-questions.md`と突き合わせたところ、そこでの
+   Q5はDeployment(「配布方法」)であり、回答はC(「ローカル/社内利用の
+   み」)であった。このステージ自身の`requirements-analysis-questions.md`
+   と突き合わせたところ、そのQ5はGitHub認証(「認証・GitHub APIアクセス」)
+   であった。曖昧さを解消する引用(「practices-discoveryの…Q5
+   (Deployment)であり、このステージ自身のQ5(GitHub認証を扱う)では
+   ない」)は両側で正確である。
+4. **FR3.5(空DBでの初回実行シナリオ) — RESOLVED。** テスト可能:
+   事前の`collect`なしで`report`を実行し、特定の指示メッセージとともに
+   クリーンな非ゼロ相当の終了と、壊れた/空のレポートファイルが
+   書き込まれないことをアサートする。FR3.3/FR3.4と整合しており、他の
+   FRと矛盾もない。
 
-**New-issue scan (post-edit):** No renumbering collisions — FR1.1–1.5,
-FR2.1–2.3, FR3.1–3.5, FR4.1–4.2 are all unique and sequential. No new
-contradictions between the edited requirements and the unedited
-Constraints/Assumptions/Out-of-Scope/Open-Questions sections. One minor,
-non-blocking observation: FR2.3 and FR3.3 now both assert "no GitHub
-API call during report generation" from slightly different angles
-(storage-layer framing vs. report-format framing) — harmless
-redundancy, not a contradiction, no action required before Application
-Design.
+**New-issue scan(編集後の再スキャン):** 番号の衝突なし — FR1.1–1.5、
+FR2.1–2.3、FR3.1–3.5、FR4.1–4.2はすべて一意かつ連番になっている。編集
+された要件と、編集していないConstraints/Assumptions/Out-of-Scope/
+Open-Questionsの各セクションとの間に新たな矛盾はない。軽微で
+ブロッカーではない所見が1点: FR2.3とFR3.3は、いずれも「レポート生成
+中にGitHub API呼び出しが発生しない」ことを主張しているが、その
+視点がわずかに異なる(ストレージ層の観点 vs. レポート形式の観点)
+— これは無害な重複であって矛盾ではなく、Application Design前に
+対応が必要な事項ではない。
 
-No blocking findings remain. Engineering can proceed to Application
-Design without follow-up questions on these four points.
+ブロッカーとなる指摘は残っていない。エンジニアリングチームは、
+この4点についてフォローアップの質問なしにApplication Designへ
+進めることができる。

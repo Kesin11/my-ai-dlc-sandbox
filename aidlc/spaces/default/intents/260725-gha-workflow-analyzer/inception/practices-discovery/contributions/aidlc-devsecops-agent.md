@@ -2,105 +2,99 @@
 
 ## Contribution
 
-This is a greenfield, workshop-scope, single-package CLI tool that calls the
-GitHub Actions API (requiring a GitHub token/PAT), persists data in an
-embedded DuckDB file, and renders local HTML/JSON reports. There is no
-running service, no environment tiers, and (per the lead's evidence) no
-tech stack decision yet. Security posture should be lightweight and
-proportionate to workshop scope, but three items are non-negotiable
-regardless of scope: secret handling, dependency scanning, and basic
-static analysis/lint-as-gate. Below is content intended to integrate into
-`team-practices.md` (Code Style / Deployment) and `discovered-rules.md`
-(Mandated / Forbidden).
+これはグリーンフィールドの、workshopスコープの、単一パッケージのCLIツールであり、
+GitHub Actions APIを呼び出し(GitHubトークン/PATが必要)、組み込みDuckDBファイルに
+データを永続化し、ローカルのHTML/JSONレポートを描画する。稼働中のサービスはなく、
+環境層もなく、(リードのエビデンスによれば)技術スタックの決定もまだない。
+セキュリティ姿勢はworkshopスコープに見合って軽量であるべきだが、スコープに関わらず
+非交渉的な項目が3つある: シークレット管理、依存関係スキャン、基本的な静的解析/
+lintをゲートとして扱うこと。以下は`team-practices.md`(Code Style / Deployment)と
+`discovered-rules.md`(Mandated / Forbidden)への統合を意図した内容である。
 
-### For `team-practices.md` § Code Style (addition)
+### `team-practices.md` § Code Style への追加
 
-- **Secret handling (non-negotiable, independent of chosen language)**:
-  the GitHub token/PAT this tool needs to call the GitHub Actions API
-  must be supplied via environment variable (e.g. `GITHUB_TOKEN` /
-  `GH_TOKEN`) or the local `gh` CLI's existing credential resolution —
-  never hardcoded in source, config files, or committed fixtures. Test
-  fixtures and example configs must use obviously-fake placeholder tokens
-  (e.g. `ghp_xxx_fake`), never real-looking values.
-- **Secret scanning in CI**: add a lightweight secret-scan step to CI
-  (e.g. `gitleaks` or GitHub's own push-protection/secret-scanning if the
-  repo is on GitHub) before merge. This is cheap to add and appropriate
-  even at workshop scope — a leaked PAT has real blast radius (repo/org
-  read access) and the cost of the check is a few seconds in CI.
-- **Dependency vulnerability scanning**: whatever package ecosystem is
-  chosen (npm/PyPI/Go modules per the lead's open tech-stack question),
-  enable the ecosystem's free built-in check in CI or via GitHub:
-  - npm/TypeScript → `npm audit` (or Dependabot alerts, since evidence
-    shows npm-ish leftovers like `@octokit`/`commander`/`chart.js` in
-    `dist/`/`node_modules`, suggesting Node/TS is the likely target).
-  - Python → `pip-audit`.
-  - Go → `govulncheck`.
-  Dependabot (GitHub-native, zero-config once enabled on the repo) is the
-  lowest-overhead option and fits workshop scope better than standing up
-  Snyk/Inspector for a single-package CLI.
-- **Lint/format as a CI gate**: consistent with org.md's default (linter
-  failure blocks the PR), this should include not just style rules but
-  basic security-relevant lint rules where the ecosystem supports them
-  cheaply (e.g. ESLint `no-eval`, `security/detect-child-process` plugin
-  if Node; `bandit` if Python) — opt-in low-cost, not a mandate to adopt a
-  heavyweight SAST product at this scope.
+- **シークレット管理(非交渉的、選択言語によらず)**: このツールがGitHub Actions APIを
+  呼び出すために必要なGitHubトークン/PATは、環境変数(例: `GITHUB_TOKEN` /
+  `GH_TOKEN`)またはローカルの`gh` CLIの既存の認証情報解決機構経由で供給されなければならない
+  — ソースコード、設定ファイル、コミット済みフィクスチャにハードコードしてはならない。
+  テストフィクスチャとサンプル設定は、実在するかのような値ではなく、明らかに偽の
+  プレースホルダートークン(例: `ghp_xxx_fake`)を使用しなければならない。
+- **CIでのシークレットスキャン**: マージ前にCIに軽量なシークレットスキャンステップ
+  (例: `gitleaks`、あるいはリポジトリがGitHub上にあるならGitHub自身のpush protection/
+  secret scanning)を追加する。これは追加コストが低く、workshopスコープでも
+  妥当である — 漏洩したPATには実際の被害範囲(リポジトリ/組織への読み取りアクセス)が
+  あり、チェックのコストはCIで数秒程度である。
+- **依存関係脆弱性スキャン**: どのパッケージエコシステムが選ばれても
+  (リードの未解決の技術スタックの問いに従いnpm/PyPI/Goモジュール)、そのエコシステムの
+  無料の組み込みチェックをCIまたはGitHub経由で有効化する。
+  - npm/TypeScript → `npm audit`(またはDependabot alerts。エビデンスでは
+    `dist/`/`node_modules`に`@octokit`/`commander`/`chart.js`のようなnpmらしき残骸が
+    見られ、Node/TSが有力候補であることを示唆している)。
+  - Python → `pip-audit`。
+  - Go → `govulncheck`。
+  Dependabot(GitHubネイティブで、リポジトリで有効化すればゼロコンフィグ)は
+  最も低オーバーヘッドの選択肢であり、単一パッケージのCLIにSnyk/Inspectorを
+  導入するよりもworkshopスコープに適している。
+- **CIゲートとしてのLint/format**: org.mdのデフォルト(linterの失敗がPRをブロックする)に
+  従い、スタイルルールだけでなく、エコシステムが安価にサポートしている場合は
+  基本的なセキュリティ関連のlintルール(例: Nodeなら ESLintの`no-eval`や
+  `security/detect-child-process`プラグイン、Pythonなら`bandit`)も含めるべきである
+  — これは低コストなopt-inであり、このスコープで重量級のSAST製品を採用する
+  義務ではない。
 
-### For `team-practices.md` § Deployment (addition to the lead's proposal)
+### `team-practices.md` § Deployment への追加(リードの提案への追加)
 
-- Agree with the lead's reframing of "deployment" as publish/release
-  rather than environment promotion. Add: whatever CI publishes a
-  package/binary on tag push must not embed the GitHub token used for
-  publishing (npm/PyPI registry token, GitHub Release token) anywhere but
-  CI's own secret store (GitHub Actions Secrets or equivalent) — same
-  never-hardcode principle applies to publish-time credentials as to the
-  runtime GitHub Actions API token.
+- リードによる「デプロイメント」を環境昇格ではなくパブリッシュ/リリースとして
+  再構成した点には同意する。追加事項: タグpush時にパッケージ/バイナリをパブリッシュする
+  CIは何であれ、パブリッシュに使用するGitHubトークン(npm/PyPIレジストリトークン、
+  GitHub Releaseトークン)をCI自身のシークレットストア(GitHub Actions Secretsまたは
+  同等のもの)以外の場所に埋め込んではならない — 実行時のGitHub Actions APIトークンと
+  同じく、パブリッシュ時の認証情報にも「決してハードコードしない」原則が適用される。
 
-### For `discovered-rules.md` § Mandated (candidates)
+### `discovered-rules.md` § Mandated への候補
 
-- The GitHub token/PAT used to call the GitHub Actions API MUST be read
-  from an environment variable (or an existing local credential helper
-  such as `gh auth`) and MUST NOT be hardcoded, committed, or logged in
-  plaintext (including in error messages/stack traces the CLI prints).
-- Dependency vulnerability scanning MUST be enabled for the chosen
-  package ecosystem before the project ships (Dependabot alerts at
-  minimum, or an equivalent `audit`-style CI step).
+- GitHub Actions APIを呼び出すために使用するGitHubトークン/PATは、環境変数
+  (または`gh auth`のような既存のローカル認証情報ヘルパー)から読み込まなければならず
+  (MUST)、ハードコード、コミット、または平文でのログ出力(CLIが出力するエラー
+  メッセージ/スタックトレースを含む)をしてはならない(MUST NOT)。
+- 依存関係脆弱性スキャンは、プロジェクトが出荷される前に、選択されたパッケージ
+  エコシステム向けに有効化されなければならない(MUST)(最低限Dependabot alerts、
+  または同等の`audit`スタイルのCIステップ)。
 
-### For `discovered-rules.md` § Forbidden (candidates)
+### `discovered-rules.md` § Forbidden への候補
 
-- Do not commit real or real-looking GitHub tokens/PATs in source, config
-  files, `.env` files, or test fixtures.
-- Do not disable or skip secret-scanning / dependency-alert features on
-  the repository once enabled, without documented rationale.
+- 実在する、または実在するかのようなGitHubトークン/PATを、ソースコード、
+  設定ファイル、`.env`ファイル、テストフィクスチャにコミットしないこと。
+- 一度有効化したシークレットスキャン/依存関係アラート機能を、文書化された
+  根拠なしにリポジトリで無効化またはスキップしないこと。
 
-### What is deliberately NOT recommended at this scope
+### このスコープであえて推奨しない事項
 
-Given workshop scope and Minimal test-strategy framing, full DAST,
-penetration testing, IaC scanning (no cloud infra exists — this is a
-local CLI + local DuckDB file), and heavyweight SAST platforms
-(CodeGuru/SonarQube) would be overengineering. A CI-native secret scan +
-dependency-alert + lint gate covers the actual attack surface (a token
-with API scope, third-party package supply chain, and code correctness)
-at proportionate cost. This should be revisited if the project later
-grows a server component, accepts untrusted user input beyond CLI
-args/config, or handles multiple users' tokens.
+workshopスコープとMinimalテスト戦略という枠組みを踏まえると、フルのDAST、
+ペネトレーションテスト、IaCスキャン(クラウドインフラは存在しない — これは
+ローカルCLI + ローカルDuckDBファイルである)、重量級のSASTプラットフォーム
+(CodeGuru/SonarQube)は過剰である。CIネイティブなシークレットスキャン +
+依存関係アラート + lintゲートで、実際の攻撃対象領域(APIスコープを持つトークン、
+サードパーティパッケージのサプライチェーン、コードの正しさ)を相応のコストで
+カバーできる。これは、プロジェクトが後にサーバーコンポーネントを持つようになったり、
+CLI引数/設定を超えた信頼できないユーザー入力を受け付けるようになったり、
+複数ユーザーのトークンを扱うようになった場合に見直すべきである。
 
 ## Positions
 
-- AGREE: The lead's "greenfield, no reverse-engineerable practices"
-  finding is correct and appropriately conservative — evidence in
-  `dist/`/`node_modules` is correctly excluded as stale/unrelated.
-- AGREE: Deferring Code Style specifics until the tech-stack decision
-  lands is the right call; my dependency-scanning tool suggestions above
-  are conditional on that same open decision and should be reconciled
-  together once the stack is picked.
-- AGREE: The Deployment reframe (publish/release vs. staging/production)
-  is sound for a CLI tool with no running service.
-- OBJECT: `discovered-rules.md` currently has no Mandated entries at all;
-  leaving secret handling and dependency-scanning entirely to "interview
-  discretion" risks it being dropped for a workshop-scope project where
-  no one is forced to think about it. I recommend the two Mandated
-  candidates above be carried into the interview as a strong
-  recommendation rather than left fully open, since a leaked GitHub PAT
-  is a concrete, foreseeable risk specific to this project's core
-  function (calling the GitHub Actions API), not a generic best-practice
-  aspiration.
+- AGREE: リードの「グリーンフィールドで、逆算可能な慣行はない」という
+  所見は正しく、適切に保守的である — `dist/`/`node_modules`内のエビデンスを
+  古く無関係なものとして除外したのは正しい。
+- AGREE: 技術スタックの決定が固まるまでCode Styleの詳細を先送りするのは
+  正しい判断である。上記の依存関係スキャンツールの提案は、同じ未解決の
+  決定に条件づけられており、スタックが決まった段階でまとめて調整すべきである。
+- AGREE: デプロイメントの再構成(ステージング/本番ではなくパブリッシュ/リリース)は、
+  稼働中のサービスを持たないCLIツールにとって妥当である。
+- OBJECT: `discovered-rules.md`には現時点でMandatedのエントリが一切ない。
+  シークレット管理と依存関係スキャンを完全に「インタビューでの裁量」に
+  委ねてしまうと、誰もそれについて考えることを強制されないworkshopスコープの
+  プロジェクトでは、これが取りこぼされるリスクがある。上記の2つのMandated候補は、
+  完全にオープンなままにするのではなく、インタビューへの強い推奨事項として
+  持ち込むべきだと提案する。漏洩したGitHub PATは、一般的なベストプラクティスの
+  願望ではなく、このプロジェクトの中核機能(GitHub Actions APIの呼び出し)に
+  固有の、具体的で予見可能なリスクだからである。

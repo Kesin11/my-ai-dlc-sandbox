@@ -1,69 +1,73 @@
-# Component Dependency — GitHub Actions Workflow Run Analyzer CLI
+# コンポーネント依存関係 — GitHub Actions Workflow Run Analyzer CLI
 
-> Source: `components.md`, `services.md`. Consumes
-> `inception/requirements-analysis/requirements.md`.
+> ソース: `components.md`、`services.md`。参照:
+> `inception/requirements-analysis/requirements.md`。
 
-## Dependency matrix
+## 依存関係マトリクス
 
-| Component | Depends on | Communication pattern |
+| コンポーネント | 依存先 | 通信パターン |
 |---|---|---|
-| CliRunner | Collector | sync (awaited), in-process |
-| CliRunner | Reporter | sync (awaited), in-process |
-| Collector | WorkflowRunRepository | sync (awaited), in-process |
-| Collector | GitHub Actions API (external) | async HTTPS, retried |
-| Reporter | WorkflowRunRepository | sync (awaited), in-process |
-| Reporter | filesystem (external) | async writes |
-| WorkflowRunRepository | DuckDB file (external) | embedded, no network |
+| CliRunner | Collector | 同期（await）、インプロセス |
+| CliRunner | Reporter | 同期（await）、インプロセス |
+| Collector | WorkflowRunRepository | 同期（await）、インプロセス |
+| Collector | GitHub Actions API（外部） | 非同期 HTTPS、リトライあり |
+| Reporter | WorkflowRunRepository | 同期（await）、インプロセス |
+| Reporter | ファイルシステム（外部） | 非同期書き込み |
+| WorkflowRunRepository | DuckDB ファイル（外部） | 組み込み、ネットワークなし |
 
-**No component depends on `CliRunner`** — it is the top of the dependency
-graph (an orchestrator, not a service other components call into), so the
-graph is acyclic by construction (per Architecture Patterns' modular-
-monolith rule: "module dependencies are acyclic and explicitly declared").
+**どのコンポーネントも `CliRunner` に依存していない** — これは依存関係
+グラフの頂点である（他のコンポーネントが呼び出すサービスではなく、
+オーケストレーター）。そのため、グラフは構造上非巡回である
+（Architecture Patterns のモジュラーモノリスのルール「モジュール間の
+依存関係は非巡回で明示的に宣言される」による）。
 
-**`Collector` and `Reporter` do not depend on each other** — this is the
-concrete implementation of `team-practices.md`'s "Reporting layer depends
-only on the storage layer's query interface, never on the collection layer
-directly" rule. Reports can be regenerated from already-collected data
-without the Collector or the GitHub API being involved at all (FR2.3).
+**`Collector` と `Reporter` は互いに依存していない** — これは
+`team-practices.md` の「Reporting レイヤーは Storage レイヤーの
+クエリインターフェースのみに依存し、Collection レイヤーには決して
+直接依存しない」というルールの具体的な実装である。レポートは
+Collector や GitHub API を一切介さずに、既に収集済みのデータから
+再生成できる（FR2.3）。
 
-## Dependency graph (text form)
+## 依存関係グラフ（テキスト形式）
 
 ```
 CliRunner
   ├── Collector
   │     ├── WorkflowRunRepository
-  │     │     └── DuckDB file
-  │     └── GitHub Actions API (external, via @octokit)
+  │     │     └── DuckDB ファイル
+  │     └── GitHub Actions API（外部、@octokit 経由）
   └── Reporter
         ├── WorkflowRunRepository
-        │     └── DuckDB file
-        └── filesystem (HTML + JSON output)
+        │     └── DuckDB ファイル
+        └── ファイルシステム（HTML + JSON 出力）
 ```
 
-## Data flow
+## データフロー
 
-1. **Collect flow:** `CliRunner` → `Collector.collectRuns()` →
-   `WorkflowRunRepository.findExistingRunIds()` (read) → GitHub API
-   (paginated fetch, filtered against existing IDs) →
-   `WorkflowRunRepository.saveRuns()` (write, transactional) → `CliRunner`
-   prints the final summary + DB path.
-2. **Report flow:** `CliRunner` → `Reporter.generateReports()` →
-   `WorkflowRunRepository.queryRunsByRepo()` (read-only) → aggregate
-   metrics in-memory → write HTML file + write JSON file (independently)
-   → `CliRunner` prints both output paths.
+1. **収集フロー:** `CliRunner` → `Collector.collectRuns()` →
+   `WorkflowRunRepository.findExistingRunIds()`（読み取り）→ GitHub API
+   （ページネーション付き取得、既存 ID に対してフィルタ）→
+   `WorkflowRunRepository.saveRuns()`（書き込み、トランザクション）→
+   `CliRunner` が最終サマリーと DB パスを出力する。
+2. **レポートフロー:** `CliRunner` → `Reporter.generateReports()` →
+   `WorkflowRunRepository.queryRunsByRepo()`（読み取り専用）→
+   メモリ上でメトリクスを集計 → HTML ファイルの書き込み + JSON
+   ファイルの書き込み（独立して）→ `CliRunner` が両方の出力パスを
+   出力する。
 
-No step in the report flow reaches back into `Collector` or the GitHub API
-(FR2.3, FR3.3) — this is enforced structurally by the dependency matrix
-above (Reporter has no edge to Collector or to the external GitHub API).
+レポートフローのどのステップも `Collector` や GitHub API へ戻ることは
+ない（FR2.3、FR3.3）— これは上記の依存関係マトリクスにより構造的に
+強制されている（Reporter は Collector にも外部の GitHub API にも
+エッジを持たない）。
 
-## Shared resources
+## 共有リソース
 
-- **DuckDB file:** The only resource shared across components (`Collector`
-  writes, `Reporter` reads, both through `WorkflowRunRepository` — never
-  directly). Single-writer-at-a-time is assumed sufficient given C2's
-  manual-invocation-only constraint and NFR1's small-scale target; no
-  concurrent-access locking design is introduced here since no FR/NFR asks
-  for concurrent invocations.
-- No other shared resource exists (no shared cache, no shared config store
-  beyond the `GITHUB_TOKEN` environment variable, which `Collector` alone
-  reads).
+- **DuckDB ファイル:** コンポーネント間で共有される唯一のリソース
+  （`Collector` が書き込み、`Reporter` が読み取り、いずれも
+  `WorkflowRunRepository` を経由する — 直接ではない）。C2 の手動
+  起動のみという制約と NFR1 の小規模ターゲットを踏まえ、単一ライター
+  で十分と仮定している。並行実行を求める FR/NFR が存在しないため、
+  同時アクセスに対するロック設計はここでは導入しない。
+- 他に共有リソースは存在しない（共有キャッシュなし、`GITHUB_TOKEN`
+  環境変数以外の共有設定ストアなし。この変数は `Collector` のみが
+  読み取る）。

@@ -1,50 +1,39 @@
-# Accessibility Checklist
+# アクセシビリティチェックリスト
 
 > Source: `refined-mockups-questions.md` Q5 (answered B). Consumes
 > `.claude/knowledge/aidlc-design-agent/accessibility-wcag.md`,
 > `interaction-spec.md`.
 
-## Scope and target level
+## 対象範囲とターゲットレベル
 
-Per Q5's confirmed answer (B), the generated HTML report targets a
-**best-effort accessibility bar**, not a formal WCAG 2.1 AA audit. This is an
-explicit, accepted trade-off: the report is a static, locally-generated file
-produced by and for an internal CI diagnostic tool, not a public-facing or
-hosted product. The CLI itself (the `collect`/`report` terminal commands)
-has no visual UI to audit — its accessibility surface is plain, readable
-text output (see below).
+Q5の確定回答（B）に基づき、生成されるHTMLレポートは正式なWCAG 2.1 AA監査ではなく、**ベストエフォートのアクセシビリティ基準**を目標とする。これは明示的かつ合意済みのトレードオフである。このレポートは、内部CI診断ツールが自分自身のために生成する静的なローカルファイルであり、公開向けまたはホスティングされる製品ではない。CLI自体（`collect`/`report`のターミナルコマンド）には監査対象となるビジュアルUIが存在せず、そのアクセシビリティ面はシンプルで読みやすいテキスト出力に限られる（詳細は後述）。
 
-This is a deliberate narrowing of `aidlc-design-agent`'s default WCAG 2.1 AA
-principle for this artifact only, per the user's explicit choice at Q5 —
-recorded here rather than silently applied so a later stage or reviewer can
-see the trade-off was chosen, not missed.
+これは`aidlc-design-agent`のデフォルトであるWCAG 2.1 AA原則を、この成果物に限って意図的に狭めたものであり、Q5でのユーザーの明示的な選択によるものである。後続のステージやレビュアーが「見落とし」ではなく「選択されたトレードオフ」であると分かるよう、暗黙のうちに適用せずここに記録する。
 
-## HTML report checklist (best-effort target)
+## HTMLレポートのチェックリスト（ベストエフォート目標）
 
-| Item | Status | Notes |
+| 項目 | ステータス | 備考 |
 |---|---|---|
-| Semantic HTML structure (`<header>`, `<main>`, `<table>`, heading hierarchy) | Required | Native elements used throughout; no `<div>` soup |
-| Color contrast (informal, not measured) | Required (best-effort) | Reasonable contrast on text/labels; no formal 4.5:1 contrast-ratio audit performed |
-| Non-color-dependent status indication | Required | Success/failure/cancelled distinguished by label text, not color alone, in the Runs Table (chart legends may rely on color + text label together) |
-| Chart `aria-label` naming | Required | Each chart container carries an `aria-label` naming what it shows (e.g. "Duration trend over time") |
-| Accessible data-table fallback per chart | **Explicitly not provided** | Accepted gap per Q5 = B — screen-reader users get the chart's `aria-label` and the separate Runs Table (raw data), but no purpose-built per-chart accessible table |
-| Keyboard navigation | N/A | No interactive/focusable controls exist in the static report |
-| `lang` attribute on `<html>` | Required | Baseline HTML correctness, not a scoped-down item |
-| Heading hierarchy (h1–h3, no skipped levels) | Required | Report title → section headings, in order |
+| セマンティックなHTML構造（`<header>`、`<main>`、`<table>`、見出し階層） | 必須 | ネイティブ要素を一貫して使用。`<div>`の乱用なし |
+| カラーコントラスト（非公式、未計測） | 必須（ベストエフォート） | テキスト・ラベルにおいて妥当なコントラストを確保するが、4.5:1のコントラスト比の正式監査は実施しない |
+| 色に依存しないステータス表示 | 必須 | 成功/失敗/キャンセルはRuns Table内で色だけでなくラベルテキストで区別する（チャートの凡例は色とテキストラベルの両方に依拠してよい） |
+| チャートの`aria-label`命名 | 必須 | 各チャートコンテナには、表示内容を示す`aria-label`を付与する（例：「Duration trend over time」） |
+| チャートごとのアクセシブルなデータテーブル代替 | **明示的に非提供** | Q5=Bによる合意済みのギャップ — スクリーンリーダー利用者はチャートの`aria-label`と別掲のRuns Table（生データ）は利用できるが、チャートごとに専用設計されたアクセシブルテーブルは提供しない |
+| キーボード操作 | 対象外 | 静的レポートには操作可能・フォーカス可能なコントロールが存在しない |
+| `<html>`への`lang`属性 | 必須 | スコープを絞った項目ではなく、HTMLの基本的な正しさの一部 |
+| 見出し階層（h1〜h3、階層飛ばしなし） | 必須 | レポートタイトル → セクション見出しの順に構成 |
 
-## CLI (terminal) checklist
+## CLI（ターミナル）のチェックリスト
 
-| Item | Status | Notes |
+| 項目 | ステータス | 備考 |
 |---|---|---|
-| No meaning conveyed by color alone | Required | Any error/success framing must also appear in the message text itself, not rely on ANSI color |
-| Plain-text readability without a TTY | Required | Output must remain fully readable when piped/redirected (CI logs, `> file.txt`) — no reliance on terminal-only rendering (spinners, cursor control) beyond the minimal final-line output already specified in Q2 = A |
-| No screen-reader-specific terminal work | Out of scope | Terminal accessibility is delegated to the user's own terminal emulator / screen reader integration; this tool does not need bespoke handling beyond plain, well-formed text |
+| 色だけで意味を伝えない | 必須 | エラー/成功の表現は、ANSIカラーだけに依存せず、メッセージ本文にも必ず現れなければならない |
+| TTYなしでのプレーンテキスト可読性 | 必須 | パイプ/リダイレクトされた場合（CIログ、`> file.txt`）でも出力は完全に読めなければならない — Q2=Aで既に規定された最小限の最終行出力を超えて、ターミナル専用のレンダリング（スピナー、カーソル制御）に依存しない |
+| スクリーンリーダー固有のターミナル対応 | 対象外 | ターミナルのアクセシビリティはユーザー自身のターミナルエミュレータ/スクリーンリーダー連携に委ねる。本ツールは整形されたプレーンテキスト以上の独自対応を必要としない |
 
-## Deferred / not applicable at this scope
+## このスコープでは先送り/対象外
 
-- Formal automated accessibility scanning (axe, Lighthouse) is not required
-  for this workshop-scope, best-effort target — a later stage may introduce
-  it if the tool's audience or hosting model changes.
-- Keyboard interaction patterns, focus management, and ARIA widget roles
-  (dialog, tab, listbox) do not apply — the report has no interactive
-  widgets and the CLI has no visual UI.
+- 正式な自動アクセシビリティスキャン（axe、Lighthouse）は、このワークショップスコープ・ベストエフォート目標では不要
+  — ツールの利用対象やホスティング形態が変わった場合、後続ステージで導入を検討してよい。
+- キーボード操作パターン、フォーカス管理、ARIAウィジェットロール
+  （dialog、tab、listbox）は対象外 — レポートには操作可能なウィジェットがなく、CLIにもビジュアルUIがない。

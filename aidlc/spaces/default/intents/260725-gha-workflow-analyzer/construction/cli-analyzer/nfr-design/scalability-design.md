@@ -1,28 +1,27 @@
-# Scalability Design — Unit: cli-analyzer
+# スケーラビリティ設計 — Unit: cli-analyzer
 
-> Source: `nfr-design-questions.md`. Consumes
-> `nfr-requirements/scalability-requirements.md`.
+> ソース: `nfr-design-questions.md`。
+> `nfr-requirements/scalability-requirements.md` を参照。
 
-## Position: No scalability design
+## 立場: スケーラビリティ設計なし
 
-`scalability-requirements.md` fixed "not applicable" (Q4 = A there,
-scoped explicitly as this stage's own decision on a question `services.md`
-forwarded here). Consistent with that closed decision, this stage
-introduces no horizontal-scaling architecture, no load balancer, no data
-partitioning/sharding strategy, and no queue-based decoupling — none of
-these have a referent in a single-process, single-user, on-demand CLI
-tool with no concurrent-invocation design.
+`scalability-requirements.md`は「対象外」を確定した（Q4 = A、`services.md`が
+このステージへ転送した質問に対するこのステージ自身の決定として明示的に
+スコープされている）。この確定した決定と整合し、このステージでは
+水平スケーリングアーキテクチャ、ロードバランサー、データパーティショニング/
+シャーディング戦略、キューによるデカップリングのいずれも導入しない —
+これらはいずれも、並行起動の設計を持たない単一プロセス・単一ユーザーの
+オンデマンドCLIツールには参照先がない。
 
-## No auto-scaling rules
+## オートスケーリングルールなし
 
-Not applicable — there is no compute layer to scale. Each `collect`/
-`report` invocation is a single OS process that starts, runs, and exits
-(per `services.md`'s Lifecycle section).
+対象外 — スケールすべきコンピュートレイヤーが存在しない。各`collect`/
+`report`の呼び出しは、単一のOSプロセスとして開始・実行・終了する
+（`services.md`のLifecycleセクションより）。
 
-## No capacity thresholds set
+## キャパシティしきい値の設定なし
 
-`scalability-requirements.md` declined to add a data-growth
-responsiveness requirement beyond NFR1's existing scale ceiling (hundreds
-to a few thousand runs); this design stage correspondingly sets no
-capacity threshold or growth trigger, since there is no such requirement
-to design against.
+`scalability-requirements.md`は、NFR1の既存の規模上限（数百から数千件の
+実行）を超えるデータ増加時の応答性要件を追加することを見送った。
+これに対応して、この設計ステージも設計対象となる要件が存在しないため、
+キャパシティしきい値や成長トリガーを設定しない。

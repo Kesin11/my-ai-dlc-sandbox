@@ -1,59 +1,47 @@
-# Quality Gates — GitHub Actions Workflow Run Analyzer CLI
+# 品質ゲート — GitHub Actions Workflow Run Analyzer CLI
 
-> Source: `ci-pipeline-questions.md` Q3 (= A). Consumes
-> `construction/build-and-test/{build-and-test-summary,build-test-results}.md`
-> (all four gates below already ran clean there).
+> ソース: `ci-pipeline-questions.md` Q3（= A）。`construction/build-and-test/{build-and-test-summary,build-test-results}.md`
+> を参照する（以下の4つのゲートはすべてすでにそこでクリーンに実行済み）。
 
-## Required gates before merge (Q3 = A)
+## マージ前に必要なゲート（Q3 = A）
 
-Per `org.md`'s "linter failure blocks the PR" default and this project's
-Minimal test-strategy floor (`team.md`'s Testing Posture), four gates are
-required — all four block on any failure, none is advisory-only:
+`org.md` の「リント失敗はPRをブロックする」というデフォルトと、このプロジェクトの最小テスト戦略の下限
+（`team.md` のテスト方針）に基づき、4つのゲートが必須である — 4つすべてがいずれかの失敗でブロックし、
+アドバイザリのみのものはない:
 
-1. **Build** — `npm run build` (`tsc -p tsconfig.json`). Must compile
-   with zero errors.
-2. **Type-check** — `npm run typecheck` (`tsc --noEmit`). Must report
-   zero type errors.
-3. **Lint** — `npm run lint` (`biome check .`). Must report zero
-   violations. (`biome.json`'s `files.include` was scoped in the
-   `build-and-test` stage to `src/**/*.ts`, `tests/**/*.ts`, and the
-   root config files — this gate does not sweep the `aidlc/` workspace
-   record tree.)
-4. **Unit tests** — `npm test` (`vitest run`). Must report zero
-   failures. Current baseline: 24/24 passing (5 store / 6 collector / 6
-   report / 7 cli, per `build-test-results.md`).
+1. **ビルド** — `npm run build`（`tsc -p tsconfig.json`）。エラーゼロでコンパイルされなければならない。
+2. **型チェック** — `npm run typecheck`（`tsc --noEmit`）。型エラーゼロを報告しなければならない。
+3. **リント** — `npm run lint`（`biome check .`）。違反ゼロを報告しなければならない。（`biome.json` の
+   `files.include` は `build-and-test` ステージで `src/**/*.ts`、`tests/**/*.ts`、ルートの設定ファイルのみに
+   絞り込まれている — このゲートは `aidlc/` ワークスペースの記録ツリーを対象に含めない。）
+4. **ユニットテスト** — `npm test`（`vitest run`）。失敗ゼロを報告しなければならない。現在のベースライン:
+   24/24成功（store 5 / collector 6 / report 6 / cli 7、`build-test-results.md` による）。
 
-No coverage-percentage gate is added (Q3 declined option B) —
-`team.md`'s Testing Posture explicitly sets no 80%-line-coverage floor
-at workshop scope; a numeric gate here would contradict that recorded
-decision.
+カバレッジ率のゲートは追加しない（Q3で選択肢Bは不採用）— `team.md` のテスト方針はworkshopスコープで
+80%行カバレッジの下限を明示的に設定していない。ここで数値ゲートを設けることは、その記録された決定と矛盾する。
 
-## How these run today (no CI pipeline yet, per `ci-config.md`)
+## 現時点でのこれらの実行方法（`ci-config.md` によればCIパイプラインはまだない）
 
-Run all four locally before merging any change:
+変更をマージする前に、以下の4つをすべてローカルで実行する:
 
 ```bash
 npm run build && npm run typecheck && npm run lint && npm test
 ```
 
-All four must exit 0. This is the manual equivalent of the CI job a
-future pipeline would run — see `ci-config.md` for the recorded intent
-(GitHub Actions, triggered on `aidlc_v2`) for when CI is added.
+4つすべてがexit 0でなければならない。これは将来のパイプラインが実行するCIジョブの手動版に相当する —
+CIが追加された際の記録済みの意図（GitHub Actions、`aidlc_v2` でトリガー）については `ci-config.md` を参照。
 
-## Gate ordering rationale
+## ゲート順序の根拠
 
-Build first (catches syntax/module-resolution issues fastest), then
-type-check (catches type errors even in files the build's `tsc` config
-might not emit for), then lint (style/correctness patterns Biome
-catches independently of types), then tests last (the most
-expensive/slowest gate, only worth running once the cheaper static
-checks pass) — this ordering minimizes wasted CI/local time on a change
-that fails an earlier, cheaper gate.
+まずビルド（構文／モジュール解決の問題を最も早く捕捉する）、次に型チェック（ビルドの `tsc` 設定が
+出力しないファイルでも型エラーを捕捉する）、次にリント（型とは独立してBiomeが検出するスタイル／
+正当性のパターン）、最後にテスト（最もコストが高く時間がかかるゲートであり、より安価な静的チェックを
+通過した後にのみ実行する価値がある）— この順序により、より早い段階の安価なゲートで失敗する変更に
+対して、CI／ローカルの時間を無駄にすることを最小化する。
 
-## Traceability
+## トレーサビリティ
 
-Every gate here was independently re-run and verified during the
-`build-and-test` stage immediately prior to this one — this document
-records the *policy* (what must pass, in what order, and why), not a
-new verification pass. See `construction/build-and-test/build-test-results.md`
-for the actual command output and pass/fail evidence.
+ここに記載されたすべてのゲートは、本ステージの直前の `build-and-test` ステージで独立して再実行・検証済み
+である — 本ドキュメントは新たな検証パスではなく、*方針*（何を、どの順序で、なぜ通過させなければならないか）
+を記録するものである。実際のコマンド出力と成功／失敗の証跡については
+`construction/build-and-test/build-test-results.md` を参照。

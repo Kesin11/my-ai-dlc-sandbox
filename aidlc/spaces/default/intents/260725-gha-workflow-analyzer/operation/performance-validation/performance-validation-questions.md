@@ -1,64 +1,64 @@
-# Performance Validation Questions — GitHub Actions Workflow Run Analyzer CLI
+# パフォーマンス検証に関する質問 — GitHub Actions Workflow Run Analyzer CLI
 
-> Consumes `construction/cli-analyzer/nfr-requirements/performance-requirements.md`,
-> `construction/cli-analyzer/nfr-requirements/scalability-requirements.md`,
-> `construction/cli-analyzer/nfr-design/performance-design.md`,
-> `construction/cli-analyzer/nfr-design/scalability-design.md`,
-> `operation/observability-setup/dashboards.md`. Both upstream NFR
-> artifacts already fixed "no hard performance target" and "not
-> applicable" for scalability respectively — this stage's usual
-> CloudWatch/X-Ray-evidenced load-test framing does not fit a
-> single-process, on-demand CLI with no quantitative target to validate
-> against. The questions below adapt "performance validation" to what
-> can actually be checked at this scope.
+> `construction/cli-analyzer/nfr-requirements/performance-requirements.md`、
+> `construction/cli-analyzer/nfr-requirements/scalability-requirements.md`、
+> `construction/cli-analyzer/nfr-design/performance-design.md`、
+> `construction/cli-analyzer/nfr-design/scalability-design.md`、
+> `operation/observability-setup/dashboards.md` を参照する。上流の2つの
+> NFR成果物はいずれも既に「ハードなパフォーマンス目標なし」と、
+> スケーラビリティについては「該当なし」を確定させている — このステージが
+> 通常想定するCloudWatch/X-Rayで裏付けられた負荷テストの枠組みは、検証対象
+> となる定量的な目標を持たない単一プロセスのオンデマンドCLIには合致しない。
+> 以下の質問は「パフォーマンス検証」を、このスコープで実際に確認できる
+> 内容に適応させたものである。
 
-## Q1: Since no quantitative latency/throughput target exists, what should this stage actually validate?
+## Q1: 定量的なレイテンシ/スループット目標が存在しない以上、このステージは実際に何を検証すべきか？
 
-`performance-requirements.md` (Q2 = A) deliberately set no target,
-deferring it until a real problem is observed in practice. A formal
-load test cannot validate against a target that was never set.
+`performance-requirements.md`（Q2 = A）は意図的に目標を設定せず、実運用で
+実際の問題が観測されるまで先送りしている。正式な負荷テストは、そもそも
+設定されたことのない目標に対して検証することはできない。
 
-A) Skip formal load testing entirely — document that no target exists to
-   validate against, consistent with the upstream deferral; no new
-   artifact beyond this record
-B) Run a lightweight, informational smoke-scale check anyway (e.g. time
-   a `collect`+`report` cycle against a realistic-size fixture — hundreds
-   to a few thousand runs, per NFR1) and record the observed numbers as
-   a baseline for a FUTURE target, without treating them as pass/fail
-   criteria
+A) 正式な負荷テストを完全にスキップする — 上流の先送りと整合させ、検証
+   対象となる目標が存在しないことを文書化する。この記録以外の新たな
+   成果物は作らない
+B) それでも軽量な情報収集目的のスモークスケールチェックを実行する
+   （例: 現実的な規模のフィクスチャ — NFR1に基づき数百から数千件の実行 —
+   に対してcollect+reportのサイクルの時間を計測し、観測された数値を将来の
+   目標のためのベースラインとして記録する。合格/不合格の基準としては
+   扱わない）
 
-X. Other (please specify)
+X. その他（内容を明記）
 
-[Answer]: A) Skip formal load testing entirely — document that no target exists to validate against, consistent with the upstream deferral; no new artifact beyond this record
+[回答]: A) 正式な負荷テストを完全にスキップする — 上流の先送りと整合させ、検証対象となる目標が存在しないことを文書化する。この記録以外の新たな成果物は作らない
 
-## Q2: Is there a known likely bottleneck worth noting for future reference, even without a target to test against?
+## Q2: 検証対象の目標がない中でも、将来の参考のために記録しておく価値のある既知のボトルネック候補はあるか？
 
-`performance-design.md` already restates that `Collector` processes
-GitHub API pages sequentially (no parallel-page-fetch), and that report
-aggregates are computed once per invocation over the full in-memory
-`WorkflowRun[]` array.
+`performance-design.md`は既に、`Collector`がGitHub APIのページを逐次処理
+すること（並列ページ取得なし）、そしてレポート集計は呼び出しごとに1回、
+完全なインメモリの`WorkflowRun[]`配列全体に対して計算されることを再掲
+している。
 
-A) Note the sequential-pagination and full-in-memory-aggregation
-   properties as the two informally-known bottleneck candidates (should
-   NFR1's scale grow well beyond "a few thousand runs"), without
-   recommending any change now
-B) No bottleneck analysis needed — this stage stays silent on future
-   bottleneck risk entirely
+A) （NFR1のスケールが「数千件の実行」を大きく超えて成長した場合に備え）
+   逐次ページネーションと完全インメモリ集計という特性を、非公式に既知の
+   2つのボトルネック候補として記録する。ただし現時点でいかなる変更も
+   推奨しない
+B) ボトルネック分析は不要 — このステージは将来のボトルネックリスクに
+   ついて完全に沈黙を保つ
 
-X. Other (please specify)
+X. その他（内容を明記）
 
-[Answer]: B) No bottleneck analysis needed — this stage stays silent on future bottleneck risk entirely
+[回答]: B) ボトルネック分析は不要 — このステージは将来のボトルネックリスクについて完全に沈黙を保つ
 
-## Q3: Is any capacity-planning / auto-scaling validation meaningful here?
+## Q3: ここでキャパシティプランニング/オートスケーリングの検証に意味はあるか？
 
-`scalability-design.md` already declined horizontal scaling, load
-balancing, and capacity thresholds as inapplicable to a single-process,
-single-user CLI with no compute layer to scale.
+`scalability-design.md`は既に、水平スケーリング、ロードバランシング、
+キャパシティ閾値を、スケール対象のコンピュートレイヤーを持たない単一
+プロセス・単一ユーザーのCLIには適用不可として却下している。
 
-A) No — document that explicitly; no auto-scaling validation report or
-   capacity plan is produced
-B) Something else is worth capturing (specify what)
+A) 不要 — その旨を明示的に文書化する。オートスケーリング検証レポートや
+   キャパシティプランは作成しない
+B) 他に記録する価値のあるものがある（内容を明記）
 
-X. Other (please specify)
+X. その他（内容を明記）
 
-[Answer]: A) No — document that explicitly; no auto-scaling validation report or capacity plan is produced
+[回答]: A) 不要 — その旨を明示的に文書化する。オートスケーリング検証レポートやキャパシティプランは作成しない

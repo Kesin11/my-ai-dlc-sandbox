@@ -1,38 +1,29 @@
-# Build and Test Results — GitHub Actions Workflow Run Analyzer CLI
+# ビルド＆テスト結果 — GitHub Actions Workflow Run Analyzer CLI
 
-> Executed per `build-instructions.md` and `unit-test-instructions.md`
-> against the workspace root. All commands run from a clean state
-> (no prior `dist/` assumed).
+> `build-instructions.md` および `unit-test-instructions.md` に従い、ワークスペースルートに対して実行した。すべてのコマンドはクリーンな状態から実行した
+> （事前の `dist/` は前提としていない）。
 
-## Build status: SUCCESS
+## ビルド状況: 成功
 
 ```
 $ npm run build
 > ghworkflow@0.1.0 build
 > tsc -p tsconfig.json
 ```
-No output — clean compile, no errors.
+出力なし — クリーンなコンパイル、エラーなし。
 
-## Type-check status: SUCCESS
+## 型チェック状況: 成功
 
 ```
 $ npm run typecheck
 > ghworkflow@0.1.0 typecheck
 > tsc --noEmit
 ```
-No output — clean, no type errors.
+出力なし — クリーン、型エラーなし。
 
-## Lint status: SUCCESS (after one fix applied this stage)
+## リント状況: 成功（本ステージで1件の修正を適用後）
 
-Initial `npm run lint` run failed with 5 errors, all against files under
-`aidlc/spaces/default/intents/.../runtime-graph.json` and similar
-framework-managed JSON — not application code. Root cause:
-`biome.json`'s `files.include` had a bare `"*.json"` entry, which Biome's
-glob semantics match at any depth, not just the workspace root. Fixed by
-narrowing `include` to `src/**/*.ts`, `tests/**/*.ts`, `package.json`,
-`tsconfig.json`, `vitest.config.ts`. Also applied one formatting fix
-(`npm run format`) to `package.json` (`trustedDependencies` array
-collapsed to one line per Biome's formatter). Re-run after both fixes:
+初回の `npm run lint` 実行は、`aidlc/spaces/default/intents/.../runtime-graph.json` などのフレームワーク管理JSON配下のファイルに対する5件のエラー（アプリケーションコードではない）で失敗した。根本原因: `biome.json` の `files.include` に素の `"*.json"` エントリがあり、これはBiomeのglob仕様ではワークスペースルートだけでなく任意の深さでマッチしてしまう。`include` を `src/**/*.ts`、`tests/**/*.ts`、`package.json`、`tsconfig.json`、`vitest.config.ts` に絞り込んで修正した。また、`package.json`（`trustedDependencies` 配列をBiomeのフォーマッタに従い1行にまとめた）に対してフォーマット修正（`npm run format`）も1件適用した。両方の修正後の再実行:
 
 ```
 $ npm run lint
@@ -41,9 +32,9 @@ $ npm run lint
 
 Checked 19 files in 17ms. No fixes applied.
 ```
-Clean.
+クリーン。
 
-## Unit test results: 24/24 PASSED
+## ユニットテスト結果: 24/24 成功
 
 ```
 $ npm test
@@ -61,38 +52,27 @@ $ npm test
       Tests  24 passed (24)
 ```
 
-| Test file | Tests | Passed | Failed | Skipped |
+| テストファイル | テスト数 | 成功 | 失敗 | スキップ |
 |---|---|---|---|---|
 | `tests/cli/cli-runner.test.ts` | 7 | 7 | 0 | 0 |
 | `tests/report/reporter.test.ts` | 6 | 6 | 0 | 0 |
 | `tests/store/workflow-run-repository.test.ts` | 5 | 5 | 0 | 0 |
 | `tests/collector/collector.test.ts` | 6 | 6 | 0 | 0 |
-| **Total** | **24** | **24** | **0** | **0** |
+| **合計** | **24** | **24** | **0** | **0** |
 
-(24th test added in this stage: a `--help` regression test, see "Bug
-found and fixed in this stage" below.)
+（本ステージで24件目のテストを追加: `--help` の回帰テスト。詳細は下記「本ステージで発見・修正したバグ」を参照。）
 
-A few expected stderr lines appear during the collector suite (retry
-diagnostic output per the `--verbose`/`--debug` feature, and `msw`'s
-mock-server request logs for the 429/401/403 fixture scenarios) — these
-are the tests intentionally exercising retry/fail-fast paths, not
-failures. One Node deprecation warning (`DEP0169 url.parse()`) surfaces
-during the reporter suite from a transitive dependency; informational
-only, no test impact.
+collectorスイート実行中に、想定どおりのstderr出力がいくつか現れる（`--verbose`/`--debug` 機能に基づくリトライの診断出力、および429/401/403のフィクスチャシナリオ向けの `msw` のモックサーバーのリクエストログ）— これらはリトライ／フェイルファストのパスを意図的に検証しているテストによるもので、失敗ではない。reporterスイート実行中に、推移的な依存関係に起因するNodeの非推奨警告（`DEP0169 url.parse()`）が1件表示される。情報提供目的のみで、テスト結果には影響しない。
 
-## Integration / performance / security test results
+## 統合／性能／セキュリティテスト結果
 
-Not applicable — see `unit-test-instructions.md`'s closing section for
-why these test types were not generated at this stage/strategy.
+該当なし — これらのテスト種別が本ステージ／戦略で生成されなかった理由については `unit-test-instructions.md` の末尾セクションを参照。
 
-## Coverage report
+## カバレッジレポート
 
-No coverage tool run (Minimal strategy sets no numeric floor; `team.md`
-confirms no 80%-line-coverage requirement at workshop scope). Coverage is
-expressed qualitatively via the FR/BR traceability table in
-`unit-test-instructions.md`.
+カバレッジツールは実行していない（最小戦略では数値的な下限を設定していない。`team.md` はworkshopスコープにおいて80%行カバレッジ要件がないことを確認している）。カバレッジは `unit-test-instructions.md` のFR/BRトレーサビリティ表を通じて定性的に表現されている。
 
-## Build verification (Step: manual smoke)
+## ビルド検証（ステップ: 手動スモークテスト）
 
 ```
 $ node dist/cli/index.js --help
@@ -101,24 +81,6 @@ Usage: ghworkflow [options] [command]
 $ echo $?
 0
 ```
-Confirms the compiled bin entry loads without a runtime import error and
-`commander` registers both subcommands.
+コンパイルされたbinエントリがランタイムのimportエラーなしに読み込まれ、`commander` が両方のサブコマンドを登録することを確認する。
 
-**Bug found and fixed in this stage:** the code-generation stage's
-`CliRunner.run()` suppressed ALL commander output (`configureOutput`'s
-`writeOut`/`writeErr` were both no-ops) and treated any thrown
-`exitOverride` error identically — so `--help`/`-h` printed the
-"missing required argument --repo" usage error (exit code 1) instead of
-actual help text (exit code 0), a regression from `mockups.md`'s CLI
-contract that the code-generation reviewer's test suite didn't catch
-(no test exercised `--help`). Fixed by forwarding `writeOut` to
-`this.stdout` (so help/version text renders) while keeping `writeErr`
-suppressed (so BR15's single custom usage-error message is never
-duplicated by commander's own "error: required option..." text), and by
-detecting `commander.helpDisplayed`/`commander.version` error codes to
-return `ExitCode.Success` instead of falling through to the usage-error
-path. Re-verified: `node dist/cli/index.js --help` and
-`node dist/cli/index.js collect --help` both print real help text and
-exit 0; `node dist/cli/index.js` (no args) still prints the single
-BR15 usage-error message and exits with `ExitCode.Usage`. Full test
-suite re-run clean after the fix (23/23, see above).
+**本ステージで発見・修正したバグ:** code-generationステージの `CliRunner.run()` はcommanderのすべての出力を抑制しており（`configureOutput` の `writeOut`/`writeErr` の両方がno-op）、スローされた `exitOverride` エラーをすべて同一に扱っていた — そのため、`--help`/`-h` は実際のヘルプテキスト（exit code 0）ではなく「missing required argument --repo」の使用方法エラー（exit code 1）を出力していた。これは `mockups.md` のCLI契約からの回帰であり、code-generationレビュアーのテストスイートでは捕捉できなかった（`--help` を検証するテストがなかったため）。`writeOut` を `this.stdout` に転送する（ヘルプ／バージョンテキストが描画されるようにする）一方で `writeErr` は抑制したままにする（BR15の単一のカスタム使用方法エラーメッセージがcommander自身の「error: required option...」テキストによって重複しないようにする）ことで修正し、さらに `commander.helpDisplayed`/`commander.version` のエラーコードを検出して使用方法エラーのパスにフォールスルーする代わりに `ExitCode.Success` を返すようにした。再検証: `node dist/cli/index.js --help` と `node dist/cli/index.js collect --help` はどちらも実際のヘルプテキストを出力しexit 0となる。`node dist/cli/index.js`（引数なし）は依然として単一のBR15使用方法エラーメッセージを出力し、`ExitCode.Usage` でexitする。修正後、テストスイート全体を再実行しクリーン（23/23、上記参照）。

@@ -1,49 +1,20 @@
-# CI Config — GitHub Actions Workflow Run Analyzer CLI
+# CI設定 — GitHub Actions Workflow Run Analyzer CLI
 
-> Source: `ci-pipeline-questions.md` (4 questions, answered). Consumes
-> `construction/cli-analyzer/code-generation/code-summary.md`,
-> `construction/build-and-test/{build-and-test-summary,build-test-results}.md`.
+> ソース: `ci-pipeline-questions.md`（4つの質問、回答済み）。`construction/cli-analyzer/code-generation/code-summary.md`、
+> `construction/build-and-test/{build-and-test-summary,build-test-results}.md` を参照する。
 
-## Decision: no CI pipeline configured at this stage (Q1 = D)
+## 決定事項: 本ステージではCIパイプラインを設定しない（Q1 = D）
 
-The human explicitly chose "No CI for now — build/test locally only."
-No `.github/workflows/` file is created in this stage. This is
-consistent with `team.md`'s Deployment section (no distribution/publish
-pipeline at this stage) — the project has not yet reached the point
-where an always-on CI runner is needed, and the four quality checks
-(`build-instructions.md`/`unit-test-instructions.md`) already run clean
-locally, gate-checked at each Construction stage's approval (per
-`org.md`'s Deployment section note that even a single-trunk project
-gates releases without necessarily requiring a CI service from day one).
+人間が明示的に「今のところCIは不要 — ローカルでのビルド／テストのみ」を選択した。本ステージでは `.github/workflows/` ファイルを作成しない。これは `team.md` のデプロイメントセクション（本ステージでは配布／公開パイプラインなし）と整合しており、常時稼働のCIランナーが必要になる段階にプロジェクトはまだ達していない。4つの品質チェック（`build-instructions.md`/`unit-test-instructions.md`）はすでにローカルでクリーンに動作しており、各Constructionステージの承認時にゲートチェックされている（単一トランクのプロジェクトであっても、必ずしも初日からCIサービスを必要とせずにリリースをゲートできるという `org.md` のデプロイメントセクションの記載に基づく）。
 
-This decision is revisitable: if/when CI is added, `Q2`–`Q4`'s answers
-below are already recorded as this project's intended CI shape, so
-standing the pipeline up later is a configuration exercise, not a new
-design decision.
+この決定は見直し可能である: CIが追加される場合に備え、下記のQ2〜Q4の回答をこのプロジェクトの意図したCIの形として既に記録している。そのため、後でパイプラインを構築することは新たな設計判断ではなく、設定作業となる。
 
-## Recorded intent for a future CI pipeline (Q2–Q4)
+## 将来のCIパイプラインのために記録された意図（Q2〜Q4）
 
-- **CI tool (if/when added):** GitHub Actions — the repo is already
-  hosted on GitHub, no new external service needed, and it is a natural
-  fit for a tool whose own subject matter is GitHub Actions data.
-- **Trigger branch (Q2 = A):** `aidlc_v2` — this intent's recorded
-  base/merge-target override (`project.md`'s Way of Working section),
-  which supersedes `org.md`'s `main`-trunk default specifically for this
-  intent's Construction worktrees. Whoever wires up CI should point its
-  trigger at `aidlc_v2` (or `main`, if/when this intent's work has
-  already merged there) rather than assuming the org-wide default.
-- **Artifact repositories (Q4 = A):** none. No `npm publish`, no GitHub
-  Releases, no registry credentials to provision — consistent with
-  `team.md`'s Deployment section. If a future CI pipeline is added, its
-  only artifact is its own pass/fail status; no packaging/publish step
-  is in scope.
+- **CIツール（追加する場合）:** GitHub Actions — リポジトリはすでにGitHubでホストされており、新たな外部サービスは不要で、自身の対象データがまさにGitHub Actionsのデータであるツールにとって自然な選択である。
+- **トリガーブランチ（Q2 = A）:** `aidlc_v2` — この意図で記録されたベース／マージ先ブランチの上書き（`project.md` のWay of Workingセクション）であり、この意図のConstructionワークツリーに限って `org.md` の `main` トランクデフォルトを上書きする。CIを配線する担当者は、組織全体のデフォルトを前提とするのではなく、そのトリガーを `aidlc_v2`（あるいは、この意図の作業がすでにそこにマージされている場合は `main`）に向けるべきである。
+- **アーティファクトリポジトリ（Q4 = A）:** なし。`npm publish` なし、GitHub Releasesなし、レジストリ資格情報の準備も不要 — `team.md` のデプロイメントセクションと整合する。将来CIパイプラインが追加された場合、その唯一のアーティファクトは自身の成功／失敗ステータスであり、パッケージング／公開ステップはスコープ外である。
 
-## What this means in practice today
+## 現時点での実務上の意味
 
-Until a CI pipeline exists, the four quality gates in `quality-gates.md`
-are run manually before merging any change, and were already run and
-verified during the `build-and-test` stage (`build-test-results.md`:
-build clean, typecheck clean, lint clean, 24/24 tests passing). This
-stage's job was to record the CI *decision* (including "not yet") and
-the gate set a future pipeline should enforce — not to invent a workflow
-file no one asked to run yet.
+CIパイプラインが存在するまでは、`quality-gates.md` の4つの品質ゲートは変更をマージする前に手動で実行されており、`build-and-test` ステージ中にすでに実行・検証済みである（`build-test-results.md`: ビルドクリーン、型チェッククリーン、リントクリーン、24/24テスト成功）。本ステージの役割は、CIに関する*決定*（「今はまだ」を含む）と、将来のパイプラインが実施すべきゲートセットを記録することであり、まだ誰も実行を求めていないワークフローファイルを新たに考案することではない。
